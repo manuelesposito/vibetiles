@@ -415,6 +415,8 @@ function architrave_panel_words( $words ) {
 		'Preview of' => __( 'Preview of', 'vibetiles' ),
 		'Ends' => __( 'Ends', 'vibetiles' ),
 		'This preview link has ended.' => __( 'This preview link has ended.', 'vibetiles' ),
+		'This preview could not be opened in this browser.' => __( 'This preview could not be opened in this browser.', 'vibetiles' ),
+		'The browser could not save a copy. The style is still published.' => __( 'The browser could not save a copy. The style is still published.', 'vibetiles' ),
 		'Picture width' => __( 'Picture width', 'vibetiles' ),
 		'Full' => __( 'Full', 'vibetiles' ),
 		'Flat' => __( 'Flat', 'vibetiles' ),
@@ -917,6 +919,7 @@ function live_design_window_words() {
 		'Who Sees the Button' => __( 'Who Sees the Button', 'vibetiles' ),
 		'Visitors' => __( 'Visitors', 'vibetiles' ), /* the button page's one section for who sees it and copying (0.30.1) */
 		'Saving…' => __( 'Saving…', 'vibetiles' ), /* beside a style on the site while a change goes out (0.31.0) */
+		'Not saved: sign in again' => __( 'Not saved: sign in again', 'vibetiles' ), /* the sign-in ran out; the change waits in this browser (#12) */
 		'The ground around the paper turns dark; the paper stays light' => __( 'The ground around the paper turns dark; the paper stays light', 'vibetiles' ),
 		'Show icon' => __( 'Show icon', 'vibetiles' ),
 		'Ground colour' => __( 'Ground colour', 'vibetiles' ), /* the dark ground's own colour, Colour › Show More (2026-09-28) */
@@ -1107,6 +1110,7 @@ function live_design_window_words() {
 		'Code and keys, inline and in blocks.' => __( 'Code and keys, inline and in blocks.', 'vibetiles' ),
 		'Code' => __( 'Code', 'vibetiles' ),
 		'Theme Monospace' => __( 'Theme Monospace', 'vibetiles' ),
+		'Theme font' => __( 'Theme font', 'vibetiles' ),
 	);
 	/* ENGLISH ONLY (2026-10-05): the window took window.architraveWords as well, and
 	   on Architrave that list also carries the theme's own words in the site's

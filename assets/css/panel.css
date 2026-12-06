@@ -80,12 +80,14 @@
 }
 :root[data-lines="on"][data-line-style="dashed"] :is(
 	.post-link-card:not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener)),
+	.rail-newsletter-page .rail-newsletter-door.is-simple:not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener)),
 	.quire-menu:not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener)),
 	.rail-more-sub .mode-chip:not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener)),
 	.rail-newsletter-door:not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener)),
 	.rail-newsletter-door .inbox:not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener)),
 	.single-post-article .wp-block-post-content > .about-numbers:not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener)),
 	.about-numbers:not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener)),
+	.about-people-card:not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener)),
 	.post-card .post-media img:not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener)),
 	.single-post-article .article-media img:not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener)),
 	:is(.single-post-article, .post-card.format-link .post-format-body) .wp-block-post-content img:not(.emoji, .wp-smiley, .post-link-shot):not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener)),
@@ -106,6 +108,8 @@
 	.release-panel:not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener)),
 	.release-archive-card:not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener)),
 	.single-post-article .wp-block-post-content .release-route:not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener)),
+	.style-tile:not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener)),
+	.style-pic:not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener)),
 	.theme-card:not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener)),
 	.theme-switch:not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener))
 ) {
@@ -180,6 +184,7 @@
 }
 :root[data-lines="on"][data-line-style="dashed"] :is(
 	.list-head:not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener)),
+	.reading-window .rw-bar:not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener)),
 	.release-checked:not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener)),
 	.single-post-article .wp-block-post-content .release-checked:not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener)),
 	.release-archive-banner:not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener)),
@@ -271,12 +276,14 @@
 }
 :root[data-lines="on"][data-line-style="dotted"] :is(
 	.post-link-card:not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener)),
+	.rail-newsletter-page .rail-newsletter-door.is-simple:not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener)),
 	.quire-menu:not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener)),
 	.rail-more-sub .mode-chip:not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener)),
 	.rail-newsletter-door:not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener)),
 	.rail-newsletter-door .inbox:not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener)),
 	.single-post-article .wp-block-post-content > .about-numbers:not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener)),
 	.about-numbers:not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener)),
+	.about-people-card:not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener)),
 	.post-card .post-media img:not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener)),
 	.single-post-article .article-media img:not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener)),
 	:is(.single-post-article, .post-card.format-link .post-format-body) .wp-block-post-content img:not(.emoji, .wp-smiley, .post-link-shot):not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener)),
@@ -297,6 +304,8 @@
 	.release-panel:not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener)),
 	.release-archive-card:not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener)),
 	.single-post-article .wp-block-post-content .release-route:not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener)),
+	.style-tile:not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener)),
+	.style-pic:not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener)),
 	.theme-card:not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener)),
 	.theme-switch:not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener))
 ) {
@@ -371,6 +380,7 @@
 }
 :root[data-lines="on"][data-line-style="dotted"] :is(
 	.list-head:not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener)),
+	.reading-window .rw-bar:not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener)),
 	.release-checked:not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener)),
 	.single-post-article .wp-block-post-content .release-checked:not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener)),
 	.release-archive-banner:not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener)),
@@ -954,19 +964,19 @@ html:root[data-cap-face="title"] {
 :root[data-links="bold"] {
 	--reading-link-ink: var(--text-primary);
 }
-:root[data-links="bold"] :is(.wp-block-post-content, .comments-mentions-list) a:not(.wp-block-button__link, .quire-button, .card-cover):not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener)) {
+:root[data-links="bold"] :is(.wp-block-post-content, .wp-block-comment-content, .comments-mentions-list) a:not(.wp-block-button__link, .quire-button, .card-cover):not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener)) {
 	text-decoration-line: underline; text-decoration-color: var(--accent); text-decoration-thickness: 3px; text-underline-offset: .18em;
 }
-:root[data-links="bold"] :is(.wp-block-post-content, .comments-mentions-list) a:not(.wp-block-button__link, .quire-button, .card-cover):is(:hover, :focus-visible):not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener)) {
+:root[data-links="bold"] :is(.wp-block-post-content, .wp-block-comment-content, .comments-mentions-list) a:not(.wp-block-button__link, .quire-button, .card-cover):is(:hover, :focus-visible):not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener)) {
 	color: var(--accent-writing, var(--accent-contrast)); background: var(--accent); text-decoration-color: transparent; opacity: 1;
 }
 :root[data-links="wash"] {
 	--reading-link-ink: var(--text-primary);
 }
-:root[data-links="wash"] :is(.wp-block-post-content, .comments-mentions-list) a:not(.wp-block-button__link, .quire-button, .card-cover):not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener)) {
+:root[data-links="wash"] :is(.wp-block-post-content, .wp-block-comment-content, .comments-mentions-list) a:not(.wp-block-button__link, .quire-button, .card-cover):not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener)) {
 	text-decoration-line: none; background: var(--accent-muted); border-radius: var(--radius-xs); padding-inline: .12em; -webkit-box-decoration-break: clone; box-decoration-break: clone;
 }
-:root[data-links="wash"] :is(.wp-block-post-content, .comments-mentions-list) a:not(.wp-block-button__link, .quire-button, .card-cover):is(:hover, :focus-visible):not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener)) {
+:root[data-links="wash"] :is(.wp-block-post-content, .wp-block-comment-content, .comments-mentions-list) a:not(.wp-block-button__link, .quire-button, .card-cover):is(:hover, :focus-visible):not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener)) {
 	color: var(--accent-writing, var(--accent-contrast)); background: var(--accent); opacity: 1;
 }
 :root[data-opening="big"] .single-post-article .wp-block-post-content > p:first-child:not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener)) {
@@ -1426,10 +1436,10 @@ html:root[data-cap-face="title"] {
 :root[data-links="underlined"] {
 	--reading-link-ink: var(--text-primary);
 }
-:root[data-links="underlined"] :is(.wp-block-post-content, .comments-mentions-list) a:not(.wp-block-button__link, .quire-button) {
+:root[data-links="underlined"] :is(.wp-block-post-content, .wp-block-comment-content, .comments-mentions-list) a:not(.wp-block-button__link, .quire-button) {
 	text-decoration-color: var(--text-subtle);
 }
-:root[data-links="coloured"]:not([data-accent="off"]) :is(.wp-block-post-content, .comments-mentions-list) a:not(.wp-block-button__link, .quire-button):not(:focus-visible) {
+:root[data-links="coloured"]:not([data-accent="off"]) :is(.wp-block-post-content, .wp-block-comment-content, .comments-mentions-list) a:not(.wp-block-button__link, .quire-button):not(:focus-visible) {
 	text-decoration-line: none;
 }
 :root[data-small-soft] body {

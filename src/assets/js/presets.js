@@ -167,7 +167,10 @@
 		try { var list = JSON.parse(localStorage.getItem(OWN_KEY) || '[]'); return Array.isArray(list) ? list : []; } catch (e) { return []; }
 	}
 	function writeOwn() {
-		try { localStorage.setItem(OWN_KEY, JSON.stringify(STYLES.filter(function (x) { return x.own; }))); } catch (e) { /* private mode */ }
+		try {
+			localStorage.setItem(OWN_KEY, JSON.stringify(STYLES.filter(function (x) { return x.own; })));
+			return true;
+		} catch (e) { return false; }
 	}
 	readOwn().forEach(function (o) { if (o && typeof o.id === 'string' && /^own-/.test(o.id) && o.label) { liftCentre(o); o.own = true; STYLES.push(o); } });
 	/* THE SITE'S STYLES (2026-09-18, inc/site-styles.php; Manuel: "style a
@@ -185,12 +188,21 @@
 	/* THE NEWEST STAMP THIS PAGE HAS SEEN (1.4.92, 2026-10-11): the site stamps every answer (inc/site-styles.php);
 	   an answer stamped older than this is an older copy of the site and is let go (refreshSite). */
 	var siteStamp = 0;
+	/* A STYLE MADE FROM THE THEME'S OWN LOOK STAYS ONE (0.58.6, the bug hunt of 2026-12-06): a copy of
+	   Original is `bare` (no room painted, no face stamped, see isLook), but a record does not carry `bare`,
+	   so once published, linked or pasted it came back as a whole look: data-chosen on, Architrave's sizes
+	   and corners on the page, and a reading face called "host" that no rule draws, so readers got
+	   Newsreader where the owner had the theme's own. Only such a copy has the base "host". */
+	function bareIfHost(o) {
+		if (GUEST && o && o.base === 'host') { o.bare = true; var h = byId('host'); if (h && h.hostFace) o.hostFace = h.hostFace; }
+		return o;
+	}
 	function takeSite(state) {
 		if (state && typeof state.stamp === 'number' && state.stamp > siteStamp) siteStamp = state.stamp;
 		for (var i = STYLES.length - 1; i >= 0; i--) if (STYLES[i].site) STYLES.splice(i, 1);
 		SITE = state && typeof state === 'object' ? state : { styles: [], 'default': '' };
 		(Array.isArray(SITE.styles) ? SITE.styles : []).forEach(function (o) {
-			if (o && typeof o.id === 'string' && /^site-[a-z0-9]+$/.test(o.id) && o.label) { var lb = plainName(o.label); o = liftCentre(plain(o) || {}); o.label = lb; o.site = true; delete o.own; STYLES.push(o); }
+			if (o && typeof o.id === 'string' && /^site-[a-z0-9]+$/.test(o.id) && o.label) { var lb = plainName(o.label); o = liftCentre(plain(o) || {}); o.label = lb; o.site = true; delete o.own; STYLES.push(bareIfHost(o)); }
 		});
 		/* ANY STYLE MAY BE THE DEFAULT (2026-09-23): a published one, or one of the
 		   built-in ones (Book, Poster …); Classic is the absence of one. */
@@ -255,7 +267,31 @@
 	   reader turned a style's centring off; on a record false was only written
 	   because every export wrote every switch, and means nothing. The tweak's
 	   members replace the style's (roleOf), so the style's are copied first. */
-	function liftCentre(rec, style) { return liftLayout(liftColours(liftType(liftLeading(liftCentreOnly(rec, style), !style)), style), style); }
+	function liftCentre(rec, style) { return onlyColours(liftLayout(liftColours(onlyColours(liftType(liftLeading(liftCentreOnly(rec, style), !style))), style), style)); } /* cleaned before liftColours too: its old dark ground reads a colour as hex (sink), 0.58.4 */
+	/* A COLOUR IS A COLOUR (2026-12-06, the bug hunt): every record and tweak passes liftCentre, and
+	   what a well holds is written into a stylesheet (applyColours) and read as hex (hexToOklch).
+	   plain() keeps markup out but lets `;` and `{` through, so a link could carry
+	   `#f00;} .x{…}` in its accent and every visitor wore that CSS; a number in Paper stopped
+	   the engine. A well keeps #rrggbb (#rgb grows to it), or the empty mask a tweak sets
+	   over a style's own colour; anything else is dropped, and only the two sides stay. */
+	function onlyColours(rec) {
+		if (!rec || typeof rec !== 'object' || rec.colours === undefined) return rec;
+		var out = {}, C = rec.colours;
+		if (C && typeof C === 'object') ['light', 'dark'].forEach(function (side) {
+			var c = C[side], keep = {};
+			if (!c || typeof c !== 'object') return;
+			Object.keys(c).forEach(function (k) {
+				var v = c[k];
+				if (v === '') { keep[k] = ''; return; }
+				if (typeof v !== 'string') return;
+				if (/^#[0-9a-f]{3}$/i.test(v)) v = '#' + v.charAt(1) + v.charAt(1) + v.charAt(2) + v.charAt(2) + v.charAt(3) + v.charAt(3);
+				if (/^#[0-9a-f]{6}$/i.test(v)) keep[k] = v.toLowerCase();
+			});
+			if (Object.keys(keep).length) out[side] = keep;
+		});
+		if (Object.keys(out).length) rec.colours = out; else delete rec.colours;
+		return rec;
+	}
 	/* THE SEVEN ROLES REPLACED THE EIGHT (Manuel, 2026-10-02, lab/the-typography-roles.html):
 	   a record, link, published style or tweak written before then names the old roles
 	   (head, read, quote, kicker, small, comment, ui, title) with their members and old
@@ -553,11 +589,12 @@
 		}
 		return rec;
 	}
-	function ownFromRecord(data, name) {
+	function ownFromRecord(data, name, requireStorage) {
 		var named = plainName(name || data.label);
 		data = liftCentre(plain(data) || {});
 		data.label = named;
-		var entry = { id: 'own-' + Date.now().toString(36), label: data.label.slice(0, 40) || t('My style'), own: true, base: byId(data.base) ? data.base : STYLES[0].id };
+		var knownBase = (GUEST && data.base === 'host') || byId(data.base);
+		var entry = { id: 'own-' + Date.now().toString(36), label: data.label.slice(0, 40) || t('My style'), own: true, base: knownBase ? data.base : STYLES[0].id };
 		DIALS.forEach(function (d) { if (data[d] !== undefined) entry[d] = data[d]; });
 		if (entry.palette === undefined) entry.palette = 'neutral';
 		OPTS.forEach(function (k) { if (typeof data[k] === 'boolean' && inRecord(k)) entry[k] = data[k]; });
@@ -567,10 +604,15 @@
 		if (data.effects && typeof data.effects === 'object') { var fx0 = effectsOf({ effects: data.effects }, null); if (Object.keys(fx0).length) entry.effects = fx0; } /* only known details, only off their rest */
 		if (data.colours && typeof data.colours === 'object') entry.colours = data.colours;
 		if (typeof data.preset === 'string' && presetById(data.preset)) entry.preset = data.preset; /* a saved style names its preset (2026-10-05) */
+		bareIfHost(entry);
 		var shape = function (x) { var c = {}; Object.keys(x).forEach(function (k) { if (k !== 'id') c[k] = x[k]; }); return JSON.stringify(c); };
 		var had = STYLES.filter(function (x) { return x.own && shape(x) === shape(entry); })[0];
-		if (had) return had;
-		STYLES.push(entry); writeOwn();
+		if (had) return !requireStorage || writeOwn() ? had : null;
+		STYLES.push(entry);
+		if (!writeOwn() && requireStorage) {
+			STYLES.pop();
+			return null;
+		}
 		return entry;
 	}
 	/* What the tiles offer: the reader's own, the site's, and of the theme's
@@ -2026,31 +2068,27 @@
 	var PREVIEW_LINK = null; /* a preview link's visit: nothing it shows is stored */
 	(function () {
 		var q = window.location.search, h = window.location.hash, m, data;
-		if ((m = /[?&]style=([^&]+)/.exec(q))) {
-			var id = decodeURIComponent(m[1]);
+		var pv = window.architraveSiteStyles && window.architraveSiteStyles.preview;
+		if (!pv && (m = /[?&]style=([^&]+)/.exec(q))) {
+			var id = ''; try { id = decodeURIComponent(m[1]); } catch (e) { /* a broken escape (%E0%A4%A) is no style: the page opens as it would without one (2026-12-06) */ }
 			if (byId(id) && id !== 'standard') linked = byId(id);
 			else if (id === 'standard' && (DEFAULT === 'standard' || DEFAULT === 'host')) linked = byId('standard') || STYLES[0];
-		} else if ((m = /^#style=(.+)$/.exec(h)) && (data = decodeRecord(m[1]))) {
+		} else if (!pv && (m = /^#style=(.+)$/.exec(h)) && (data = decodeRecord(m[1]))) {
 			linked = ownFromRecord(data);
 		}
 		/* A PREVIEW LINK (2026-09-28, inc/site-styles.php PREVIEW LINKS): the page wears the style the link carries for this
 		   visit only; nothing is stored, the button steps aside, and a quiet bar says what this is and when it ends. */
-		var pv = window.architraveSiteStyles && window.architraveSiteStyles.preview;
 		if (pv) {
 			PREVIEW_LINK = pv;
-			/* THE VISITOR'S OWN CHOICES COME BACK WHOLE: the rows a style presses keep their own storage, so what this
-			   browser held before the visit is put back as the page is left, and the preview leaves no trace. */
-			try {
-				var held = {}; for (var li = 0; li < localStorage.length; li++) { var lk = localStorage.key(li); held[lk] = localStorage.getItem(lk); }
-				window.addEventListener('pagehide', function () { try { localStorage.clear(); Object.keys(held).forEach(function (k) { localStorage.setItem(k, held[k]); }); } catch (e) { /* storage refused: nothing was kept either */ } });
-			} catch (e) { /* no storage: nothing to put back */ }
-			if (pv.id && byId(pv.id)) linked = byId(pv.id);
-			root.setAttribute('data-ldp-preview', pv.ended ? 'ended' : 'on');
+			var unavailable = !pv.ended && !window.architraveSharedPreviewStorage;
+			if (!unavailable && pv.id && byId(pv.id)) linked = byId(pv.id);
+			root.setAttribute('data-ldp-preview', pv.ended ? 'ended' : unavailable ? 'unavailable' : 'on');
 			var bar = function () {
 				if (!document.body || document.querySelector('.ldp-preview-bar')) return;
 				var b = document.createElement('div'), W = window.architraveWords || {}, w = function (x) { return W[x] || x; };
 				b.className = 'ldp-preview-bar'; b.setAttribute('role', 'status');
-				if (pv.ended) b.textContent = w('This preview link has ended.');
+				if (unavailable) b.textContent = w('This preview could not be opened in this browser.');
+				else if (pv.ended) b.textContent = w('This preview link has ended.');
 				else { var until = new Date(pv.until * 1000), strong = document.createElement('b'); strong.textContent = pv.name; b.appendChild(document.createTextNode(w('Preview of') + ' ')); b.appendChild(strong); b.appendChild(document.createTextNode(' · ' + w('Ends') + ' ' + until.toLocaleDateString('en', { day: 'numeric', month: 'long' }) /* the panel speaks English only (0.43.0), its dates too */)); }
 				document.body.appendChild(b);
 			};
@@ -2096,6 +2134,9 @@
 			if (!rec) return;
 			if (had) root.removeAttribute('data-chosen');
 			if (hadC !== null) root.removeAttribute('data-colours'); /* your own colours paint the theme's palette too since 2026-09-24; the theme's own is what is measured */
+			var hadM = root.getAttribute('data-moved'), hadB = root.getAttribute('data-bare'); /* and a copy's moved wells remap it too (#26) */
+			if (hadM !== null) root.removeAttribute('data-moved');
+			if (hadB !== null) root.removeAttribute('data-bare');
 			var bodyT = document.body.style.getPropertyValue('transition'), bodyP = document.body.style.getPropertyPriority('transition');
 			document.body.style.setProperty('transition', 'none', 'important');
 			var read = function (side) {
@@ -2156,6 +2197,8 @@
 			if (bodyT) document.body.style.setProperty('transition', bodyT, bodyP); else document.body.style.removeProperty('transition');
 			if (had) root.setAttribute('data-chosen', '');
 			if (hadC !== null) root.setAttribute('data-colours', hadC);
+			if (hadM !== null) root.setAttribute('data-moved', hadM);
+			if (hadB !== null) root.setAttribute('data-bare', hadB);
 			/* AS #RRGGBB (2026-10-06, the panel sweep): the page answers rgb(), oklch() or color(), and every colour
 			   sum here (lum, contrast, hexToOklch) reads hex only, so on another theme a night made from the day came
 			   out wrong (contrast read NaN) and the AI was told rgb() where it is asked to write hex. One pixel drawn
@@ -2167,6 +2210,8 @@
 			[light, dark].forEach(function (sd) { Object.keys(sd).forEach(function (k) { sd[k] = hexOf(sd[k]); }); });
 			rec.colours = { light: light, dark: dark };
 			rec.hostFace = face;
+			STYLES.forEach(bareIfHost);
+			if (GUEST && byId(current) && byId(current).bare) { applyColours(); markMoved(); } /* the theme's own is known now: a well equal to it is left out (#26) */
 			/* THE SIDE THE THEME IS ON (2026-09-24, the audit: on Twenty Twenty-Five's white
 			   page a Red paper came out a dark red, since the panel read the stored side,
 			   dark, and offered the dark side's colours). A light page is light. The
@@ -2191,7 +2236,25 @@
 	   look who pressed Larger, and nothing else, had a dark page after the next
 	   reload, because the panel's default side has been dark since 2026-09-19
 	   (measured on Twenty Twenty-Five). */
+	/* WHAT A COPY OF ORIGINAL MOVED (the bug hunt, 2026-12-06; Manuel chose "make them work"): a bare tile wears no
+	   data-chosen, so the guest sheet's rules that give a look's corners and colours to the site's own parts never
+	   reached it. Those rules have twins on `data-moved~="…"` (panel-page.css), and this names only what the tile
+	   holds off the theme's own, so a copy at rest still touches nothing. Rules keyed on a dial's own attribute
+	   need no name here: that attribute is absent at rest (their twins are `:not([data-chosen])`). */
+	function markMoved() {
+		var s = byId(current), h = byId('host'), out = [];
+		if (GUEST && s && s.bare && h) {
+			if (['radius', 'buttonShape', 'pictureCorners'].some(function (k) { return layoutOf(k) !== (h[k] !== undefined ? h[k] : LAYOUT[k].rest); })) out.push('corners');
+			var mine = coloursOf(current), theirs = coloursOf('host');
+			['accent', 'muted', 'paper', 'ink'].forEach(function (k) {
+				if (['light', 'dark'].some(function (sd) { return String(mine[sd][k] || '').toLowerCase() !== String(theirs[sd][k] || '').toLowerCase(); })) out.push(k);
+			});
+		}
+		if (out.length) root.setAttribute('data-moved', out.join(' ')); else root.removeAttribute('data-moved');
+		if (GUEST && s && s.bare) root.setAttribute('data-bare', ''); else root.removeAttribute('data-bare'); /* the palette's remap narrows on a copy (panel.php) */
+	}
 	function markChosen() {
+		markMoved();
 		if (!HOST) return;
 		if (isLook(current)) root.setAttribute('data-chosen', '');
 		else root.removeAttribute('data-chosen');
@@ -2302,7 +2365,7 @@
 			var sideNow = String(root.getAttribute('data-theme') || (Modes ? Modes.default : '')).split('-')[1] || 'light';
 			if (Modes && Modes.apply) Modes.apply(w0.palette, root, sideNow);
 			if (window.QuireReading && window.QuireReading.apply) window.QuireReading.apply(w0.reading, root);
-			if (w0.face && w0.face !== 'newsreader') root.setAttribute('data-face', w0.face); else root.removeAttribute('data-face');
+			if (w0.face && w0.face !== 'host' && w0.face !== 'newsreader') root.setAttribute('data-face', w0.face); else root.removeAttribute('data-face');
 			if (w0.leading && w0.leading !== 'default') root.setAttribute('data-leading', w0.leading); else root.removeAttribute('data-leading');
 		} catch (e) { /* the press below still lands */ }
 		seeded = true;
@@ -2459,8 +2522,45 @@
 		});
 		return out;
 	}
+	function parseTweaks(text) {
+		try {
+			var all = JSON.parse(text);
+			return all && typeof all === 'object' && !Array.isArray(all) ? all : {};
+		} catch (e) { return {}; }
+	}
+	/* STORAGE THAT SAYS NO KEEPS THE EDIT (#11 of the source audit, 2026-12-06): a full, blocked or private
+	   storage threw inside writeTweaks, and everything reads the tweaks back from storage, so the edit was
+	   gone at once (the row moved, the page did not). What storage refuses stands here, in the page, and is
+	   read first, until a write is taken again. */
+	var memTweaks = null;
+	function tweaksText() {
+		if (memTweaks != null) return memTweaks; /* loose: the page puts its style on before this line has run, while memTweaks is still undefined */
+		try { return localStorage.getItem(TWEAKS_KEY) || '{}'; } catch (e) { return '{}'; }
+	}
+	function storedTweaks() { return parseTweaks(tweaksText()); }
+	function persistTweaks(all) {
+		var text = Object.keys(all).length ? JSON.stringify(all) : '';
+		try {
+			if (text) localStorage.setItem(TWEAKS_KEY, text); else localStorage.removeItem(TWEAKS_KEY);
+			memTweaks = null;
+		} catch (e) { memTweaks = text || '{}'; }
+	}
+	/* AN UNDO STEP PUTS BACK ITS OWN STYLE ONLY (#10 of the source audit, 2026-12-06): a step holds the whole
+	   map as it stood, and writing that back took every other style's later edits with it. */
+	function stepTweaks(h) {
+		var all = storedTweaks(), old = parseTweaks(h.tweaks);
+		if (old[h.style] !== undefined) all[h.style] = old[h.style]; else delete all[h.style];
+		return all;
+	}
+	var exportTweaks = null;
 	function readTweaks() {
-		try { return cleanTweaks(JSON.parse(localStorage.getItem(TWEAKS_KEY) || '{}') || {}); } catch (e) { return {}; }
+		if (exportTweaks) return exportTweaks;
+		var all = storedTweaks();
+		if (previewing) {
+			// The old version exists only in this tab's display state.
+			all[previewing.id] = JSON.parse(JSON.stringify(previewing.entry));
+		}
+		return cleanTweaks(all);
 	}
 	/* ONE STEP BACK, AND THE ONE BEFORE IT (Manuel, 2026-09-19, "what would Apple do … ok do it"): every change the panel makes to a style goes through writeTweaks, so what stood before each write is kept, with the side, and Rückgängig puts it back; one wrong press on Zurücksetzen had lost a whole evening's tuning. A drag writes at every stop, so writes that follow each other within 0.7s are one step and what is kept is what stood before the first. Kept for the page's life only, forty deep; changing tile is not a change to a style and is not in it. */
 	var HISTORY = [], FUTURE = [], lastPush = 0, undoing = false; /* FUTURE: what Undo took back, for Redo (2026-09-28, the lab's ⇧⌘Z) */
@@ -2502,20 +2602,24 @@
 		return a && b && JSON.stringify(a) !== JSON.stringify(b) ? '' : 'reset';
 	}
 	function writeTweaks(all) {
+		if (previewing) {
+			previewing.entry = all[previewing.id] || {};
+			return;
+		}
 		var next = JSON.stringify(all);
 		try {
-			var was = localStorage.getItem(TWEAKS_KEY) || '{}';
-			if (!undoing && !previewing && was !== next) {
+			var was = tweaksText();
+			if (!undoing && was !== next) {
 				versionSoon(); FUTURE = []; /* a new change ends what Redo could bring back */
 				var nowMs = Date.now();
 				if (nowMs - lastPush > 700) { HISTORY.push({ tweaks: was, side: storedSide(), style: current, what: changedKey(was, next), base: siteBase(current) }); if (HISTORY.length > 40) HISTORY.shift(); }
 				lastPush = nowMs;
 				keepHistory();
 			}
-			/* nothing tweaked is no key at all (2026-09-26): '{}' broke "a dial at rest writes nothing" */
-			if (next === '{}') localStorage.removeItem(TWEAKS_KEY); else localStorage.setItem(TWEAKS_KEY, next);
+			persistTweaks(all);
+			markMoved();
+			if (JSON.stringify(parseTweaks(was)[current]) !== JSON.stringify(all[current])) siteSaveSoon(current);
 		} catch (e) { /* as above */ }
-		if (!previewing) siteSaveSoon();
 	}
 	/* SHOWN IS SHOWN (0.31.0, Manuel, 2026-10-04: "When it's in the section shown to readers, it should be shown
 	   to readers no matter what"). His colours for a published style stood in his browser as "Edited" until a
@@ -2523,7 +2627,7 @@
 	   site now keeps no changes of its own in the owner's browser: whatever is changed in it, by a row, an undo,
 	   a paste or the AI helper, goes to the site 1.2 s after the last change, as a Mac document saves itself.
 	   Choosing another style first sends what is waiting (applyNow), and so does leaving the page. */
-	var siteSaveTimer = 0, siteSaving = '', siteSent = {};
+	var siteSaves = Object.create(null), siteSaving = null;
 	/* UNDO KEEPS WORKING: a change is held as tweaks over the saved record, and a save makes the changes the record.
 	   So each step of Undo and Redo also holds the record it stood on (base), and puts it back with its tweaks. */
 	function siteBase(id) { var o = byId(id); return o && o.site ? JSON.stringify(o) : null; }
@@ -2532,19 +2636,19 @@
 	function landStep(h) {
 		var s = byId(h.style) || byId(current);
 		if (s && s.site && h.base && h.style === current) {
-			var keep = siteBase(s.id), rec = null;
+			var keep = siteBase(s.id), rec = null, mine = storedTweaks();
 			restoreBase(s.id, h.base);
-			try { localStorage.setItem(TWEAKS_KEY, h.tweaks); } catch (e) { /* private window */ }
+			persistTweaks(stepTweaks(h));
 			try { rec = lookOf(JSON.parse(window.ArchitraveStyles.exportStyle() || '{}')); } catch (e) { rec = null; }
 			restoreBase(s.id, keep);
 			if (rec) {
-				var all = readTweaks(), e = entryFromRecord(rec);
+				var all = mine, e = entryFromRecord(rec);
 				if (Object.keys(e).length) all[s.id] = e; else delete all[s.id];
-				try { if (JSON.stringify(all) === '{}') localStorage.removeItem(TWEAKS_KEY); else localStorage.setItem(TWEAKS_KEY, JSON.stringify(all)); } catch (e) { /* private window */ }
+				persistTweaks(all);
 			}
 			return s;
 		}
-		try { localStorage.setItem(TWEAKS_KEY, h.tweaks); } catch (e) { /* private window */ }
+		persistTweaks(stepTweaks(h));
 		if (h.base) restoreBase(h.style, h.base); /* SHOWN IS SHOWN: the step is the style as it stood, saved record and changes together */
 		return s;
 	}
@@ -2557,6 +2661,22 @@
 	   step. A style the site changed takes the site's version, and what this page changed stands on top of it; what
 	   was sent before counts no more. */
 	var siteFresh = 0, siteFreshing = null;
+	function takeFreshSite(state) {
+		if (!state || !Array.isArray(state.styles) || state.stamp < siteStamp) return false;
+		var was = {};
+		STYLES.forEach(function (o) { if (o.site) was[o.id] = siteBase(o.id); });
+		takeSite(state);
+		var moved = STYLES.some(function (o) { return o.site && was[o.id] !== siteBase(o.id); }) ||
+			Object.keys(was).some(function (id) { return !byId(id); });
+		if (moved) {
+			var s = byId(current);
+			if (s && previewing) drawVersionPreview(s);
+			else if (s) { applyNow(s, wanted(s)); applyRoles(); }
+			else apply(STYLES[0], wanted(STYLES[0]));
+		}
+		renderHosts();
+		return moved;
+	}
 	function refreshSite(now) {
 		if (!PUBLISH || !PUBLISH.url || !window.fetch) return Promise.resolve(false);
 		if (siteFreshing) return siteFreshing;
@@ -2565,52 +2685,105 @@
 			.then(function (r) { return r.ok ? r.json() : null; })
 			.then(function (state) {
 				siteFresh = Date.now();
-				if (!state || !Array.isArray(state.styles)) return false;
-				/* AN OLDER COPY OF THE SITE IS NOT THE SITE (1.4.92; Manuel, 2026-10-11: a row he had set went back to its old
-				   look while he set the next one). Measured live: a GET after a save once answered with the record from before
-				   it; the page took that for the truth, drew the old row again, and the next save wrote it back to the site.
-				   Whatever answers with a stamp older than the one the page's last save or load brought is let go. */
-				if (typeof state.stamp === 'number' && state.stamp < siteStamp) return false;
-				var was = {}, moved = false;
-				STYLES.forEach(function (o) { if (o.site) was[o.id] = siteBase(o.id); });
-				takeSite(state);
-				STYLES.forEach(function (o) { if (o.site && was[o.id] !== siteBase(o.id)) { moved = true; delete siteSent[o.id]; } });
-				Object.keys(was).forEach(function (id) { if (!byId(id)) { moved = true; delete siteSent[id]; } });
-				if (!moved) return false;
-				var s = byId(current);
-				if (s) { applyNow(s, wanted(s)); applyRoles(); } else apply(STYLES[0], wanted(STYLES[0]));
-				renderHosts();
-				return true;
+				return takeFreshSite(state);
 			}, function () { return false; })
 			.then(function (v) { siteFreshing = null; return v; });
 		return siteFreshing;
 	}
 	document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') refreshSite(); });
 	window.addEventListener('focus', function () { refreshSite(); });
-	function siteSaveSoon() {
-		if (!PUBLISH) return;
-		var s = byId(current); if (!s || !s.site) return;
-		refreshSite();
-		clearTimeout(siteSaveTimer); siteSaveTimer = setTimeout(siteSaveNow, 1200);
-		root.setAttribute('data-site-saving', s.id); /* the window watches the root: it says Saving… until this goes */
+	function saveIndicator() {
+		var id = siteSaving ? siteSaving.id : Object.keys(siteSaves)[0];
+		if (id) root.setAttribute('data-site-saving', id);
+		else root.removeAttribute('data-site-saving');
 	}
-	function siteSaveNow() {
-		clearTimeout(siteSaveTimer); siteSaveTimer = 0;
-		var s = byId(current), done = function () { if (!siteSaving && !siteSaveTimer) root.removeAttribute('data-site-saving'); };
-		if (!s || !s.site || !(readTweaks()[s.id] || siteSent[s.id])) { done(); return; }
-		var rec = window.ArchitraveStyles.exportStyle();
-		if (rec === siteSent[s.id]) { /* nothing new for the site: what this browser still holds is on it already, so it goes (0.31.1) */
-			var all = readTweaks(); if (all[s.id]) { delete all[s.id]; previewing = true; try { writeTweaks(all); } finally { previewing = null; } mark(); }
-			done(); return;
+	function siteJob(id) {
+		var raw = storedTweaks(), sent = JSON.stringify(raw[id]);
+		var base = siteSaving && siteSaving.id === id ? siteSaving.record : exportSiteRecord(id, {});
+		return { id: id, base: base, wanted: exportSiteRecord(id, cleanTweaks(raw)), sent: sent, timer: 0 };
+	}
+	function scheduleSiteJob(job, delay) {
+		var previous = siteSaves[job.id];
+		if (previous) {
+			clearTimeout(previous.timer);
+			job.waiters = previous.waiters;
 		}
-		if (siteSaving) { siteSaveSoon(); return; } /* one at a time; the next waits for this one */
-		siteSaving = s.id;
-		window.ArchitraveStyles.updateSite().then(function () { siteSaving = ''; done(); renderHosts(); }, function () { siteSaving = ''; renderHosts(); setTimeout(siteSaveSoon, 5000); }); /* offline or refused: tried again, the change stays meanwhile */
+		siteSaves[job.id] = job;
+		job.timer = setTimeout(function () { siteSaveNow(job.id); }, delay);
+		saveIndicator();
 	}
-	window.addEventListener('pagehide', function () { if (siteSaveTimer) siteSaveNow(); });
-	/* CHANGES ALREADY WAITING (0.31.1): a browser that held changes to a style on the site from before 0.31.0
-	   (his "Test" colours) sends them once the page has loaded, as it would a new change */
-	window.addEventListener('load', function () { if (PUBLISH && byId(current) && byId(current).site && readTweaks()[current]) siteSaveSoon(); });
+	function siteSaveSoon(id) {
+		id = id || current;
+		var s = byId(id);
+		if (!PUBLISH || !s || !s.site || previewing) return;
+		refreshSite();
+		scheduleSiteJob(siteJob(id), 1200);
+	}
+	function siteSaveNow(id) {
+		var job = siteSaves[id];
+		if (!job) return;
+		clearTimeout(job.timer);
+		job.timer = 0;
+		runSiteSaves();
+	}
+	function runSiteSaves() {
+		if (siteSaving) return;
+		var id = Object.keys(siteSaves).find(function (key) { return !siteSaves[key].timer; });
+		if (!id) { saveIndicator(); return; }
+		var job = siteSaves[id];
+		delete siteSaves[id];
+		if (!byId(id)) {
+			(job.waiters || []).forEach(function (waiter) { waiter.reject(new Error('no such style')); });
+			runSiteSaves();
+			return;
+		}
+		siteSaving = job;
+		saveIndicator();
+		function finished() {
+			siteSaving = null;
+			runSiteSaves();
+			renderHosts();
+		}
+		saveSiteJob(job).then(function () {
+			(job.waiters || []).forEach(function (waiter) { waiter.resolve(true); });
+			finished();
+		}, function (error) {
+			(job.waiters || []).forEach(function (waiter) { waiter.reject(error); });
+			job.waiters = null;
+			// A newer job was based on this write succeeding. Keep its edits if it failed.
+			if (siteSaves[id]) siteSaves[id].base = job.base;
+			else if (error && error.auth) { siteHeld[id] = job; siteSignIn(); } /* #12: no retry until the sign-in is good again */
+			else if (byId(id)) scheduleSiteJob(job, 5000);
+			finished();
+		});
+	}
+	/* AN EXPIRED SIGN-IN IS NOT A BAD MOMENT (#12 of the source audit, 2026-12-06). A REST nonce lives a day or
+	   two; a window left open past it got 403 on every save, and the save was tried again every five seconds for
+	   ever while the window said Saving…. Now a refusal of the sign-in holds the save (the change stays in this
+	   browser, as every unsent change does), asks WordPress once for a fresh nonce (admin-ajax rest-nonce, which
+	   answers only while the cookie still signs this person in) and sends again if it got one. If not, the window
+	   says Not saved (siteSaveProblem), and the next return to the page tries again. */
+	var siteHeld = Object.create(null), siteSignedOut = false, signingIn = null;
+	function siteSignIn() {
+		if (signingIn) return signingIn;
+		var ask = PUBLISH && PUBLISH.ajax && window.fetch
+			? fetch(PUBLISH.ajax + (PUBLISH.ajax.indexOf('?') === -1 ? '?' : '&') + 'action=rest-nonce', { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.text() : ''; }, function () { return ''; })
+			: Promise.resolve('');
+		signingIn = ask.then(function (nonce) {
+			signingIn = null;
+			nonce = String(nonce || '').trim();
+			if (!/^[a-f0-9]{6,20}$/i.test(nonce)) { siteSignedOut = true; saveIndicator(); return false; }
+			PUBLISH.nonce = nonce; siteSignedOut = false;
+			Object.keys(siteHeld).forEach(function (id) { var job = siteHeld[id]; delete siteHeld[id]; if (!siteSaves[id] && byId(id)) scheduleSiteJob(job, 0); });
+			saveIndicator();
+			return true;
+		});
+		return signingIn;
+	}
+	window.addEventListener('focus', function () { if (Object.keys(siteHeld).length) siteSignIn(); });
+	document.addEventListener('visibilitychange', function () { if (!document.hidden && Object.keys(siteHeld).length) siteSignIn(); });
+	window.addEventListener('pagehide', function () { Object.keys(siteSaves).forEach(siteSaveNow); });
+	window.addEventListener('load', function () { Object.keys(cleanTweaks(storedTweaks())).forEach(siteSaveSoon); });
 	applyOptions();
 	applyTint();
 	applySans();
@@ -3278,6 +3451,20 @@
 	}
 	function applyColours() {
 		var c = coloursResolved(), css = '';
+		/* A COPY OF ORIGINAL IS ORIGINAL UNTIL A WELL MOVES (#26, the bug hunt, 2026-12-06): the copy holds the
+		   theme's own colours as the Original tile measured them, and written back as a pair they repainted the
+		   whole page from those few (TT25's text #232323 to #111111, Ollie's tinted greys to neutral, Kadence's
+		   article white to its ground). On a guest's bare tile a well equal to the theme's own is left out, so
+		   only what the owner moved is written, and a copy at rest writes no sheet at all. */
+		var sNow = byId(current), hostNow = byId('host');
+		if (GUEST && sNow && sNow.bare && hostNow) {
+			var hc = coloursResolved('host');
+			['light', 'dark'].forEach(function (side) {
+				Object.keys(c[side]).forEach(function (k) { if (hc[side][k] && String(c[side][k]).toLowerCase() === String(hc[side][k]).toLowerCase()) delete c[side][k]; });
+				/* a well that moved is written over the theme's own pair, never over the panel's default ink */
+				if (Object.keys(c[side]).length) ['paper', 'ink'].forEach(function (k) { if (!c[side][k] && hc[side][k]) c[side][k] = hc[side][k]; });
+			});
+		}
 		/* A GROUND OR A CARD ALONE STANDS ON THE PAIR'S OWN PAPER AND TEXT (2026-10-03: no Custom switch
 		   writes them first any more), which is what that switch wrote: the page's own. A dark ground
 		   alone needs no pair: it is worn around the paper. */
@@ -3565,28 +3752,42 @@
 		if (s && s.host) { goHome(); return; } /* not a look: see THE THEME'S OWN LOOK above */
 		slowly(function () { window.architraveRestyling = true; try { applyNow(s, dials); } finally { window.architraveRestyling = false; } }); /* color-mode.js swaps the palette inside this fade instead of starting a second one (2026-10-02) */
 	}
-	function applyNow(s, dials) {
-		if (versionTimer && s && s.id !== current) versionNow();
-		if (siteSaveTimer && s && s.id !== current) siteSaveNow(); /* SHOWN IS SHOWN: what waits goes out before the style changes */
+	function applyNow(s, dials, temporary) {
+		if (s.id !== current) {
+			if (previewing) previewing = null;
+			if (versionTimer) versionNow();
+			siteSaveNow(current);
+		}
 		applying = true;
-		stamp(s.id);
-		press('[data-quire-modes="palette"] [data-palette="' + dials.palette + '"]');
-		/* THE SIDE IS THE READER'S, NEVER THE STYLE'S (Manuel, 2026-09-12: "I
-		   change my mind … whatever is set up on that colour mode, that is
-		   what we see"). From 2026-09-11 to this morning a style pressed a
-		   side of its own (Terminal dark, Book and Poster light); now the
-		   Hell/Dunkel/System switch alone says which side every style shows,
-		   and it rests on System, so a first visit reads the device. */
-		press('[data-reading-step="' + dials.reading + '"]');
-		/* A BARE TILE (saved from the theme's own look, a guest) whose face is
-		   'host' presses no reading face: nothing was chosen when it was saved,
-		   and the article stays in the theme's own until the reader picks one.
-		   One saved with a face chosen (Vollkorn under the theme's own look, then
-		   Save) carries it like any tile (2026-09-22; until then every bare tile
-		   lost the face it was saved with). */
-		if (s.bare && dials.face === 'host') { root.removeAttribute('data-face'); try { localStorage.removeItem('architrave-face'); } catch (e) { /* private mode */ } }
-		else press('[data-face-choice="' + dials.face + '"]');
-		press('[data-leading-step="' + dials.leading + '"]');
+		if (temporary) {
+			// Paint the version without asking the preference controls to store it.
+			var side = String(root.getAttribute('data-theme') || (Modes ? Modes.default : '')).split('-')[1] || 'light';
+			if (Modes && Modes.apply) Modes.apply(dials.palette, root, side);
+			if (window.QuireReading && window.QuireReading.apply) window.QuireReading.apply(dials.reading, root);
+			if (dials.face && dials.face !== 'host' && (GUEST || dials.face !== 'newsreader')) root.setAttribute('data-face', dials.face);
+			else root.removeAttribute('data-face');
+			if (dials.leading && dials.leading !== 'default') root.setAttribute('data-leading', dials.leading);
+			else root.removeAttribute('data-leading');
+		} else {
+			stamp(s.id);
+			press('[data-quire-modes="palette"] [data-palette="' + dials.palette + '"]');
+			/* THE SIDE IS THE READER'S, NEVER THE STYLE'S (Manuel, 2026-09-12: "I
+			   change my mind … whatever is set up on that colour mode, that is
+			   what we see"). From 2026-09-11 to this morning a style pressed a
+			   side of its own (Terminal dark, Book and Poster light); now the
+			   Hell/Dunkel/System switch alone says which side every style shows,
+			   and it rests on System, so a first visit reads the device. */
+			press('[data-reading-step="' + dials.reading + '"]');
+			/* A BARE TILE (saved from the theme's own look, a guest) whose face is
+			   'host' presses no reading face: nothing was chosen when it was saved,
+			   and the article stays in the theme's own until the reader picks one.
+			   One saved with a face chosen (Vollkorn under the theme's own look, then
+			   Save) carries it like any tile (2026-09-22; until then every bare tile
+			   lost the face it was saved with). */
+			if (s.bare && dials.face === 'host') { root.removeAttribute('data-face'); try { localStorage.removeItem('architrave-face'); } catch (e) { /* private mode */ } }
+			else press('[data-face-choice="' + dials.face + '"]');
+			press('[data-leading-step="' + dials.leading + '"]');
+		}
 		/* THE GUARD HOLDS UNTIL THE PAIR HAS LANDED (the audit, 2026-09-13):
 		   color-mode.js swaps the palette inside a view transition after the
 		   press returns, so a guard cleared here let the observer record the
@@ -3688,16 +3889,15 @@
 	function versionNow() { if (!versionTimer) return; clearTimeout(versionTimer); versionTimer = 0; if (versionFor === current) keepVersion(); }
 	/* the record without the words that are not the look */
 	function lookOf(rec) { var o = {}; Object.keys(rec || {}).forEach(function (k) { if (k !== 'architrave' && k !== 'label' && k !== 'base' && k !== 'id') o[k] = rec[k]; }); return o; }
-	/* The style as it was saved or published, as a record: its changes set aside for a moment, nothing written. */
-	function savedRecord() {
-		var raw = null; try { raw = localStorage.getItem(TWEAKS_KEY); } catch (e) { return null; }
-		var all = readTweaks(); if (!all[current]) return lookOf(JSON.parse(window.ArchitraveStyles.exportStyle() || '{}'));
-		delete all[current];
-		try { localStorage.setItem(TWEAKS_KEY, JSON.stringify(all)); } catch (e) { /* as above */ }
-		var out = lookOf(JSON.parse(window.ArchitraveStyles.exportStyle() || '{}'));
-		try { if (raw === null) localStorage.removeItem(TWEAKS_KEY); else localStorage.setItem(TWEAKS_KEY, raw); } catch (e) { /* as above */ }
-		return out;
+	/* Export a style with a chosen set of tweaks, without applying it to the page. */
+	function exportSiteRecord(id, tweaks) {
+		var style = current, previous = exportTweaks;
+		current = id;
+		exportTweaks = tweaks;
+		try { return JSON.parse(window.ArchitraveStyles.exportStyle() || '{}'); }
+		finally { current = style; exportTweaks = previous; }
 	}
+	function savedRecord() { return lookOf(exportSiteRecord(current, {})); }
 	function keepVersion() {
 		var s = byId(current); if (!s || s.host || previewing || READER) return false;
 		var all = readVersions(), list = Array.isArray(all[s.id]) ? all[s.id] : [], rec = lookOf(JSON.parse(window.ArchitraveStyles.exportStyle() || '{}'));
@@ -3754,31 +3954,106 @@
 		return e;
 	}
 	/* written without a step of Undo: a look at a version is not a change */
-	function writeQuiet(all) { var was = undoing; undoing = true; writeTweaks(all); undoing = was; }
+	function drawVersionPreview(s) {
+		previewing.entry = entryFromRecord(previewing.record);
+		applyNow(s, wanted(s), true);
+		applyRoles();
+	}
 	function endPreview() {
 		if (!previewing) return false;
-		var p = previewing; previewing = null;
-		try { if (p.raw === null) localStorage.removeItem(TWEAKS_KEY); else localStorage.setItem(TWEAKS_KEY, p.raw); } catch (e) { /* as above */ }
-		var s = byId(p.id); if (s) applyNow(s, wanted(s));
+		var id = previewing.id;
+		previewing = null;
+		var s = byId(id);
+		if (s && current === id) applyNow(s, wanted(s));
 		return true;
 	}
 	window.addEventListener('pagehide', function () { endPreview(); versionNow(); });
 
-	/* One write to the route; the state that comes back replaces the site's
-	   list in place, so the tiles and the default are what the server holds. */
-	/* ONLY THE NEWEST ANSWER IS TAKEN (2026-09-28): the site's settings come back whole with every answer, and on a
-	   slow server an older answer arrived after a newer change and put the old settings back (Aurora came back on,
-	   the band went back). An answer overtaken by a later request is left; the later one brings the settings. */
-	var SENT = 0;
+	/* Apply only the changed fields to the latest record. A queued reset can
+	   change a field back even when the previous save was still travelling. */
+	function rebaseRecord(before, wanted, latest) {
+		if (JSON.stringify(before) === JSON.stringify(wanted)) return latest;
+		if (!before || !wanted || typeof before !== 'object' || typeof wanted !== 'object') return wanted;
+		var out = Object.assign({}, latest);
+		new Set(Object.keys(before).concat(Object.keys(wanted))).forEach(function (key) {
+			var value = rebaseRecord(before[key], wanted[key], out[key]);
+			if (value === undefined) delete out[key]; else out[key] = value;
+		});
+		return out;
+	}
+	function saveSiteJob(job) {
+		var id = job.id;
+		job.record = rebaseRecord(job.base, job.wanted, exportSiteRecord(id, {}));
+		return queueSiteWrite(function () {
+			var style = byId(id);
+			if (!style || !style.site) throw new Error('no such style');
+			var latest = exportSiteRecord(id, {});
+			job.record = rebaseRecord(job.base, job.wanted, latest);
+			if (JSON.stringify(job.record) !== JSON.stringify(latest)) {
+				return postSite({ action: 'update', id: id, record: job.record }, siteRevision(id));
+			}
+		}).then(function () {
+			var all = storedTweaks();
+			if (!siteSaves[id] && JSON.stringify(all[id]) === job.sent) {
+				delete all[id];
+				try { persistTweaks(all); } catch (e) { /* storage is unavailable */ }
+			}
+			if (current === id) {
+				var s = byId(id);
+				if (s && previewing) drawVersionPreview(s);
+				else mark();
+			}
+			return true;
+		});
+	}
+
+	/* Send one mutation at a time. Each sees the stamp from the previous
+	   response. A style edit compares the revision of that record alone. */
+	var siteWrites = Promise.resolve();
+	function queueSiteWrite(write) {
+		var result = siteWrites.then(write);
+		siteWrites = result.then(function () {}, function (error) {
+			if (!error || !error.siteState) return;
+			return new Promise(function (resolve) {
+				// Callers can undo their optimistic UI change before the queue sees the new state.
+				setTimeout(function () {
+					try { takeFreshSite(error.siteState); } finally { resolve(); }
+				}, 0);
+			});
+		});
+		return result;
+	}
+	function siteRevision(id) {
+		return SITE.revisions && SITE.revisions[id];
+	}
 	function sendSite(body) {
+		var revision = body.action === 'update' || body.action === 'remove' ? siteRevision(body.id) : null;
+		return queueSiteWrite(function () { return postSite(body, revision); });
+	}
+	function postSite(body, revision) {
 		if (!PUBLISH || !PUBLISH.url || !window.fetch) return Promise.reject(new Error('cannot publish'));
-		var mine = ++SENT;
+		if (revision) body.revision = revision;
+		else if (body.action !== 'publish') body.stamp = siteStamp;
 		return fetch(PUBLISH.url, {
 			method: 'POST', credentials: 'same-origin', keepalive: true, /* a save sent as the page is left still arrives (0.31.0) */
 			headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': PUBLISH.nonce },
 			body: JSON.stringify(body)
-		}).then(function (r) { return r.json().then(function (j) { if (!r.ok) { var e = new Error((j && j.message) || r.status); e.said = !!(j && j.code && j.message); throw e; } return j; }); }) /* `said`: a sentence the site wrote for the owner (in their language), which the window may show as it is */
-		.then(function (state) { if (mine === SENT) { takeSite(state); renderHosts(); } return state; });
+		}).then(function (r) {
+			return r.json().catch(function () { var e = new Error(String(r.status)); e.auth = r.status === 401 || r.status === 403; throw e; }).then(function (state) {
+				if (!r.ok) {
+					var e = new Error((state && state.message) || r.status);
+					e.auth = r.status === 401 || r.status === 403 || /nonce|not_logged|forbidden/i.test(state && state.code || ''); /* #12 */
+					if (state && state.code === 'architrave_styles_conflict' && state.data) {
+						e.siteState = state.data.state;
+					}
+					e.said = !!(state && state.code && state.message); /* the window may show the server's translated message */
+					throw e;
+				}
+				// Request order and commit order can differ. The server's stamp orders full snapshots.
+				if (state.stamp >= siteStamp) { takeSite(state); renderHosts(); }
+				return state;
+			});
+		});
 	}
 
 	window.ArchitraveStyles = {
@@ -3946,15 +4221,34 @@
 		   must lose nothing). The published style goes from the site and comes back
 		   as one of your own, under its name, with any unsaved changes it carried. */
 		unpublishKeep: function (id) {
-			var s = byId(id); if (!s || !s.site) return Promise.reject(new Error('not a site style'));
-			var rec = JSON.parse(JSON.stringify(s)); delete rec.site; rec.architrave = 1;
-			var wasCurrent = current === id, carried = readTweaks()[id]; /* read before the site forgets the style: the cleaner drops tweaks of a style it cannot find */
-			return sendSite({ action: 'remove', id: id }).then(function () {
-				var entry = ownFromRecord(rec, s.label);
-				if (carried) { var all = readTweaks(); all[entry.id] = carried; writeTweaks(all); }
+			var entry;
+			return queueSiteWrite(function () {
+				var s = byId(id); if (!s || !s.site) throw new Error('not a site style');
+				var record = exportSiteRecord(id, cleanTweaks(storedTweaks()));
+				entry = ownFromRecord(record, s.label, true);
+				if (!entry) {
+					var unavailable = new Error(t('The browser could not save a copy. The style is still published.'));
+					unavailable.said = true;
+					throw unavailable;
+				}
+				return postSite({ action: 'remove', id: id }, siteRevision(id));
+			}).then(function () {
+				var job = siteSaves[id];
+				if (job) {
+					clearTimeout(job.timer);
+					delete siteSaves[id];
+					(job.waiters || []).forEach(function (waiter) { waiter.reject(new Error('no such style')); });
+				}
+				saveIndicator();
+				var all = storedTweaks();
+				delete all[id];
+				try { persistTweaks(all); } catch (e) { /* the local copy was already stored */ }
 				renderHosts();
-				if (wasCurrent || !byId(current)) apply(entry, entry); else mark();
+				if (current === id || !byId(current)) apply(entry, entry); else mark();
 				return entry.id;
+			}, function (e) {
+				renderHosts(); /* the saved copy can still be used when the site refuses removal */
+				throw e;
 			});
 		},
 		setSeen: function (id, on) {
@@ -3971,9 +4265,11 @@
 			if (s.own) { s.label = name; writeOwn(); renderHosts(); return Promise.resolve(true); }
 			if (!s.site) return Promise.reject(new Error('a built-in style keeps its name'));
 			return refreshSite(true).then(function () { /* the site's version, not the one this page loaded with (0.32.2) */
-				var now = byId(id); if (!now || !now.site) throw new Error('no such style');
-				var record = JSON.parse(JSON.stringify(now)); delete record.site; record.label = name;
-				return sendSite({ action: 'update', id: id, record: record }).then(function () { return true; });
+				return queueSiteWrite(function () {
+					var now = byId(id); if (!now || !now.site) throw new Error('no such style');
+					var record = JSON.parse(JSON.stringify(now)); delete record.site; record.label = name;
+					return postSite({ action: 'update', id: id, record: record }, siteRevision(id));
+				}).then(function () { return true; });
 			});
 		},
 		publishOwn: function (id, makeDefault) {
@@ -3994,21 +4290,18 @@
 				return newId;
 			});
 		},
-		siteSaving: function (id) { return siteSaving === id || (!!siteSaveTimer && current === id); },
+		siteSaving: function (id) { return !!(siteSaves[id] || (siteSaving && siteSaving.id === id)); },
+		/* 'signed-out' while a save waits for a sign-in that WordPress no longer takes (#12), else '' */
+		siteSaveProblem: function (id) { return siteSignedOut && (id === undefined || siteHeld[id]) ? 'signed-out' : ''; },
 		refreshSite: function (now) { return refreshSite(now); },
 		updateSite: function () {
-			var s = byId(current); if (!s || !s.site) return Promise.reject(new Error('not a site style'));
-			var record = JSON.parse(this.exportStyle()); record.label = s.label;
-			var rawOf = function (id) { try { return JSON.stringify((JSON.parse(localStorage.getItem(TWEAKS_KEY) || '{}') || {})[id] || null); } catch (e) { return ''; } }; /* as stored: read through cleanTweaks it loses what the new record now says too, and never matched (0.31.1) */
-			var sent = rawOf(s.id), whole = this.exportStyle();
-			return sendSite({ action: 'update', id: s.id, record: record }).then(function () {
-				siteSent[s.id] = whole;
-				/* SHOWN IS SHOWN (0.31.0): only what was sent is let go; a change made while it travelled stays and goes next,
-				   and the page is drawn again only if it still shows this style (the record now equals what it shows) */
-				var all = readTweaks();
-				if (rawOf(s.id) === sent) { delete all[s.id]; previewing = true; try { writeTweaks(all); } finally { previewing = null; } }
-				if (current === s.id) mark();
-				return true;
+			var s = byId(current);
+			if (!s || !s.site) return Promise.reject(new Error('not a site style'));
+			var job = siteSaves[s.id] || siteJob(s.id);
+			siteSaves[s.id] = job;
+			return new Promise(function (resolve, reject) {
+				(job.waiters || (job.waiters = [])).push({ resolve: resolve, reject: reject });
+				siteSaveNow(s.id);
 			});
 		},
 		unpublish: function (id) {
@@ -4853,7 +5146,7 @@
 		redoWhat: function () { var h = FUTURE[FUTURE.length - 1]; return h && h.what || ''; },
 		redo: function () {
 			var h = FUTURE.pop(); if (!h) return false;
-			var was = ''; try { was = localStorage.getItem(TWEAKS_KEY) || '{}'; } catch (e) { /* private window */ }
+			var was = tweaksText();
 			HISTORY.push({ tweaks: was, side: storedSide(), style: current, what: h.what, base: siteBase(current) });
 			undoing = true;
 			var s = landStep(h);
@@ -4865,7 +5158,7 @@
 		},
 		undo: function () {
 			var h = HISTORY.pop(); if (!h) return false;
-			var now = ''; try { now = localStorage.getItem(TWEAKS_KEY) || '{}'; } catch (e) { /* private window */ }
+			var now = tweaksText();
 			FUTURE.push({ tweaks: now, side: storedSide(), style: current, what: h.what, base: siteBase(current) }); /* what stands now, for Redo */
 			undoing = true;
 			var s = landStep(h);
@@ -4913,23 +5206,16 @@
 		versions: function () { var s = byId(current); if (!s || s.host) return []; var l = readVersions()[s.id]; return Array.isArray(l) ? l.slice() : []; },
 		savedRecord: function () { var s = byId(current); return s && !s.host ? savedRecord() : null; },
 		nowRecord: function () {
-			var s = byId(current); if (!s || s.host) return null;
-			if (!previewing) return lookOf(JSON.parse(this.exportStyle() || '{}'));
-			/* while a version is on the page, Now is what stood before the look */
-			var shown = null; try { shown = localStorage.getItem(TWEAKS_KEY); if (previewing.raw === null) localStorage.removeItem(TWEAKS_KEY); else localStorage.setItem(TWEAKS_KEY, previewing.raw); } catch (e) { return null; }
-			var out = lookOf(JSON.parse(this.exportStyle() || '{}'));
-			try { if (shown === null) localStorage.removeItem(TWEAKS_KEY); else localStorage.setItem(TWEAKS_KEY, shown); } catch (e) { /* as above */ }
-			return out;
+			var s = byId(current);
+			return s && !s.host ? lookOf(exportSiteRecord(s.id, cleanTweaks(storedTweaks()))) : null;
 		},
 		keepVersion: function () { versionNow(); return keepVersion(); },
 		previewVersion: function (rec) {
 			var s = byId(current); if (!s || s.host) return false;
 			if (!rec) return endPreview();
-			if (!previewing) { var raw = null; try { raw = localStorage.getItem(TWEAKS_KEY); } catch (e) { return false; } versionNow(); previewing = { id: s.id, raw: raw }; }
-			var all = readTweaks(), e = entryFromRecord(rec);
-			if (Object.keys(e).length) all[s.id] = e; else delete all[s.id];
-			writeQuiet(all);
-			applyNow(s, wanted(s)); applyRoles();
+			if (!previewing) versionNow();
+			previewing = { id: s.id, record: rec };
+			drawVersionPreview(s);
 			return true;
 		},
 		previewing: function () { return !!previewing; },
@@ -4973,11 +5259,18 @@
 			/* THE STYLES BEING TUNED (Manuel, 2026-09-07 evening): only the
 			   finished ones are offered; the rest stay in STYLES, hidden, and
 			   come back one by one as their rooms are made right. */
-			host.innerHTML = STYLES.filter(offered).map(function (p) {
-				return '<li><button type="button" class="quire-menu-item" role="menuitemradio" ' +
-					'aria-checked="false" data-preset="' + p.id + '">' +
-					'<span class="quire-menu-label">' + t(p.label) + '</span>' + CHECK + '</button></li>';
-			}).join('');
+			/* A NAME IS TEXT (#22 of the source audit, 2026-12-06): an own style's name is the owner's typing, and
+			   written into innerHTML it was markup. The rows are built as nodes; only the theme's check icon is markup. */
+			host.textContent = '';
+			STYLES.filter(offered).forEach(function (p) {
+				var li = document.createElement('li'), btn = document.createElement('button'), label = document.createElement('span');
+				btn.type = 'button'; btn.className = 'quire-menu-item';
+				btn.setAttribute('role', 'menuitemradio'); btn.setAttribute('aria-checked', 'false'); btn.setAttribute('data-preset', p.id);
+				label.className = 'quire-menu-label'; label.textContent = t(p.label);
+				btn.appendChild(label);
+				if (CHECK) btn.insertAdjacentHTML('beforeend', CHECK);
+				li.appendChild(btn); host.appendChild(li);
+			});
 		});
 		mark();
 	}
@@ -5016,6 +5309,7 @@
 		/* A carried link reached while the page is open changes the hash and
 		   nothing else, so it is read here as well as before paint. */
 		window.addEventListener('hashchange', function () {
+			if (PREVIEW_LINK) return;
 			var m = /^#style=(.+)$/.exec(window.location.hash), data = m && decodeRecord(m[1]);
 			if (!data) return;
 			var entry = ownFromRecord(data); renderHosts(); apply(entry, entry);

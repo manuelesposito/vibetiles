@@ -201,7 +201,8 @@ function architrave_panel_guest_palette_css() {
 	list( $palette, $grey, $hue, $page, $text ) = $read;
 	$from = $grey[ $page ];
 	$span = $from - $grey[ $text ];
-	$lines = array();
+	$lines = array(); /* the greys */
+	$hues  = array(); /* the pastels and the colours with a hue */
 	/*
 	 * EACH PASTEL ITS OWN TINT (Manuel, 2026-09-25, Twenty Twenty-Five's yellow
 	 * and pink bands, chosen on lab/the-theme-colours-in-a-look.html, option C).
@@ -237,7 +238,7 @@ function architrave_panel_guest_palette_css() {
 		   two pastels read `--ldp-pastel-1` and `-2` where panel-page.css gives a
 		   look its reference's colours, and turn the wheel where it does not. */
 		$wheel   = 'oklch(from ' . $tint . ' l max(c, 0.05) calc(h + ' . $turns[ $n % count( $turns ) ] . '))';
-		$lines[] = "\t" . $slug . ': ' . ( $n < 2 ? 'var(--ldp-pastel-' . ( $n + 1 ) . ', ' . $wheel . ')' : $wheel ) . ';';
+		$hues[] = "\t" . $slug . ': ' . ( $n < 2 ? 'var(--ldp-pastel-' . ( $n + 1 ) . ', ' . $wheel . ')' : $wheel ) . ';';
 		unset( $grey[ $slug ], $hue[ $slug ] );
 	}
 	foreach ( $grey as $slug => $value ) {
@@ -274,13 +275,20 @@ function architrave_panel_guest_palette_css() {
 		} else {
 			$to = 'var(--accent)';
 		}
-		$lines[] = "\t" . $slug . ': ' . $to . ';';
+		$hues[] = "\t" . $slug . ': ' . $to . ';';
 	}
 	/* AND UNDER THE THEME'S OWN LOOK ONCE YOU SET YOUR OWN COLOURS (2026-09-23, the
 	   audit: on Twenty Twenty-Five and Kadence a paper picked under Original was
 	   kept and never reached the page, since the theme's colours only followed
 	   the panel under a chosen look). data-colours is on while colours are set by hand. */
-	$css = ":root[data-chosen],\n:root[data-colours] {\n" . implode( "\n", $lines ) . "\n}";
+	/* A COPY OF ORIGINAL MOVES ONLY WHAT IT MOVED (#26, the bug hunt, 2026-12-06): a copy (data-bare) whose
+	   accent alone moved had every grey and tinted colour of the theme flattened to the panel's (Ollie's tinted
+	   text went neutral, Kadence's headings lighter). On a copy the greys follow when its paper or text moved,
+	   the colours with a hue when its accent did (presets.js markMoved); a look and old own colours as before. */
+	$css = ":root[data-chosen],\n:root[data-colours]:not([data-bare]),\n:root[data-bare][data-moved~=\"paper\"],\n:root[data-bare][data-moved~=\"ink\"] {\n" . implode( "\n", $lines ) . "\n}";
+	if ( $hues ) {
+		$css .= "\n:root[data-chosen],\n:root[data-colours]:not([data-bare]),\n:root[data-bare][data-moved~=\"accent\"] {\n" . implode( "\n", $hues ) . "\n}";
+	}
 	/*
 	 * A COLOUR AS TEXT IS TRANSLATED FOR TEXT (Manuel, 2026-09-26, Twenty
 	 * Twenty-Five's Banners under Gallery by night: "where's the yellow coming

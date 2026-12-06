@@ -308,7 +308,7 @@
 	function roles() { return (host && host.settings && host.settings.roles) || []; }
 	function roleMeta(id) { return roles().filter(function (r) { return r.id === id; })[0] || { id: id, label: id, dials: [] }; }
 	function weightWord(w) { return t(WEIGHT_LABEL[w] || w); }
-	function faceName(id) { if (FOLLOW[id]) return t(FOLLOW[id]); if (!id) return t('Theme Monospace'); var f = St().faces(id).filter(function (x) { return x.id === id; })[0]; return f ? f.label : id; }
+	function faceName(id) { if (FOLLOW[id]) return t(FOLLOW[id]); if (!id) return t('Theme Monospace'); if (id === 'host') return (St().hostFontName && St().hostFontName()) || t('Theme font'); /* the theme's own face by its name, never the word host (the bug hunt, 2026-12-06) */ var f = St().faces(id).filter(function (x) { return x.id === id; })[0]; return f ? f.label : id; }
 	/* the font a role really wears, a follower's leader's (the lab names the face, "Newsreader · Semi Bold") */
 	function realFace(id) { for (var i = 0; i < 3 && FOLLOW[id]; i++) id = St().type(id).font; return FOLLOW[id] ? 'inter' : id; }
 	/* WHAT READERS DOWNLOAD (the lab's line under Fonts): the font files the page draws its text with now, as the browser counts them.
@@ -748,6 +748,23 @@
 		copiedTimer = setTimeout(function () { var b = win && win.querySelector('.ldpw-big'); if (b) b.classList.remove('is-copied'); }, 1400);
 		var live = win.querySelector('[data-copied-live]'); if (live) { live.textContent = ''; live.textContent = t('Copied'); }
 	}
+	/* COPIED ONLY WHEN IT WAS (#23 of the source audit, 2026-12-06): every copy said "Copied" on the clipboard's
+	   refusal too (a page out of focus, a browser that asks first, no clipboard at all). The old copy command is
+	   the second try; the word follows what happened. */
+	function copyText(text, word) {
+		var fallback = function () {
+			var ta = document.createElement('textarea'), ok = false;
+			ta.value = text; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;top:0;left:-9999px;opacity:0;';
+			document.body.appendChild(ta); ta.select();
+			try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+			ta.remove();
+			return ok;
+		};
+		var said = function (ok) { done(ok ? word : t('Could not copy')); render(); };
+		if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text).then(function () { said(true); }, function () { said(fallback()); });
+		said(fallback());
+		return Promise.resolve();
+	}
 	function done(word) { note = word; clearTimeout(noteTimer); noteTimer = setTimeout(function () { note = ''; if (open) render(); }, 2400); }
 	function failed(e) { done(e && e.said ? String(e.message) : t('Could not save. Try again.')); render(); return e; } /* the site's own reason where it gave one (2026-10-01: the 24-style limit said only "try again", which never helps) */
 	function tileAct(x, a) {
@@ -794,7 +811,7 @@
 	   which saves itself, Saving… while a change is on its way, else nothing */
 	function editedWord(s, plain) {
 		var x = s && s.tile(s.current()); if (!x) return '';
-		var w = x.site ? (x.saving ? t('Saving…') : '') : (x.edited ? t('Edited') : '');
+		var w = x.site ? (x.unsaved ? t('Not saved: sign in again') : x.saving ? t('Saving…') : '') : (x.edited ? t('Edited') : ''); /* the sign-in ran out (#12) */
 		return plain ? w : w ? '<em>' + esc(w) + '</em>' : '';
 	}
 	/* THE ONE BLUE BUTTON names what it does: a built-in style is saved as a new one, a style on the site is published; one of your own keeps its changes by itself */
@@ -874,10 +891,12 @@
 		}
 		function end(cancel) {
 			window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('keydown', key, true);
+			window.removeEventListener('pointercancel', cancelled); window.removeEventListener('blur', cancelled);
 			if (!started) return;
 			justSorted = true; setTimeout(function () { justSorted = false; }, 0);
 			var so = sorting, id = so.item.getAttribute('data-sid'), target = cancel ? null : so.ph.getBoundingClientRect();
 			function finish() {
+				if (so.done) return; so.done = true; /* the animation's end or the timer, whichever comes first */
 				var order = cancel ? null : sortedOrder(id);
 				so.item.remove(); so.ph.remove(); win.classList.remove('is-sorting'); sorting = null; holding = false;
 				if (order) commitOrder(order, id); else render();
@@ -885,11 +904,16 @@
 			if (target && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
 				var r = so.item.getBoundingClientRect(); so.item.classList.add('is-dropping');
 				so.item.animate([{ left: (r.left - so.wr.left) + 'px', top: (r.top - so.wr.top) + 'px' }, { left: (target.left - so.wr.left) + 'px', top: (target.top - so.wr.top) + 'px' }], { duration: 160, easing: 'ease-out', fill: 'forwards' }).onfinish = finish;
+				setTimeout(finish, 400); /* a tab out of sight never finishes an animation */
 			} else finish();
 		}
 		function up() { end(false); }
+		/* A CARRY THE BROWSER TOOK AWAY ENDS (#18 of the source audit, 2026-12-06): a touch turned into a scroll, a
+		   system gesture or the window losing focus sends no pointerup, and the tile stayed lifted under nothing. */
+		function cancelled() { end(true); }
 		function key(ev) { if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); end(true); } }
 		window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('keydown', key, true);
+		window.addEventListener('pointercancel', cancelled); window.addEventListener('blur', cancelled);
 	}
 	/* the order the page now shows, with the carried one where its gap is */
 	function sortedOrder(id) {
@@ -979,8 +1003,7 @@
 			return s.sharePreview(name + (edited ? ', ' + t('edited') : '')).then(function (r) {
 				previewsHeld = (r && r.links) || previewsHeld;
 				var url = s.previewURL(r.id);
-				if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).catch(function () {});
-				done(t('Link Copied'));
+				return copyText(url, t('Link Copied'));
 			});
 		} };
 		render('[data-act="ask-go"]');
@@ -1132,8 +1155,7 @@
 				.map(function (k) { var v = cs.getPropertyValue(k).trim(); return v ? '  ' + k + ': ' + v + ';' : ''; }).filter(Boolean).join('\n') + '\n}\n';
 		}
 		if (!code) { done(t('Could not copy')); render(); return; }
-		var ok = function () { done(t(kind === 'css' ? 'CSS Copied' : kind === 'theme' ? 'theme.json Copied' : 'JSON Copied')); render(); };
-		if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(ok, ok); else ok();
+		copyText(code, t(kind === 'css' ? 'CSS Copied' : kind === 'theme' ? 'theme.json Copied' : 'JSON Copied'));
 	}
 	/* COPY AS THEME.JSON (2026-10-06, the whole-panel pass E2, Manuel: "go with your recommendations"): the style in WordPress's own
 	   words, a style variation any block theme and any AI that knows WordPress can use without the plugin. A variation has one side,
@@ -1170,8 +1192,7 @@
 	}
 	function copyStyle() {
 		var link = St().shareLink(); if (!link) return;
-		var ok = function () { done(t('Style Copied as a Link')); render(); };
-		if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(link).then(ok, ok); else ok();
+		copyText(link, t('Style Copied as a Link'));
 	}
 	function askPaste() {
 		asking = { title: t('Paste a Style'), text: t('Paste a style link from any site with Vibetiles. It comes in as a style of your own; the one you are on stays as it is.'), field: '', fieldLabel: t('Style or link'), go: t('Paste'), back: '[data-menu="barmore"]', run: function (v) {
@@ -2248,7 +2269,7 @@
 				prefs.pageW = Math.round(w - sideW); prefs.h = Math.round(h); prefs.x = Math.round(left); prefs.y = Math.round(top); place();
 			});
 			var drop = function () { if (!carry) return; if (carry.kind === 'move') morph.carried(false); carry = null; win.classList.remove('is-carried'); savePrefs(); };
-			win.addEventListener('pointerup', drop); win.addEventListener('pointercancel', drop);
+			win.addEventListener('pointerup', drop); win.addEventListener('pointercancel', drop); win.addEventListener('lostpointercapture', drop); /* a capture taken away ends the carry too (#18) */
 			win.addEventListener('pointerdown', function (e) {
 				if (!e.target.hasAttribute || !e.target.hasAttribute('data-grip')) return;
 				/* THE LINE STAYS UNDER THE POINTER, as Finder's (the lab's): the page slides over the sidebar and the
@@ -2261,8 +2282,8 @@
 					prefs.sideW = Math.max(150, Math.min(260, total - 400, Math.round(want))); prefs.pageW = Math.round(total - prefs.sideW);
 					win.style.setProperty('--ldpw-sidew', prefs.sideW + 'px'); place();
 				};
-				var up = function () { g.removeEventListener('pointermove', mv); g.removeEventListener('pointerup', up); g.classList.remove('is-on'); win.classList.remove('is-siding'); savePrefs(); };
-				g.addEventListener('pointermove', mv); g.addEventListener('pointerup', up);
+				var up = function () { g.removeEventListener('pointermove', mv); g.removeEventListener('pointerup', up); g.removeEventListener('pointercancel', up); g.removeEventListener('lostpointercapture', up); g.classList.remove('is-on'); win.classList.remove('is-siding'); savePrefs(); };
+				g.addEventListener('pointermove', mv); g.addEventListener('pointerup', up); g.addEventListener('pointercancel', up); g.addEventListener('lostpointercapture', up); /* (#18) */
 			});
 			win.addEventListener('dblclick', function (e) {
 				if (e.target.hasAttribute && e.target.hasAttribute('data-grip')) { var tw = win.getBoundingClientRect().width; prefs.sideW = 200; prefs.pageW = Math.max(400, Math.round(tw - 200)); savePrefs(); place(); return; } /* the sidebar back to its width; the window keeps its own */
@@ -2397,7 +2418,7 @@
 		if (act === 'asreader') { window.open(window.location.origin + window.location.pathname + '?ldp-as-reader=1', '_blank'); return; }
 		if (b.hasAttribute('data-plink')) {
 			var pl = b.getAttribute('data-plink').split(':'), url = s.previewURL(pl[1]);
-			if (pl[0] === 'copy') { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).catch(function () {}); done(t('Link Copied')); render(); }
+			if (pl[0] === 'copy') copyText(url, t('Link Copied'));
 			if (pl[0] === 'open') window.open(url, '_blank', 'noopener');
 			if (pl[0] === 'stop') s.stopPreview(pl[1]).then(function (l) { previewsHeld = l || []; done(t('Link stopped. It no longer works.')); render('[data-act="share"]'); }, failed);
 			return;

@@ -550,25 +550,32 @@
    wash rules above ask only that Fills off and Lines on are not both said,
    and the pill's layer and reach are there under every look. */
 :root[data-chosen][data-fills="off"][data-lines="on"] :is(.wp-block-navigation-item__content, .wp-block-query-pagination a, .wp-block-post-navigation-link a, .wp-block-site-title a):is(:hover, :focus-visible):not(:where(.wp-block-navigation__submenu-container *, .reading-panel *, #wpadminbar *)),
-:root[data-chosen][data-fills="off"][data-lines="on"] .wp-block-navigation__container > .wp-block-navigation-submenu:is(:hover, :focus-within, :has(> [aria-expanded="true"])) {
+:root[data-chosen][data-fills="off"][data-lines="on"] .wp-block-navigation__container > .wp-block-navigation-submenu:is(:hover, :focus-within, :has(> [aria-expanded="true"])),
+:root:not([data-chosen])[data-fills="off"][data-lines="on"] :is(.wp-block-navigation-item__content, .wp-block-query-pagination a, .wp-block-post-navigation-link a, .wp-block-site-title a):is(:hover, :focus-visible):not(:where(.wp-block-navigation__submenu-container *, .reading-panel *, #wpadminbar *)),
+:root:not([data-chosen])[data-fills="off"][data-lines="on"] .wp-block-navigation__container > .wp-block-navigation-submenu:is(:hover, :focus-within, :has(> [aria-expanded="true"])) {
 	--panel-hover-ring: inset 0 0 0 var(--border-width-default, 1px) var(--line);
 	background-color: transparent !important;
 	box-shadow: none !important;
 }
 :root[data-chosen][data-fills="off"][data-lines="on"] :is(.wp-block-navigation-item__content, .wp-block-query-pagination a, .wp-block-post-navigation-link a, .wp-block-site-title a):active:not(:where(.wp-block-navigation-submenu > *, .wp-block-navigation__submenu-container *, .reading-panel *, #wpadminbar *)),
-:root[data-chosen][data-fills="off"][data-lines="on"] .wp-block-navigation__container > .wp-block-navigation-submenu:active:not(:has(.wp-block-navigation__submenu-container :active)) {
+:root[data-chosen][data-fills="off"][data-lines="on"] .wp-block-navigation__container > .wp-block-navigation-submenu:active:not(:has(.wp-block-navigation__submenu-container :active)),
+:root:not([data-chosen])[data-fills="off"][data-lines="on"] :is(.wp-block-navigation-item__content, .wp-block-query-pagination a, .wp-block-post-navigation-link a, .wp-block-site-title a):active:not(:where(.wp-block-navigation-submenu > *, .wp-block-navigation__submenu-container *, .reading-panel *, #wpadminbar *)),
+:root:not([data-chosen])[data-fills="off"][data-lines="on"] .wp-block-navigation__container > .wp-block-navigation-submenu:active:not(:has(.wp-block-navigation__submenu-container :active)) {
 	--panel-hover-ring: none;
 	--panel-hover-wash: var(--text-primary);
 	color: var(--surface-base) !important;
 }
-:root[data-chosen][data-fills="off"][data-lines="on"] .wp-block-navigation__container > .wp-block-navigation-submenu:active:not(:has(.wp-block-navigation__submenu-container :active)) > :is(.wp-block-navigation-item__content, .wp-block-navigation__submenu-icon) {
+:root[data-chosen][data-fills="off"][data-lines="on"] .wp-block-navigation__container > .wp-block-navigation-submenu:active:not(:has(.wp-block-navigation__submenu-container :active)) > :is(.wp-block-navigation-item__content, .wp-block-navigation__submenu-icon),
+:root:not([data-chosen])[data-fills="off"][data-lines="on"] .wp-block-navigation__container > .wp-block-navigation-submenu:active:not(:has(.wp-block-navigation__submenu-container :active)) > :is(.wp-block-navigation-item__content, .wp-block-navigation__submenu-icon) {
 	color: var(--surface-base) !important;
 }
-:root[data-chosen][data-fills="off"][data-lines="on"] .wp-block-navigation__submenu-container .wp-block-navigation-item__content:is(:hover, :focus-visible):not(:where(.reading-panel *, #wpadminbar *)) {
+:root[data-chosen][data-fills="off"][data-lines="on"] .wp-block-navigation__submenu-container .wp-block-navigation-item__content:is(:hover, :focus-visible):not(:where(.reading-panel *, #wpadminbar *)),
+:root:not([data-chosen])[data-fills="off"][data-lines="on"] .wp-block-navigation__submenu-container .wp-block-navigation-item__content:is(:hover, :focus-visible):not(:where(.reading-panel *, #wpadminbar *)) {
 	background-color: transparent !important;
 	box-shadow: inset 0 0 0 var(--border-width-default, 1px) var(--line) !important;
 }
-:root[data-chosen][data-fills="off"][data-lines="on"] .wp-block-navigation__submenu-container .wp-block-navigation-item__content:active:not(:where(.reading-panel *, #wpadminbar *)) {
+:root[data-chosen][data-fills="off"][data-lines="on"] .wp-block-navigation__submenu-container .wp-block-navigation-item__content:active:not(:where(.reading-panel *, #wpadminbar *)),
+:root:not([data-chosen])[data-fills="off"][data-lines="on"] .wp-block-navigation__submenu-container .wp-block-navigation-item__content:active:not(:where(.reading-panel *, #wpadminbar *)) {
 	background-color: var(--text-primary) !important;
 	color: var(--surface-base) !important;
 	box-shadow: none !important;
@@ -591,11 +598,13 @@
    as its words, and naming it here put the ink back on the words. It keeps
    whatever its state says. Under the theme's own look there is no
    data-chosen and nothing moves. */
-:root[data-chosen][data-soft="on"] .wp-block-navigation-item__content:not(:where([aria-current="page"], .current-menu-item > *, .current_page_item > *, .reading-panel *, .architrave-panel-opener *)) {
+:root[data-chosen][data-soft="on"] .wp-block-navigation-item__content:not(:where([aria-current="page"], .current-menu-item > *, .current_page_item > *, .reading-panel *, .architrave-panel-opener *)),
+:root:not([data-chosen])[data-soft="on"] .wp-block-navigation-item__content:not(:where([aria-current="page"], .current-menu-item > *, .current_page_item > *, .reading-panel *, .architrave-panel-opener *)) {
 	color: var(--text-muted) !important;
 	transition: background-color var(--motion-duration-fast) ease, box-shadow var(--motion-duration-fast) ease, color var(--motion-duration-fast) ease;
 }
-:root[data-chosen][data-soft="on"] .wp-block-navigation-item__content:is(:hover, :focus-visible, [aria-expanded="true"]):not(:where([aria-current="page"], .current-menu-item > *, .current_page_item > *, .reading-panel *, .architrave-panel-opener *)) {
+:root[data-chosen][data-soft="on"] .wp-block-navigation-item__content:is(:hover, :focus-visible, [aria-expanded="true"]):not(:where([aria-current="page"], .current-menu-item > *, .current_page_item > *, .reading-panel *, .architrave-panel-opener *)),
+:root:not([data-chosen])[data-soft="on"] .wp-block-navigation-item__content:is(:hover, :focus-visible, [aria-expanded="true"]):not(:where([aria-current="page"], .current-menu-item > *, .current_page_item > *, .reading-panel *, .architrave-panel-opener *)) {
 	color: var(--text-primary) !important;
 }
 :root[data-chosen] :is(.wp-block-post-content, .entry-content) a:not(.wp-block-button__link, .wp-element-button):not(:where([data-ldp-layout] *, [data-ldp-designed] *)) {
@@ -608,12 +617,14 @@
    takes the underline off, under the pointer too (2026-10-09); keyboard focus
    alone draws it; with the accent off the colour would say nothing, so it stays there.
    Underlined is the ink, from the theme's own rule (--reading-link-ink). */
-:root[data-chosen][data-links="coloured"]:not([data-accent="off"]) :is(.wp-block-post-content, .entry-content) a:not(.wp-block-button__link, .wp-element-button):not(:focus-visible):not(:where([data-ldp-layout] *, [data-ldp-designed] *)) {
+:root[data-chosen][data-links="coloured"]:not([data-accent="off"]) :is(.wp-block-post-content, .entry-content) a:not(.wp-block-button__link, .wp-element-button):not(:focus-visible):not(:where([data-ldp-layout] *, [data-ldp-designed] *)),
+:root:not([data-chosen])[data-links="coloured"]:not([data-accent="off"]) :is(.wp-block-post-content, .entry-content) a:not(.wp-block-button__link, .wp-element-button):not(:focus-visible):not(:where([data-ldp-layout] *, [data-ldp-designed] *)) {
 	text-decoration-line: none !important;
 }
 /* Bold line (2026-10-06, the panel sweep): the rule above every link says the font's own thin underline with
    !important, so on another theme Bold drew the thin line. The thick one in the accent, as on Architrave. */
-:root[data-chosen][data-links="bold"] :is(.wp-block-post-content, .entry-content) a:not(.wp-block-button__link, .wp-element-button):not(:where([data-ldp-layout] *, [data-ldp-designed] *)) {
+:root[data-chosen][data-links="bold"] :is(.wp-block-post-content, .entry-content) a:not(.wp-block-button__link, .wp-element-button):not(:where([data-ldp-layout] *, [data-ldp-designed] *)),
+:root:not([data-chosen])[data-links="bold"] :is(.wp-block-post-content, .entry-content) a:not(.wp-block-button__link, .wp-element-button):not(:where([data-ldp-layout] *, [data-ldp-designed] *)) {
 	text-decoration-color: var(--accent) !important;
 	text-decoration-thickness: 3px !important;
 	text-underline-offset: .18em !important;
@@ -775,13 +786,16 @@
 :root[data-chosen][data-lines="off"] [data-panel-line]:not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener, .architrave-panel-opener *)) {
 	border-color: transparent !important;
 }
-:root[data-chosen][data-lines="on"] [data-panel-line]:not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener, .architrave-panel-opener *)) {
+:root[data-chosen][data-lines="on"] [data-panel-line]:not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener, .architrave-panel-opener *)),
+:root:not([data-chosen])[data-lines="on"] [data-panel-line]:not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener, .architrave-panel-opener *)) {
 	border-color: var(--line) !important;
 }
-:root[data-chosen][data-lines="on"][data-line-style="dashed"] [data-panel-line]:not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener, .architrave-panel-opener *)) {
+:root[data-chosen][data-lines="on"][data-line-style="dashed"] [data-panel-line]:not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener, .architrave-panel-opener *)),
+:root:not([data-chosen])[data-lines="on"][data-line-style="dashed"] [data-panel-line]:not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener, .architrave-panel-opener *)) {
 	border-style: dashed !important;
 }
-:root[data-chosen][data-lines="on"][data-line-style="dotted"] [data-panel-line]:not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener, .architrave-panel-opener *)) {
+:root[data-chosen][data-lines="on"][data-line-style="dotted"] [data-panel-line]:not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener, .architrave-panel-opener *)),
+:root:not([data-chosen])[data-lines="on"][data-line-style="dotted"] [data-panel-line]:not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener, .architrave-panel-opener *)) {
 	border-style: dotted !important;
 }
 /* THE LINES' WIDTH REACHES ANOTHER THEME (Manuel, 2026-10-03, lab/the-corners-and-lines.html: a row that
@@ -792,7 +806,8 @@
 :root[data-line-width="3"] { --ldp-line-w: 3px; }
 :root[data-line-width="5"] { --ldp-line-w: 5px; }
 :root[data-hairlines="on"]:not([data-line-width]) { --ldp-line-w: 0.5px; }
-:root[data-chosen][data-lines="on"]:is([data-line-width], [data-hairlines="on"]) :is([data-ldp-line="box"], .wp-block-search__input, .comment-form textarea, .comment-form input:not([type="submit"]):not([type="checkbox"]):not([type="radio"])):not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener, .architrave-panel-opener *, #wpadminbar *)) {
+:root[data-chosen][data-lines="on"]:is([data-line-width], [data-hairlines="on"]) :is([data-ldp-line="box"], .wp-block-search__input, .comment-form textarea, .comment-form input:not([type="submit"]):not([type="checkbox"]):not([type="radio"])):not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener, .architrave-panel-opener *, #wpadminbar *)),
+:root:not([data-chosen])[data-lines="on"]:is([data-line-width], [data-hairlines="on"]) :is([data-ldp-line="box"], .wp-block-search__input, .comment-form textarea, .comment-form input:not([type="submit"]):not([type="checkbox"]):not([type="radio"])):not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener, .architrave-panel-opener *, #wpadminbar *)) {
 	border-width: var(--ldp-line-w) !important;
 }
 /* WHAT A LINE IS FOR (Manuel, 2026-09-25, lab/the-lines-a-page-is-built-with.html).
@@ -835,19 +850,22 @@
 }
 /* With Lines on the frame is a line with the frame's width of clear ground
    inside it, as on Architrave. */
-:root[data-chosen][data-lines="on"]:not([data-pictureframe="off"]):not([data-pictures="hidden"]) :is(:is(.wp-block-post-featured-image, .post-thumbnail) img, :is(.wp-block-post-content, .entry-content) .wp-block-image:not(.alignfull) img, :is(.wp-block-post-content, .entry-content) > :is(figure, p):not(.alignfull) img):not(.emoji, .wp-smiley):not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener, .architrave-panel-opener *, .wp-block-cover *, .wp-block-gallery *)) {
+:root[data-chosen][data-lines="on"]:not([data-pictureframe="off"]):not([data-pictures="hidden"]) :is(:is(.wp-block-post-featured-image, .post-thumbnail) img, :is(.wp-block-post-content, .entry-content) .wp-block-image:not(.alignfull) img, :is(.wp-block-post-content, .entry-content) > :is(figure, p):not(.alignfull) img):not(.emoji, .wp-smiley):not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener, .architrave-panel-opener *, .wp-block-cover *, .wp-block-gallery *)),
+:root:not([data-chosen])[data-lines="on"]:not([data-pictureframe="off"]):not([data-pictures="hidden"]) :is(:is(.wp-block-post-featured-image, .post-thumbnail) img, :is(.wp-block-post-content, .entry-content) .wp-block-image:not(.alignfull) img, :is(.wp-block-post-content, .entry-content) > :is(figure, p):not(.alignfull) img):not(.emoji, .wp-smiley):not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener, .architrave-panel-opener *, .wp-block-cover *, .wp-block-gallery *)) {
 	border: var(--border-width-default, 1px) solid var(--line) !important;
 	padding: var(--picture-frame) !important;
 	background-color: transparent !important;
 }
 /* The pattern in the mat: the dot grid or the checkerboard. */
-:root[data-chosen][data-frame-pattern="dots"]:not([data-pictureframe="off"]):not([data-pictures="hidden"]) :is(:is(.wp-block-post-featured-image, .post-thumbnail) img, :is(.wp-block-post-content, .entry-content) .wp-block-image:not(.alignfull) img, :is(.wp-block-post-content, .entry-content) > :is(figure, p):not(.alignfull) img):not(.emoji, .wp-smiley):not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener, .architrave-panel-opener *, .wp-block-cover *, .wp-block-gallery *)) {
+:root[data-chosen][data-frame-pattern="dots"]:not([data-pictureframe="off"]):not([data-pictures="hidden"]) :is(:is(.wp-block-post-featured-image, .post-thumbnail) img, :is(.wp-block-post-content, .entry-content) .wp-block-image:not(.alignfull) img, :is(.wp-block-post-content, .entry-content) > :is(figure, p):not(.alignfull) img):not(.emoji, .wp-smiley):not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener, .architrave-panel-opener *, .wp-block-cover *, .wp-block-gallery *)),
+:root:not([data-chosen])[data-frame-pattern="dots"]:not([data-pictureframe="off"]):not([data-pictures="hidden"]) :is(:is(.wp-block-post-featured-image, .post-thumbnail) img, :is(.wp-block-post-content, .entry-content) .wp-block-image:not(.alignfull) img, :is(.wp-block-post-content, .entry-content) > :is(figure, p):not(.alignfull) img):not(.emoji, .wp-smiley):not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener, .architrave-panel-opener *, .wp-block-cover *, .wp-block-gallery *)) {
 	background-image: radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--text-primary) 28%, transparent) 1px, transparent 1.25px) !important;
 	background-size: var(--space-1-5, 6px) var(--space-1-5, 6px) !important;
 	background-repeat: repeat !important;
 	background-origin: border-box !important;
 }
-:root[data-chosen][data-frame-pattern="checker"]:not([data-pictureframe="off"]):not([data-pictures="hidden"]) :is(:is(.wp-block-post-featured-image, .post-thumbnail) img, :is(.wp-block-post-content, .entry-content) .wp-block-image:not(.alignfull) img, :is(.wp-block-post-content, .entry-content) > :is(figure, p):not(.alignfull) img):not(.emoji, .wp-smiley):not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener, .architrave-panel-opener *, .wp-block-cover *, .wp-block-gallery *)) {
+:root[data-chosen][data-frame-pattern="checker"]:not([data-pictureframe="off"]):not([data-pictures="hidden"]) :is(:is(.wp-block-post-featured-image, .post-thumbnail) img, :is(.wp-block-post-content, .entry-content) .wp-block-image:not(.alignfull) img, :is(.wp-block-post-content, .entry-content) > :is(figure, p):not(.alignfull) img):not(.emoji, .wp-smiley):not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener, .architrave-panel-opener *, .wp-block-cover *, .wp-block-gallery *)),
+:root:not([data-chosen])[data-frame-pattern="checker"]:not([data-pictureframe="off"]):not([data-pictures="hidden"]) :is(:is(.wp-block-post-featured-image, .post-thumbnail) img, :is(.wp-block-post-content, .entry-content) .wp-block-image:not(.alignfull) img, :is(.wp-block-post-content, .entry-content) > :is(figure, p):not(.alignfull) img):not(.emoji, .wp-smiley):not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener, .architrave-panel-opener *, .wp-block-cover *, .wp-block-gallery *)) {
 	background-image: repeating-conic-gradient(color-mix(in srgb, var(--text-primary) 9%, transparent) 0 25%, transparent 0 50%) !important;
 	background-size: var(--space-3, 12px) var(--space-3, 12px) !important;
 	background-repeat: repeat !important;
@@ -857,11 +875,13 @@
    checkerboard by night: "the corner looks somehow off"). Catalogue's line is
    a translucent ink, and a pattern painted under it broke the line up along
    every edge and at the round corner; Architrave clips it the same way. */
-:root[data-chosen][data-lines="on"][data-frame-pattern]:not([data-pictureframe="off"]):not([data-pictures="hidden"]) :is(:is(.wp-block-post-featured-image, .post-thumbnail) img, :is(.wp-block-post-content, .entry-content) .wp-block-image:not(.alignfull) img, :is(.wp-block-post-content, .entry-content) > :is(figure, p):not(.alignfull) img):not(.emoji, .wp-smiley):not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener, .architrave-panel-opener *, .wp-block-cover *, .wp-block-gallery *)) {
+:root[data-chosen][data-lines="on"][data-frame-pattern]:not([data-pictureframe="off"]):not([data-pictures="hidden"]) :is(:is(.wp-block-post-featured-image, .post-thumbnail) img, :is(.wp-block-post-content, .entry-content) .wp-block-image:not(.alignfull) img, :is(.wp-block-post-content, .entry-content) > :is(figure, p):not(.alignfull) img):not(.emoji, .wp-smiley):not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener, .architrave-panel-opener *, .wp-block-cover *, .wp-block-gallery *)),
+:root:not([data-chosen])[data-lines="on"][data-frame-pattern]:not([data-pictureframe="off"]):not([data-pictures="hidden"]) :is(:is(.wp-block-post-featured-image, .post-thumbnail) img, :is(.wp-block-post-content, .entry-content) .wp-block-image:not(.alignfull) img, :is(.wp-block-post-content, .entry-content) > :is(figure, p):not(.alignfull) img):not(.emoji, .wp-smiley):not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener, .architrave-panel-opener *, .wp-block-cover *, .wp-block-gallery *)) {
 	background-origin: padding-box !important;
 	background-clip: padding-box !important;
 }
-:root[data-chosen][data-frame-pattern]:not([data-lines="on"]):not([data-pictureframe="off"]):not([data-pictures="hidden"]) :is(:is(.wp-block-post-featured-image, .post-thumbnail) img, :is(.wp-block-post-content, .entry-content) .wp-block-image:not(.alignfull) img, :is(.wp-block-post-content, .entry-content) > :is(figure, p):not(.alignfull) img):not(.emoji, .wp-smiley):not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener, .architrave-panel-opener *, .wp-block-cover *, .wp-block-gallery *)) {
+:root[data-chosen][data-frame-pattern]:not([data-lines="on"]):not([data-pictureframe="off"]):not([data-pictures="hidden"]) :is(:is(.wp-block-post-featured-image, .post-thumbnail) img, :is(.wp-block-post-content, .entry-content) .wp-block-image:not(.alignfull) img, :is(.wp-block-post-content, .entry-content) > :is(figure, p):not(.alignfull) img):not(.emoji, .wp-smiley):not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener, .architrave-panel-opener *, .wp-block-cover *, .wp-block-gallery *)),
+:root:not([data-chosen])[data-frame-pattern]:not([data-lines="on"]):not([data-pictureframe="off"]):not([data-pictures="hidden"]) :is(:is(.wp-block-post-featured-image, .post-thumbnail) img, :is(.wp-block-post-content, .entry-content) .wp-block-image:not(.alignfull) img, :is(.wp-block-post-content, .entry-content) > :is(figure, p):not(.alignfull) img):not(.emoji, .wp-smiley):not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener, .architrave-panel-opener *, .wp-block-cover *, .wp-block-gallery *)) {
 	border-color: transparent !important;
 }
 
@@ -929,18 +949,22 @@
    does, and carry dark words (guest-ink.js holds those at 3:1). Instrument,
    after Linear: a pale lime (a dark one at night) and Linear's cool
    blue-grey, which is bluer than any grey of a hover. */
-:root[data-chosen][data-marker="on"] {
+:root[data-chosen][data-marker="on"],
+:root:not([data-chosen])[data-marker="on"] {
 	--ldp-pastel-1: var(--marker, #fff347);
 	--ldp-pastel-2: #ffb0d8;
 }
-:root[data-chosen][data-marker="on"][data-marker-colour="pink"] {
+:root[data-chosen][data-marker="on"][data-marker-colour="pink"],
+:root:not([data-chosen])[data-marker="on"][data-marker-colour="pink"] {
 	--ldp-pastel-2: #fff347;
 }
-:root[data-chosen][data-look="instrument"]:not([data-marker="on"]) {
+:root[data-chosen][data-look="instrument"]:not([data-marker="on"]),
+:root:not([data-chosen])[data-look="instrument"]:not([data-marker="on"]) {
 	--ldp-pastel-1: color-mix(in oklab, #e4f222 32%, var(--surface-canvas));
 	--ldp-pastel-2: color-mix(in oklab, #aeb8c8 45%, var(--surface-canvas));
 }
-:root[data-chosen][data-look="instrument"][data-theme$="-dark"]:not([data-marker="on"]) {
+:root[data-chosen][data-look="instrument"][data-theme$="-dark"]:not([data-marker="on"]),
+:root:not([data-chosen])[data-look="instrument"][data-theme$="-dark"]:not([data-marker="on"]) {
 	--ldp-pastel-1: color-mix(in oklab, #e4f222 13%, var(--surface-canvas));
 	--ldp-pastel-2: #15171b;
 }
@@ -948,10 +972,12 @@
    by default the look's accent lifted to light or pressed to dark. A look with
    a highlighter writes light words in its highlighter; Gallery's reference is
    black and white, so its words are its own white and near-black. */
-:root[data-chosen][data-marker="on"] {
+:root[data-chosen][data-marker="on"],
+:root:not([data-chosen])[data-marker="on"] {
 	--ldp-fg-light: var(--marker, #fff347);
 }
-:root[data-chosen][data-look="gallery"] {
+:root[data-chosen][data-look="gallery"],
+:root:not([data-chosen])[data-look="gallery"] {
 	--ldp-fg-light: #f5f5f7;
 	--ldp-fg-dark: #1d1d1f;
 }
@@ -1187,8 +1213,10 @@
    where a look hides the pictures (Book): there the page is the ground. */
 :root[data-chosen]:not([data-theme$="-dark"]):not([data-pictures="hidden"]) [data-ldp-photo="light"] { --ldp-on-photo: var(--text-primary); }
 :root[data-chosen]:not([data-theme$="-dark"]):not([data-pictures="hidden"]) [data-ldp-photo="dark"] { --ldp-on-photo: var(--surface-base); }
-:root[data-chosen][data-theme$="-dark"]:not([data-pictures="hidden"]) [data-ldp-photo="light"] { --ldp-on-photo: var(--surface-base); }
-:root[data-chosen][data-theme$="-dark"]:not([data-pictures="hidden"]) [data-ldp-photo="dark"] { --ldp-on-photo: var(--text-primary); }
+:root[data-chosen][data-theme$="-dark"]:not([data-pictures="hidden"]) [data-ldp-photo="light"],
+:root:not([data-chosen])[data-theme$="-dark"]:not([data-pictures="hidden"]) [data-ldp-photo="light"] { --ldp-on-photo: var(--surface-base); }
+:root[data-chosen][data-theme$="-dark"]:not([data-pictures="hidden"]) [data-ldp-photo="dark"],
+:root:not([data-chosen])[data-theme$="-dark"]:not([data-pictures="hidden"]) [data-ldp-photo="dark"] { --ldp-on-photo: var(--text-primary); }
 :root[data-chosen]:not([data-pictures="hidden"]) [data-ldp-button="secondary"][data-ldp-photo][data-ldp-button]:not(:where(.reading-panel *, #wpadminbar *)),
 :root[data-chosen]:not([data-pictures="hidden"]) [data-ldp-button="secondary"][data-ldp-photo][data-ldp-button]:not(:where(.reading-panel *, #wpadminbar *)):hover {
 	background-color: transparent !important;
@@ -1196,7 +1224,8 @@
 	box-shadow: inset 0 0 0 max(1.5px, 0.1em) var(--ldp-on-photo) !important;
 }
 :root[data-chosen]:not([data-theme$="-dark"]):not([data-pictures="hidden"]) [data-ldp-button="main"][data-ldp-photo="dark"][data-ldp-button]:not(:where(.reading-panel *, #wpadminbar *)),
-:root[data-chosen][data-theme$="-dark"]:not([data-pictures="hidden"]) [data-ldp-button="main"][data-ldp-photo="light"][data-ldp-button]:not(:where(.reading-panel *, #wpadminbar *)) {
+:root[data-chosen][data-theme$="-dark"]:not([data-pictures="hidden"]) [data-ldp-button="main"][data-ldp-photo="light"][data-ldp-button]:not(:where(.reading-panel *, #wpadminbar *)),
+:root:not([data-chosen])[data-theme$="-dark"]:not([data-pictures="hidden"]) [data-ldp-button="main"][data-ldp-photo="light"][data-ldp-button]:not(:where(.reading-panel *, #wpadminbar *)) {
 	background-color: var(--ldp-on-photo) !important;
 	color: var(--accent) !important;
 }
@@ -1219,26 +1248,32 @@
 	background-color: transparent !important;
 	border-color: currentColor !important;
 }
-:root[data-chosen][data-button="ink"] [data-ldp-button="main"][data-ldp-button]:not(:where(.reading-panel, .reading-panel *, #ldp-window *, #wpadminbar *)) {
+:root[data-chosen][data-button="ink"] [data-ldp-button="main"][data-ldp-button]:not(:where(.reading-panel, .reading-panel *, #ldp-window *, #wpadminbar *)),
+:root:not([data-chosen])[data-button="ink"] [data-ldp-button="main"][data-ldp-button]:not(:where(.reading-panel, .reading-panel *, #ldp-window *, #wpadminbar *)) {
 	background-color: var(--text-primary) !important;
 	color: var(--surface-base) !important;
 }
 /* THE BUTTON'S OWN COLOUR (2026-09-26): the two tokens presets.js writes on the root. */
-:root[data-chosen][data-button="own"] [data-ldp-button="main"][data-ldp-button]:not(:where(.reading-panel, .reading-panel *, #ldp-window *, #wpadminbar *)) {
+:root[data-chosen][data-button="own"] [data-ldp-button="main"][data-ldp-button]:not(:where(.reading-panel, .reading-panel *, #ldp-window *, #wpadminbar *)),
+:root:not([data-chosen])[data-button="own"] [data-ldp-button="main"][data-ldp-button]:not(:where(.reading-panel, .reading-panel *, #ldp-window *, #wpadminbar *)) {
 	background-color: var(--button-colour) !important;
 	color: var(--button-contrast) !important;
 }
 /* THE BUTTON'S STYLE ON ANOTHER THEME (2026-09-26): the fill the colour rules
    above give, as the edge and the words. */
 :root[data-chosen] { --ldp-fill: var(--accent); }
-:root[data-chosen][data-button="ink"] { --ldp-fill: var(--text-primary); }
-:root[data-chosen][data-button="own"] { --ldp-fill: var(--button-colour); }
-:root[data-chosen]:is([data-button-style="outlined"], [data-button-style="shadow"]) [data-ldp-button="main"][data-ldp-button][data-ldp-button]:not(:where(.reading-panel, .reading-panel *, #ldp-window *, #wpadminbar *)) {
+:root[data-chosen][data-button="ink"],
+:root:not([data-chosen])[data-button="ink"] { --ldp-fill: var(--text-primary); }
+:root[data-chosen][data-button="own"],
+:root:not([data-chosen])[data-button="own"] { --ldp-fill: var(--button-colour); }
+:root[data-chosen]:is([data-button-style="outlined"], [data-button-style="shadow"]) [data-ldp-button="main"][data-ldp-button][data-ldp-button]:not(:where(.reading-panel, .reading-panel *, #ldp-window *, #wpadminbar *)),
+:root:not([data-chosen]):is([data-button-style="outlined"], [data-button-style="shadow"]) [data-ldp-button="main"][data-ldp-button][data-ldp-button]:not(:where(.reading-panel, .reading-panel *, #ldp-window *, #wpadminbar *)) {
 	background-color: transparent !important;
 	color: var(--ldp-fill) !important;
 	border: 1px solid var(--ldp-fill) !important;
 }
-:root[data-chosen][data-button-style="shadow"] [data-ldp-button="main"][data-ldp-button][data-ldp-button]:not(:where(.reading-panel, .reading-panel *, #ldp-window *, #wpadminbar *)) {
+:root[data-chosen][data-button-style="shadow"] [data-ldp-button="main"][data-ldp-button][data-ldp-button]:not(:where(.reading-panel, .reading-panel *, #ldp-window *, #wpadminbar *)),
+:root:not([data-chosen])[data-button-style="shadow"] [data-ldp-button="main"][data-ldp-button][data-ldp-button]:not(:where(.reading-panel, .reading-panel *, #ldp-window *, #wpadminbar *)) {
 	background-color: var(--surface-base) !important;
 	box-shadow: 3px 3px 0 var(--ldp-fill) !important;
 }
@@ -1296,56 +1331,123 @@
    Main buttons and Other buttons take their looks here (a theme has no quiet
    kind we can tell, so Quiet buttons is Architrave's). A button on a
    photograph keeps its own rules above. `#ldp-lv` gives an id's weight. */
-:root[data-chosen]:is([data-button-style], [data-button-medium]) { --lv-fill: var(--ldp-fill); --lv-on: var(--accent-contrast); }
-:root[data-chosen][data-button="ink"]:is([data-button-style], [data-button-medium]) { --lv-on: var(--surface-base); }
-:root[data-chosen][data-button="own"]:is([data-button-style], [data-button-medium]) { --lv-on: var(--button-contrast); }
-:root[data-chosen][data-button-style="tinted"] :is(#ldp-lv, [data-ldp-button="main"])[data-ldp-button="main"]:not([data-ldp-photo]):not(:where(.reading-panel, .reading-panel *, #ldp-window *, #wpadminbar *)) { background-color: color-mix(in oklab, var(--lv-fill) 16%, var(--surface-base)) !important; color: color-mix(in oklab, var(--lv-fill) 70%, var(--text-primary)) !important; border-color: transparent !important; box-shadow: none !important; }
-:root[data-chosen][data-button-style="gray"] :is(#ldp-lv, [data-ldp-button="main"])[data-ldp-button="main"]:not([data-ldp-photo]):not(:where(.reading-panel, .reading-panel *, #ldp-window *, #wpadminbar *)) { background-color: var(--surface-hover) !important; color: var(--text-primary) !important; border-color: transparent !important; box-shadow: none !important; }
-:root[data-chosen][data-button-style="text"] :is(#ldp-lv, [data-ldp-button="main"])[data-ldp-button="main"]:not([data-ldp-photo]):not(:where(.reading-panel, .reading-panel *, #ldp-window *, #wpadminbar *)) { background-color: transparent !important; color: color-mix(in oklab, var(--lv-fill) 80%, var(--text-primary)) !important; border-color: transparent !important; box-shadow: none !important; }
-:root[data-chosen][data-button-medium="filled"] :is(#ldp-lv, [data-ldp-button="secondary"])[data-ldp-button="secondary"]:not([data-ldp-photo]):not(:where(.reading-panel, .reading-panel *, #ldp-window *, #wpadminbar *)) { background-color: var(--lv-fill) !important; color: var(--lv-on) !important; border-color: transparent !important; box-shadow: none !important; }
-:root[data-chosen][data-button-medium="tinted"] :is(#ldp-lv, [data-ldp-button="secondary"])[data-ldp-button="secondary"]:not([data-ldp-photo]):not(:where(.reading-panel, .reading-panel *, #ldp-window *, #wpadminbar *)) { background-color: color-mix(in oklab, var(--lv-fill) 16%, var(--surface-base)) !important; color: color-mix(in oklab, var(--lv-fill) 70%, var(--text-primary)) !important; border-color: transparent !important; box-shadow: none !important; }
-:root[data-chosen][data-button-medium="outlined"] :is(#ldp-lv, [data-ldp-button="secondary"])[data-ldp-button="secondary"]:not([data-ldp-photo]):not(:where(.reading-panel, .reading-panel *, #ldp-window *, #wpadminbar *)) { background-color: transparent !important; color: var(--lv-fill) !important; border: 1px solid var(--lv-fill) !important; box-shadow: none !important; }
-:root[data-chosen][data-button-medium="shadow"] :is(#ldp-lv, [data-ldp-button="secondary"])[data-ldp-button="secondary"]:not([data-ldp-photo]):not(:where(.reading-panel, .reading-panel *, #ldp-window *, #wpadminbar *)) { background-color: var(--surface-base) !important; color: var(--lv-fill) !important; border: 1px solid var(--lv-fill) !important; box-shadow: 3px 3px 0 var(--lv-fill) !important; }
-:root[data-chosen][data-button-medium="text"] :is(#ldp-lv, [data-ldp-button="secondary"])[data-ldp-button="secondary"]:not([data-ldp-photo]):not(:where(.reading-panel, .reading-panel *, #ldp-window *, #wpadminbar *)) { background-color: transparent !important; color: color-mix(in oklab, var(--lv-fill) 80%, var(--text-primary)) !important; border-color: transparent !important; box-shadow: none !important; }
-:root[data-chosen][data-button-style="tinted"] :is(#ldp-lv, [data-ldp-button="main"])[data-ldp-button="main"]:hover:not([data-ldp-photo]):not(:where(.reading-panel, .reading-panel *, #ldp-window *, #wpadminbar *)) { background-color: color-mix(in oklab, var(--lv-fill) 24%, var(--surface-base)) !important; }
-:root[data-chosen][data-button-style="gray"] :is(#ldp-lv, [data-ldp-button="main"])[data-ldp-button="main"]:hover:not([data-ldp-photo]):not(:where(.reading-panel, .reading-panel *, #ldp-window *, #wpadminbar *)) { background-color: var(--surface-selected) !important; }
-:root[data-chosen][data-button-style="text"] :is(#ldp-lv, [data-ldp-button="main"])[data-ldp-button="main"]:hover:not([data-ldp-photo]):not(:where(.reading-panel, .reading-panel *, #ldp-window *, #wpadminbar *)) { background-color: transparent !important; text-decoration: underline !important; text-underline-offset: 0.2em !important; }
-:root[data-chosen][data-button-medium="filled"] :is(#ldp-lv, [data-ldp-button="secondary"])[data-ldp-button="secondary"]:hover:not([data-ldp-photo]):not(:where(.reading-panel, .reading-panel *, #ldp-window *, #wpadminbar *)) { opacity: var(--opacity-fill-hover, 0.86) !important; }
-:root[data-chosen][data-button-medium="tinted"] :is(#ldp-lv, [data-ldp-button="secondary"])[data-ldp-button="secondary"]:hover:not([data-ldp-photo]):not(:where(.reading-panel, .reading-panel *, #ldp-window *, #wpadminbar *)) { background-color: color-mix(in oklab, var(--lv-fill) 24%, var(--surface-base)) !important; }
-:root[data-chosen][data-button-medium="outlined"] :is(#ldp-lv, [data-ldp-button="secondary"])[data-ldp-button="secondary"]:hover:not([data-ldp-photo]):not(:where(.reading-panel, .reading-panel *, #ldp-window *, #wpadminbar *)) { background-color: color-mix(in oklab, var(--lv-fill) 8%, transparent) !important; }
-:root[data-chosen][data-button-medium="shadow"] :is(#ldp-lv, [data-ldp-button="secondary"])[data-ldp-button="secondary"]:hover:not([data-ldp-photo]):not(:where(.reading-panel, .reading-panel *, #ldp-window *, #wpadminbar *)) { background-color: color-mix(in oklab, var(--lv-fill) 12%, var(--surface-base)) !important; }
-:root[data-chosen][data-button-medium="text"] :is(#ldp-lv, [data-ldp-button="secondary"])[data-ldp-button="secondary"]:hover:not([data-ldp-photo]):not(:where(.reading-panel, .reading-panel *, #ldp-window *, #wpadminbar *)) { background-color: transparent !important; text-decoration: underline !important; text-underline-offset: 0.2em !important; }
+:root[data-chosen]:is([data-button-style], [data-button-medium]),
+:root:not([data-chosen]):is([data-button-style], [data-button-medium]) { --lv-fill: var(--ldp-fill); --lv-on: var(--accent-contrast); }
+:root[data-chosen][data-button="ink"]:is([data-button-style], [data-button-medium]),
+:root:not([data-chosen])[data-button="ink"]:is([data-button-style], [data-button-medium]) { --lv-on: var(--surface-base); }
+:root[data-chosen][data-button="own"]:is([data-button-style], [data-button-medium]),
+:root:not([data-chosen])[data-button="own"]:is([data-button-style], [data-button-medium]) { --lv-on: var(--button-contrast); }
+:root[data-chosen][data-button-style="tinted"] :is(#ldp-lv, [data-ldp-button="main"])[data-ldp-button="main"]:not([data-ldp-photo]):not(:where(.reading-panel, .reading-panel *, #ldp-window *, #wpadminbar *)),
+:root:not([data-chosen])[data-button-style="tinted"] :is(#ldp-lv, [data-ldp-button="main"])[data-ldp-button="main"]:not([data-ldp-photo]):not(:where(.reading-panel, .reading-panel *, #ldp-window *, #wpadminbar *)) { background-color: color-mix(in oklab, var(--lv-fill) 16%, var(--surface-base)) !important; color: color-mix(in oklab, var(--lv-fill) 70%, var(--text-primary)) !important; border-color: transparent !important; box-shadow: none !important; }
+:root[data-chosen][data-button-style="gray"] :is(#ldp-lv, [data-ldp-button="main"])[data-ldp-button="main"]:not([data-ldp-photo]):not(:where(.reading-panel, .reading-panel *, #ldp-window *, #wpadminbar *)),
+:root:not([data-chosen])[data-button-style="gray"] :is(#ldp-lv, [data-ldp-button="main"])[data-ldp-button="main"]:not([data-ldp-photo]):not(:where(.reading-panel, .reading-panel *, #ldp-window *, #wpadminbar *)) { background-color: var(--surface-hover) !important; color: var(--text-primary) !important; border-color: transparent !important; box-shadow: none !important; }
+:root[data-chosen][data-button-style="text"] :is(#ldp-lv, [data-ldp-button="main"])[data-ldp-button="main"]:not([data-ldp-photo]):not(:where(.reading-panel, .reading-panel *, #ldp-window *, #wpadminbar *)),
+:root:not([data-chosen])[data-button-style="text"] :is(#ldp-lv, [data-ldp-button="main"])[data-ldp-button="main"]:not([data-ldp-photo]):not(:where(.reading-panel, .reading-panel *, #ldp-window *, #wpadminbar *)) { background-color: transparent !important; color: color-mix(in oklab, var(--lv-fill) 80%, var(--text-primary)) !important; border-color: transparent !important; box-shadow: none !important; }
+:root[data-chosen][data-button-medium="filled"] :is(#ldp-lv, [data-ldp-button="secondary"])[data-ldp-button="secondary"]:not([data-ldp-photo]):not(:where(.reading-panel, .reading-panel *, #ldp-window *, #wpadminbar *)),
+:root:not([data-chosen])[data-button-medium="filled"] :is(#ldp-lv, [data-ldp-button="secondary"])[data-ldp-button="secondary"]:not([data-ldp-photo]):not(:where(.reading-panel, .reading-panel *, #ldp-window *, #wpadminbar *)) { background-color: var(--lv-fill) !important; color: var(--lv-on) !important; border-color: transparent !important; box-shadow: none !important; }
+:root[data-chosen][data-button-medium="tinted"] :is(#ldp-lv, [data-ldp-button="secondary"])[data-ldp-button="secondary"]:not([data-ldp-photo]):not(:where(.reading-panel, .reading-panel *, #ldp-window *, #wpadminbar *)),
+:root:not([data-chosen])[data-button-medium="tinted"] :is(#ldp-lv, [data-ldp-button="secondary"])[data-ldp-button="secondary"]:not([data-ldp-photo]):not(:where(.reading-panel, .reading-panel *, #ldp-window *, #wpadminbar *)) { background-color: color-mix(in oklab, var(--lv-fill) 16%, var(--surface-base)) !important; color: color-mix(in oklab, var(--lv-fill) 70%, var(--text-primary)) !important; border-color: transparent !important; box-shadow: none !important; }
+:root[data-chosen][data-button-medium="outlined"] :is(#ldp-lv, [data-ldp-button="secondary"])[data-ldp-button="secondary"]:not([data-ldp-photo]):not(:where(.reading-panel, .reading-panel *, #ldp-window *, #wpadminbar *)),
+:root:not([data-chosen])[data-button-medium="outlined"] :is(#ldp-lv, [data-ldp-button="secondary"])[data-ldp-button="secondary"]:not([data-ldp-photo]):not(:where(.reading-panel, .reading-panel *, #ldp-window *, #wpadminbar *)) { background-color: transparent !important; color: var(--lv-fill) !important; border: 1px solid var(--lv-fill) !important; box-shadow: none !important; }
+:root[data-chosen][data-button-medium="shadow"] :is(#ldp-lv, [data-ldp-button="secondary"])[data-ldp-button="secondary"]:not([data-ldp-photo]):not(:where(.reading-panel, .reading-panel *, #ldp-window *, #wpadminbar *)),
+:root:not([data-chosen])[data-button-medium="shadow"] :is(#ldp-lv, [data-ldp-button="secondary"])[data-ldp-button="secondary"]:not([data-ldp-photo]):not(:where(.reading-panel, .reading-panel *, #ldp-window *, #wpadminbar *)) { background-color: var(--surface-base) !important; color: var(--lv-fill) !important; border: 1px solid var(--lv-fill) !important; box-shadow: 3px 3px 0 var(--lv-fill) !important; }
+:root[data-chosen][data-button-medium="text"] :is(#ldp-lv, [data-ldp-button="secondary"])[data-ldp-button="secondary"]:not([data-ldp-photo]):not(:where(.reading-panel, .reading-panel *, #ldp-window *, #wpadminbar *)),
+:root:not([data-chosen])[data-button-medium="text"] :is(#ldp-lv, [data-ldp-button="secondary"])[data-ldp-button="secondary"]:not([data-ldp-photo]):not(:where(.reading-panel, .reading-panel *, #ldp-window *, #wpadminbar *)) { background-color: transparent !important; color: color-mix(in oklab, var(--lv-fill) 80%, var(--text-primary)) !important; border-color: transparent !important; box-shadow: none !important; }
+:root[data-chosen][data-button-style="tinted"] :is(#ldp-lv, [data-ldp-button="main"])[data-ldp-button="main"]:hover:not([data-ldp-photo]):not(:where(.reading-panel, .reading-panel *, #ldp-window *, #wpadminbar *)),
+:root:not([data-chosen])[data-button-style="tinted"] :is(#ldp-lv, [data-ldp-button="main"])[data-ldp-button="main"]:hover:not([data-ldp-photo]):not(:where(.reading-panel, .reading-panel *, #ldp-window *, #wpadminbar *)) { background-color: color-mix(in oklab, var(--lv-fill) 24%, var(--surface-base)) !important; }
+:root[data-chosen][data-button-style="gray"] :is(#ldp-lv, [data-ldp-button="main"])[data-ldp-button="main"]:hover:not([data-ldp-photo]):not(:where(.reading-panel, .reading-panel *, #ldp-window *, #wpadminbar *)),
+:root:not([data-chosen])[data-button-style="gray"] :is(#ldp-lv, [data-ldp-button="main"])[data-ldp-button="main"]:hover:not([data-ldp-photo]):not(:where(.reading-panel, .reading-panel *, #ldp-window *, #wpadminbar *)) { background-color: var(--surface-selected) !important; }
+:root[data-chosen][data-button-style="text"] :is(#ldp-lv, [data-ldp-button="main"])[data-ldp-button="main"]:hover:not([data-ldp-photo]):not(:where(.reading-panel, .reading-panel *, #ldp-window *, #wpadminbar *)),
+:root:not([data-chosen])[data-button-style="text"] :is(#ldp-lv, [data-ldp-button="main"])[data-ldp-button="main"]:hover:not([data-ldp-photo]):not(:where(.reading-panel, .reading-panel *, #ldp-window *, #wpadminbar *)) { background-color: transparent !important; text-decoration: underline !important; text-underline-offset: 0.2em !important; }
+:root[data-chosen][data-button-medium="filled"] :is(#ldp-lv, [data-ldp-button="secondary"])[data-ldp-button="secondary"]:hover:not([data-ldp-photo]):not(:where(.reading-panel, .reading-panel *, #ldp-window *, #wpadminbar *)),
+:root:not([data-chosen])[data-button-medium="filled"] :is(#ldp-lv, [data-ldp-button="secondary"])[data-ldp-button="secondary"]:hover:not([data-ldp-photo]):not(:where(.reading-panel, .reading-panel *, #ldp-window *, #wpadminbar *)) { opacity: var(--opacity-fill-hover, 0.86) !important; }
+:root[data-chosen][data-button-medium="tinted"] :is(#ldp-lv, [data-ldp-button="secondary"])[data-ldp-button="secondary"]:hover:not([data-ldp-photo]):not(:where(.reading-panel, .reading-panel *, #ldp-window *, #wpadminbar *)),
+:root:not([data-chosen])[data-button-medium="tinted"] :is(#ldp-lv, [data-ldp-button="secondary"])[data-ldp-button="secondary"]:hover:not([data-ldp-photo]):not(:where(.reading-panel, .reading-panel *, #ldp-window *, #wpadminbar *)) { background-color: color-mix(in oklab, var(--lv-fill) 24%, var(--surface-base)) !important; }
+:root[data-chosen][data-button-medium="outlined"] :is(#ldp-lv, [data-ldp-button="secondary"])[data-ldp-button="secondary"]:hover:not([data-ldp-photo]):not(:where(.reading-panel, .reading-panel *, #ldp-window *, #wpadminbar *)),
+:root:not([data-chosen])[data-button-medium="outlined"] :is(#ldp-lv, [data-ldp-button="secondary"])[data-ldp-button="secondary"]:hover:not([data-ldp-photo]):not(:where(.reading-panel, .reading-panel *, #ldp-window *, #wpadminbar *)) { background-color: color-mix(in oklab, var(--lv-fill) 8%, transparent) !important; }
+:root[data-chosen][data-button-medium="shadow"] :is(#ldp-lv, [data-ldp-button="secondary"])[data-ldp-button="secondary"]:hover:not([data-ldp-photo]):not(:where(.reading-panel, .reading-panel *, #ldp-window *, #wpadminbar *)),
+:root:not([data-chosen])[data-button-medium="shadow"] :is(#ldp-lv, [data-ldp-button="secondary"])[data-ldp-button="secondary"]:hover:not([data-ldp-photo]):not(:where(.reading-panel, .reading-panel *, #ldp-window *, #wpadminbar *)) { background-color: color-mix(in oklab, var(--lv-fill) 12%, var(--surface-base)) !important; }
+:root[data-chosen][data-button-medium="text"] :is(#ldp-lv, [data-ldp-button="secondary"])[data-ldp-button="secondary"]:hover:not([data-ldp-photo]):not(:where(.reading-panel, .reading-panel *, #ldp-window *, #wpadminbar *)),
+:root:not([data-chosen])[data-button-medium="text"] :is(#ldp-lv, [data-ldp-button="secondary"])[data-ldp-button="secondary"]:hover:not([data-ldp-photo]):not(:where(.reading-panel, .reading-panel *, #ldp-window *, #wpadminbar *)) { background-color: transparent !important; text-decoration: underline !important; text-underline-offset: 0.2em !important; }
 
 /* TAGS AND THE CHOSEN ITEM ON ANOTHER THEME (2026-09-27, style.css TAGS AND
    THE CHOSEN ITEM): a post's tag block takes the tag looks; the navigation's
    current page takes Filled, Outlined or Bold. At the rest each keeps the theme's own. */
-:root[data-chosen]:is([data-tags], [data-chosen-item]) { --lv-fill: var(--ldp-fill); --lv-on: var(--accent-contrast); }
-:root[data-chosen][data-button="ink"]:is([data-tags], [data-chosen-item]) { --lv-on: var(--surface-base); }
-:root[data-chosen][data-button="own"]:is([data-tags], [data-chosen-item]) { --lv-on: var(--button-contrast); }
-:root[data-chosen][data-tags] .wp-block-post-terms.taxonomy-post_tag .wp-block-post-terms__separator { display: none !important; }
-:root[data-chosen][data-tags] :is(#ldp-lv, .wp-block-post-terms.taxonomy-post_tag a):not(:where(.reading-panel *)) { display: inline-block !important; margin: 0 0.25em 0.25em 0 !important; padding: 0.15em 0.6em !important; border: 1px solid transparent !important; border-radius: 999px !important; text-decoration: none !important; }
-:root[data-chosen][data-tags][data-tagsfollow="on"] :is(#ldp-lv, .wp-block-post-terms.taxonomy-post_tag a):not(:where(.reading-panel *)) { border-radius: var(--radius-control) !important; }
-:root[data-chosen][data-tags="filled"] :is(#ldp-lv, .wp-block-post-terms.taxonomy-post_tag a):not(:where(.reading-panel *)) { background-color: var(--lv-fill) !important; color: var(--lv-on) !important; }
-:root[data-chosen][data-tags="tinted"] :is(#ldp-lv, .wp-block-post-terms.taxonomy-post_tag a):not(:where(.reading-panel *)) { background-color: color-mix(in oklab, var(--lv-fill) 16%, var(--surface-base)) !important; color: color-mix(in oklab, var(--lv-fill) 70%, var(--text-primary)) !important; }
-:root[data-chosen][data-tags="gray"] :is(#ldp-lv, .wp-block-post-terms.taxonomy-post_tag a):not(:where(.reading-panel *)) { background-color: var(--surface-hover) !important; color: var(--text-primary) !important; }
-:root[data-chosen][data-tags="outlined"] :is(#ldp-lv, .wp-block-post-terms.taxonomy-post_tag a):not(:where(.reading-panel *)) { background-color: transparent !important; color: var(--lv-fill) !important; border-color: var(--lv-fill) !important; }
-:root[data-chosen][data-chosen-item="filled"] :is(#ldp-lv, .wp-block-navigation-item.current-menu-item > .wp-block-navigation-item__content, .wp-block-navigation-item__content[aria-current="page"]):not(:where(.reading-panel *, #wpadminbar *)) { background-color: var(--lv-fill) !important; color: var(--lv-on) !important; border-radius: var(--radius-control) !important; padding-inline: 0.5em !important; }
-:root[data-chosen][data-chosen-item="outlined"] :is(#ldp-lv, .wp-block-navigation-item.current-menu-item > .wp-block-navigation-item__content, .wp-block-navigation-item__content[aria-current="page"]):not(:where(.reading-panel *, #wpadminbar *)) { background-color: transparent !important; color: var(--lv-fill) !important; box-shadow: inset 0 0 0 1.5px var(--lv-fill) !important; border-radius: var(--radius-control) !important; padding-inline: 0.5em !important; }
-:root[data-chosen][data-chosen-item="bold"] :is(#ldp-lv, .wp-block-navigation-item.current-menu-item > .wp-block-navigation-item__content, .wp-block-navigation-item__content[aria-current="page"]):not(:where(.reading-panel *, #wpadminbar *)) { font-weight: 700 !important; text-decoration: underline !important; text-decoration-thickness: var(--border-width-thick, 2px) !important; text-underline-offset: 0.35em !important; }
+:root[data-chosen]:is([data-tags], [data-chosen-item]),
+:root:not([data-chosen]):is([data-tags], [data-chosen-item]) { --lv-fill: var(--ldp-fill); --lv-on: var(--accent-contrast); }
+:root[data-chosen][data-button="ink"]:is([data-tags], [data-chosen-item]),
+:root:not([data-chosen])[data-button="ink"]:is([data-tags], [data-chosen-item]) { --lv-on: var(--surface-base); }
+:root[data-chosen][data-button="own"]:is([data-tags], [data-chosen-item]),
+:root:not([data-chosen])[data-button="own"]:is([data-tags], [data-chosen-item]) { --lv-on: var(--button-contrast); }
+:root[data-chosen][data-tags] .wp-block-post-terms.taxonomy-post_tag .wp-block-post-terms__separator,
+:root:not([data-chosen])[data-tags] .wp-block-post-terms.taxonomy-post_tag .wp-block-post-terms__separator { display: none !important; }
+:root[data-chosen][data-tags] :is(#ldp-lv, .wp-block-post-terms.taxonomy-post_tag a):not(:where(.reading-panel *)),
+:root:not([data-chosen])[data-tags] :is(#ldp-lv, .wp-block-post-terms.taxonomy-post_tag a):not(:where(.reading-panel *)) { display: inline-block !important; margin: 0 0.25em 0.25em 0 !important; padding: 0.15em 0.6em !important; border: 1px solid transparent !important; border-radius: 999px !important; text-decoration: none !important; }
+:root[data-chosen][data-tags][data-tagsfollow="on"] :is(#ldp-lv, .wp-block-post-terms.taxonomy-post_tag a):not(:where(.reading-panel *)),
+:root:not([data-chosen])[data-tags][data-tagsfollow="on"] :is(#ldp-lv, .wp-block-post-terms.taxonomy-post_tag a):not(:where(.reading-panel *)) { border-radius: var(--radius-control) !important; }
+:root[data-chosen][data-tags="filled"] :is(#ldp-lv, .wp-block-post-terms.taxonomy-post_tag a):not(:where(.reading-panel *)),
+:root:not([data-chosen])[data-tags="filled"] :is(#ldp-lv, .wp-block-post-terms.taxonomy-post_tag a):not(:where(.reading-panel *)) { background-color: var(--lv-fill) !important; color: var(--lv-on) !important; }
+:root[data-chosen][data-tags="tinted"] :is(#ldp-lv, .wp-block-post-terms.taxonomy-post_tag a):not(:where(.reading-panel *)),
+:root:not([data-chosen])[data-tags="tinted"] :is(#ldp-lv, .wp-block-post-terms.taxonomy-post_tag a):not(:where(.reading-panel *)) { background-color: color-mix(in oklab, var(--lv-fill) 16%, var(--surface-base)) !important; color: color-mix(in oklab, var(--lv-fill) 70%, var(--text-primary)) !important; }
+:root[data-chosen][data-tags="gray"] :is(#ldp-lv, .wp-block-post-terms.taxonomy-post_tag a):not(:where(.reading-panel *)),
+:root:not([data-chosen])[data-tags="gray"] :is(#ldp-lv, .wp-block-post-terms.taxonomy-post_tag a):not(:where(.reading-panel *)) { background-color: var(--surface-hover) !important; color: var(--text-primary) !important; }
+:root[data-chosen][data-tags="outlined"] :is(#ldp-lv, .wp-block-post-terms.taxonomy-post_tag a):not(:where(.reading-panel *)),
+:root:not([data-chosen])[data-tags="outlined"] :is(#ldp-lv, .wp-block-post-terms.taxonomy-post_tag a):not(:where(.reading-panel *)) { background-color: transparent !important; color: var(--lv-fill) !important; border-color: var(--lv-fill) !important; }
+:root[data-chosen][data-chosen-item="filled"] :is(#ldp-lv, .wp-block-navigation-item.current-menu-item > .wp-block-navigation-item__content, .wp-block-navigation-item__content[aria-current="page"]):not(:where(.reading-panel *, #wpadminbar *)),
+:root:not([data-chosen])[data-chosen-item="filled"] :is(#ldp-lv, .wp-block-navigation-item.current-menu-item > .wp-block-navigation-item__content, .wp-block-navigation-item__content[aria-current="page"]):not(:where(.reading-panel *, #wpadminbar *)) { background-color: var(--lv-fill) !important; color: var(--lv-on) !important; border-radius: var(--radius-control) !important; padding-inline: 0.5em !important; }
+:root[data-chosen][data-chosen-item="outlined"] :is(#ldp-lv, .wp-block-navigation-item.current-menu-item > .wp-block-navigation-item__content, .wp-block-navigation-item__content[aria-current="page"]):not(:where(.reading-panel *, #wpadminbar *)),
+:root:not([data-chosen])[data-chosen-item="outlined"] :is(#ldp-lv, .wp-block-navigation-item.current-menu-item > .wp-block-navigation-item__content, .wp-block-navigation-item__content[aria-current="page"]):not(:where(.reading-panel *, #wpadminbar *)) { background-color: transparent !important; color: var(--lv-fill) !important; box-shadow: inset 0 0 0 1.5px var(--lv-fill) !important; border-radius: var(--radius-control) !important; padding-inline: 0.5em !important; }
+:root[data-chosen][data-chosen-item="bold"] :is(#ldp-lv, .wp-block-navigation-item.current-menu-item > .wp-block-navigation-item__content, .wp-block-navigation-item__content[aria-current="page"]):not(:where(.reading-panel *, #wpadminbar *)),
+:root:not([data-chosen])[data-chosen-item="bold"] :is(#ldp-lv, .wp-block-navigation-item.current-menu-item > .wp-block-navigation-item__content, .wp-block-navigation-item__content[aria-current="page"]):not(:where(.reading-panel *, #wpadminbar *)) { font-weight: 700 !important; text-decoration: underline !important; text-decoration-thickness: var(--border-width-thick, 2px) !important; text-underline-offset: 0.35em !important; }
 /* The underline is drawn on the label, and a theme that clips the label for an ellipsis cuts it off (Architrave did, 2026-10-09): room below, taken back by the margin. */
-:root[data-chosen][data-chosen-item="bold"] :is(.wp-block-navigation-item.current-menu-item > .wp-block-navigation-item__content, .wp-block-navigation-item__content[aria-current="page"]) > .wp-block-navigation-item__label:not(:where(.reading-panel *, #wpadminbar *)) { padding-bottom: 0.5em !important; margin-bottom: -0.5em !important; }
+:root[data-chosen][data-chosen-item="bold"] :is(.wp-block-navigation-item.current-menu-item > .wp-block-navigation-item__content, .wp-block-navigation-item__content[aria-current="page"]) > .wp-block-navigation-item__label:not(:where(.reading-panel *, #wpadminbar *)),
+:root:not([data-chosen])[data-chosen-item="bold"] :is(.wp-block-navigation-item.current-menu-item > .wp-block-navigation-item__content, .wp-block-navigation-item__content[aria-current="page"]) > .wp-block-navigation-item__label:not(:where(.reading-panel *, #wpadminbar *)) { padding-bottom: 0.5em !important; margin-bottom: -0.5em !important; }
 
 /* SURFACES ON ANOTHER THEME (2026-09-28, style.css SURFACES): the post's quotes,
    its coloured boxes and the search and comment fields take the looks. At the
    rest each keeps the theme's own. */
-:root[data-chosen][data-quotes="plain"] :is(#ldp-lv, .wp-block-quote):not(:where(.reading-panel *)) { border-inline-start-color: transparent !important; padding-inline-start: 0 !important; }
-:root[data-chosen][data-quotes="box"] :is(#ldp-lv, .wp-block-quote):not(:where(.reading-panel *)) { padding: 1.25em 1.5em !important; border: var(--ldp-line-w, 1px) solid color-mix(in srgb, var(--text-primary) 18%, transparent) !important; border-radius: 12px !important; background-color: color-mix(in srgb, var(--text-primary) 5%, var(--surface-base)) !important; }
-:root[data-chosen][data-cards="outline"] :is(#ldp-lv, :is(.wp-block-post-content, .entry-content) .wp-block-group.has-background):not(:where(.reading-panel *)) { box-shadow: inset 0 0 0 var(--ldp-line-w, 1px) color-mix(in srgb, var(--text-primary) 18%, transparent) !important; }
-:root[data-chosen][data-cards="raised"] :is(#ldp-lv, :is(.wp-block-post-content, .entry-content) .wp-block-group.has-background):not(:where(.reading-panel *)) { box-shadow: 0 0 0 1px color-mix(in srgb, var(--text-primary) 6%, transparent), 0 1px 2px rgb(0 0 0 / 0.08), 0 10px 28px rgb(0 0 0 / 0.14) !important; }
+:root[data-chosen][data-quotes="plain"] :is(#ldp-lv, .wp-block-quote):not(:where(.reading-panel *)),
+:root:not([data-chosen])[data-quotes="plain"] :is(#ldp-lv, .wp-block-quote):not(:where(.reading-panel *)) { border-inline-start-color: transparent !important; padding-inline-start: 0 !important; }
+:root[data-chosen][data-quotes="box"] :is(#ldp-lv, .wp-block-quote):not(:where(.reading-panel *)),
+:root:not([data-chosen])[data-quotes="box"] :is(#ldp-lv, .wp-block-quote):not(:where(.reading-panel *)) { padding: 1.25em 1.5em !important; border: var(--ldp-line-w, 1px) solid color-mix(in srgb, var(--text-primary) 18%, transparent) !important; border-radius: 12px !important; background-color: color-mix(in srgb, var(--text-primary) 5%, var(--surface-base)) !important; }
+:root[data-chosen][data-cards="outline"] :is(#ldp-lv, :is(.wp-block-post-content, .entry-content) .wp-block-group.has-background):not(:where(.reading-panel *)),
+:root:not([data-chosen])[data-cards="outline"] :is(#ldp-lv, :is(.wp-block-post-content, .entry-content) .wp-block-group.has-background):not(:where(.reading-panel *)) { box-shadow: inset 0 0 0 var(--ldp-line-w, 1px) color-mix(in srgb, var(--text-primary) 18%, transparent) !important; }
+:root[data-chosen][data-cards="raised"] :is(#ldp-lv, :is(.wp-block-post-content, .entry-content) .wp-block-group.has-background):not(:where(.reading-panel *)),
+:root:not([data-chosen])[data-cards="raised"] :is(#ldp-lv, :is(.wp-block-post-content, .entry-content) .wp-block-group.has-background):not(:where(.reading-panel *)) { box-shadow: 0 0 0 1px color-mix(in srgb, var(--text-primary) 6%, transparent), 0 1px 2px rgb(0 0 0 / 0.08), 0 10px 28px rgb(0 0 0 / 0.14) !important; }
 /* a field always sits one rung off its ground; Outlined adds the line, Raised the shadow (0.58.2, with the theme's 1.5.22) */
-:root[data-chosen][data-fields="box"] :is(#ldp-lv, .wp-block-search__input, .comment-form textarea, .comment-form input:not([type="submit"]):not([type="checkbox"])):not(:where(.reading-panel *, #wpadminbar *)) { background-color: var(--surface-hover) !important; border-color: color-mix(in srgb, var(--text-primary) 18%, transparent) !important; box-shadow: none !important; }
-:root[data-chosen][data-fields="raised"] :is(#ldp-lv, .wp-block-search__input, .comment-form textarea, .comment-form input:not([type="submit"]):not([type="checkbox"])):not(:where(.reading-panel *, #wpadminbar *)) { background-color: var(--surface-hover) !important; border-color: transparent !important; box-shadow: 0 0 0 1px color-mix(in srgb, var(--text-primary) 6%, transparent), 0 1px 2px rgb(0 0 0 / 0.08), 0 6px 16px rgb(0 0 0 / 0.1) !important; }
+:root[data-chosen][data-fields="box"] :is(#ldp-lv, .wp-block-search__input, .comment-form textarea, .comment-form input:not([type="submit"]):not([type="checkbox"])):not(:where(.reading-panel *, #wpadminbar *)),
+:root:not([data-chosen])[data-fields="box"] :is(#ldp-lv, .wp-block-search__input, .comment-form textarea, .comment-form input:not([type="submit"]):not([type="checkbox"])):not(:where(.reading-panel *, #wpadminbar *)) { background-color: var(--surface-hover) !important; border-color: color-mix(in srgb, var(--text-primary) 18%, transparent) !important; box-shadow: none !important; }
+:root[data-chosen][data-fields="raised"] :is(#ldp-lv, .wp-block-search__input, .comment-form textarea, .comment-form input:not([type="submit"]):not([type="checkbox"])):not(:where(.reading-panel *, #wpadminbar *)),
+:root:not([data-chosen])[data-fields="raised"] :is(#ldp-lv, .wp-block-search__input, .comment-form textarea, .comment-form input:not([type="submit"]):not([type="checkbox"])):not(:where(.reading-panel *, #wpadminbar *)) { background-color: var(--surface-hover) !important; border-color: transparent !important; box-shadow: 0 0 0 1px color-mix(in srgb, var(--text-primary) 6%, transparent), 0 1px 2px rgb(0 0 0 / 0.08), 0 6px 16px rgb(0 0 0 / 0.1) !important; }
 
+
+/* ── A copy of Original: only what it moved ───────────────────────────────
+   (the bug hunt, 2026-12-06; Manuel chose "make them work") A copy of a
+   theme's Original is `bare`: no data-chosen, so none of a look's whole-site
+   rules above. The rules keyed on a dial's own attribute have their twins in
+   place (`:root:not([data-chosen])[data-…]`, absent at rest). These are the
+   look's mixed rules, cut down to the one property the moved dial owns, and
+   reached only when presets.js names the dial in data-moved (markMoved). */
+:root[data-moved~="corners"] :is(input[type="submit"], button[type="submit"], .wp-block-button__link, .wp-element-button, .wp-block-search__button, input:is([type="text"], [type="email"], [type="url"], [type="search"], [type="tel"], [type="number"], [type="password"], [type="date"]), textarea, select, .wp-block-navigation-item__content, .wp-block-pages-list__item__link, .wp-block-query-pagination a, .wp-block-post-navigation-link a):not(:where(.reading-panel, .reading-panel *, #ldp-window *, #wpadminbar *)) {
+	border-radius: var(--radius-control) !important;
+}
+:root[data-moved~="corners"] :is(.wp-block-post-content, .entry-content) :is(.wp-block-image, .wp-block-gallery .wp-block-image):not(.alignfull) img:not(:where(.wp-block-cover *, .reading-panel *)),
+:root[data-moved~="corners"] .wp-block-post-featured-image:not(.alignfull) :is(img, a):not(:where(.wp-block-cover *, .reading-panel *)),
+:root[data-moved~="corners"] :is(.wp-block-post-content, .entry-content) .wp-block-cover:not(.alignfull):not(:where(.reading-panel *)) {
+	border-radius: min(2rem, calc(var(--radius-control-base, var(--radius-control)) + min(var(--radius-control-base, var(--radius-control)) * 99, 10px))) !important;
+	overflow: hidden;
+}
+:root[data-moved~="accent"] :is(.wp-block-post-content, .entry-content) a:not(.wp-block-button__link, .wp-element-button):not(:where([data-ldp-layout] *, [data-ldp-designed] *)),
+:root:not([data-chosen])[data-links] :is(.wp-block-post-content, .entry-content) a:not(.wp-block-button__link, .wp-element-button):not(:where([data-ldp-layout] *, [data-ldp-designed] *)),
+:root[data-moved~="accent"] :is(.comment-reply-link, .comment-edit-link, .comment-respond .logged-in-as a, .wp-block-comment-edit-link a, .wp-block-comment-reply-link a) {
+	color: var(--reading-link-ink) !important;
+}
+:root[data-moved~="muted"] :is(.wp-block-post-date, .entry-meta, .wp-block-post-date a, .entry-meta a, .wp-block-post-date time, .entry-meta time, .wp-block-comment-date, .wp-block-comment-date a, figcaption, .wp-element-caption) {
+	color: var(--ldp-muted, var(--text-secondary)) !important;
+}
+:root[data-moved~="paper"] :is(#masthead, .site-header) {
+	background-color: var(--surface-canvas) !important;
+}
 
 /* THE READING STEPPER, as ratios of the host theme's own resting sizes,
    one for each part of the article. GENERATED by tools/build-plugin.py from

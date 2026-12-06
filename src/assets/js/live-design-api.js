@@ -339,12 +339,18 @@
 			var id = e.current(), x = e.list.filter(function (y) { return y.id === id; })[0] || {};
 			if (x.host) return Promise.resolve({ problems: [{ problem: 'This is the theme\'s own look, which is always on the site. Change something first, or choose a style.' }] });
 			var name = String(opts.name || x.label || 'My style').slice(0, 40), makeDefault = opts['default'] !== false;
+			/* A STYLE ALREADY ON THE SITE TAKES THE NAME IT IS GIVEN (#24 of the source audit, 2026-12-06): publish
+			   answered `published: name` while the style kept its old one. Now a new name is a rename, and the
+			   answer says the name the style has. */
+			var renamed = x.site && opts.name && name !== x.label;
 			var step = x.site ? (e.adjusted(id) ? e.updateSite().then(function () { return id; }) : Promise.resolve(id)) : e.publish(name, makeDefault);
+			if (renamed) step = step.then(function (pid) { return e.rename(pid, name).then(function () { return pid; }); });
 			return step.then(function (pid) {
 				return (x.site && makeDefault && pid) ? e.makeDefault(pid).then(function () { return pid; }) : pid;
 			}).then(function (pid) {
 				var files = !!window.LDPSite;
-				return { published: name, id: pid, isDefault: makeDefault, live: files ? 'Waiting: this site is only files. Write site.file into live-design/site.js in the site folder (replace the whole file) and put the site online.' : 'On the site now: readers get it on their next page.', site: files ? window.LDPSite.publish() : undefined };
+				var now = e.list.filter(function (y) { return y.id === pid; })[0];
+				return { published: now && now.label || name, id: pid, isDefault: makeDefault, live: files ? 'Waiting: this site is only files. Write site.file into live-design/site.js in the site folder (replace the whole file) and put the site online.' : 'On the site now: readers get it on their next page.', site: files ? window.LDPSite.publish() : undefined };
 			}, function (err) { return { problems: [{ problem: 'Publishing failed: ' + (err && err.message || err) }] }; });
 		},
 		open: function () { if (window.LiveDesignWindow && !window.LiveDesignWindow.isOpen()) window.LiveDesignWindow.open(); return { open: !!(window.LiveDesignWindow && window.LiveDesignWindow.isOpen()) }; }

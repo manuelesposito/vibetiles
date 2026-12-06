@@ -320,9 +320,24 @@
 			}
 		});
 	}
+	
+	var PANEL_PARTS = '#ldp-window, .reading-panel, .architrave-panel-opener, #ldp-boot, [data-ldp-own]';
+	function isPage(n) { return n.nodeType === 1 && !/^(SCRIPT|STYLE|LINK|META|TEMPLATE|NOSCRIPT)$/.test(n.nodeName) && !(n.closest && n.closest(PANEL_PARTS)) && !(n.matches && n.matches(PANEL_PARTS)); }
+	var grownTimer = 0;
+	function watchGrowth(again) {
+		if (!document.body || !window.MutationObserver) return;
+		new MutationObserver(function (list) {
+			for (var i = 0; i < list.length; i++) {
+				for (var j = 0; j < list[i].addedNodes.length; j++) {
+					if (isPage(list[i].addedNodes[j])) { clearTimeout(grownTimer); grownTimer = setTimeout(again, 150); return; }
+				}
+			}
+		}).observe(document.body, { childList: true, subtree: true });
+	}
 	function start() {
 		all();
 		unGrey();
+		watchGrowth(function () { all(); unGrey(); });
 	}
 	if (document.readyState === 'loading') {
 		document.addEventListener('DOMContentLoaded', start);

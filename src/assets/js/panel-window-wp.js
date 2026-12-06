@@ -210,6 +210,9 @@
 			((s && s.sans) || []).forEach(function (f) { var hit = all.filter(function (x) { return x.id === f.id; })[0]; if (hit) hit.listed = true; else all.push({ id: f.id, label: f.label, group: f.group, listed: true }); });
 			return all.filter(function (f) { return f.listed || f.id === wearing; });
 		},
+		/* THE THEME'S OWN FACE BY NAME (the bug hunt, 2026-12-06): a role on the theme's own face says 'host'; the
+		   Original tile knows the family the page reads (hostFace), and its first name is what the Type page shows. */
+		hostFontName: function () { var s = S(), h = s ? s.list.filter(function (x) { return x.host; })[0] : null, f = h && h.hostFace; return f ? String(f).split(',')[0].replace(/["']/g, '').trim() : ''; },
 		faceOf: function (face) { var s = S(); return s && s.faceOf ? s.faceOf(face) : face; },
 		capLines: function () { return root.getAttribute('data-dropcap-lines') || '3'; },
 		setCapLines: function (v) { var s = S(); if (s && s.setCapLines) s.setCapLines(v); },
@@ -232,18 +235,22 @@
 			var sd = side(), c = (s.colours ? s.colours(id)[sd] : null) || {}, w = s.wanted ? s.wanted(id) : {};
 			var p = w.preset || x.preset ? (s.presets ? s.presets() : []).filter(function (q) { return q.id === (w.preset || x.preset); })[0] : null;
 			var m = modeTriple(w.palette || x.palette || 'neutral', sd), pc = p ? p[sd] : {};
-			var face = x.hostFace || ((window.ArchitraveFaces || []).filter(function (f) { return f.id === (w.face || x.face); })[0] || {}).family || '';
+			/* A COPY OF ORIGINAL PUBLISHED OR LINKED (the bug hunt, 2026-12-06) came in before the Original tile measured the
+			   theme's face, so it holds none: it wears the theme's own, which the Original tile knows now. */
+			var fid = w.face || x.face, chosen = (window.ArchitraveFaces || []).filter(function (f) { return f.id === fid; })[0]; /* a face the owner chose comes first (Codex, 2026-12-06) */
+			var hostFace = chosen ? '' : (x.hostFace || ((x.bare || fid === 'host') ? ((s.list.filter(function (y) { return y.host; })[0] || {}).hostFace || '') : ''));
+			var face = chosen ? chosen.family : hostFace;
 			return {
 				id: id, label: x.label, own: !!x.own, site: !!x.site, host: !!x.host,
 				paper: c.paper || pc.paper || m.paper, ink: c.ink || pc.ink || m.ink, accent: c.accent || pc.accent || m.accent, face: face,
 				faces: (function () { /* the whole faces it puts on the page, for fetching ahead (panel-window.js warmFaces) */
 					var F = window.ArchitraveFaces || [], ids = [w.face || x.face, w.sans || x.sans], roles = w.roles || x.roles || {}, out = [];
 					Object.keys(roles).forEach(function (r) { if (roles[r] && roles[r].font) ids.push(roles[r].font); });
-					if (x.hostFace) out.push(x.hostFace);
+					if (hostFace) out.push(hostFace);
 					ids.forEach(function (fid) { var f = F.filter(function (y) { return y.id === fid; })[0]; if (f && out.indexOf(f.family) === -1) out.push(f.family); });
 					return out;
 				}()),
-				on: s.current() === id, edited: !!(s.adjusted && s.adjusted(id)), saving: !!(s.siteSaving && s.siteSaving(id)), isDefault: (s.readerFirst ? s.readerFirst() : s.visibleOrder()[0]) === id /* chosen, not first (2026-10-05) */, seen: !!(s.seenByReaders && s.seenByReaders(id))
+				on: s.current() === id, edited: !!(s.adjusted && s.adjusted(id)), saving: !!(s.siteSaving && s.siteSaving(id)), unsaved: !!(s.siteSaveProblem && s.siteSaveProblem(id)), isDefault: (s.readerFirst ? s.readerFirst() : s.visibleOrder()[0]) === id /* chosen, not first (2026-10-05) */, seen: !!(s.seenByReaders && s.seenByReaders(id))
 			};
 		},
 		current: function () { var s = S(); return s ? s.current() : ''; },

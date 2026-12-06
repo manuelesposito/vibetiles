@@ -115,19 +115,26 @@
 		try { var list = JSON.parse(localStorage.getItem(OWN_KEY) || '[]'); return Array.isArray(list) ? list : []; } catch (e) { return []; }
 	}
 	function writeOwn() {
-		try { localStorage.setItem(OWN_KEY, JSON.stringify(STYLES.filter(function (x) { return x.own; }))); } catch (e) {  }
+		try {
+			localStorage.setItem(OWN_KEY, JSON.stringify(STYLES.filter(function (x) { return x.own; })));
+			return true;
+		} catch (e) { return false; }
 	}
 	readOwn().forEach(function (o) { if (o && typeof o.id === 'string' && /^own-/.test(o.id) && o.label) { liftCentre(o); o.own = true; STYLES.push(o); } });
 	var SITE = { styles: [], 'default': '' };
 	var PUBLISH = window.architravePublish || null;
 	function baseOf(s) { return (s.own || s.site) ? (s.base || 'standard') : s.id; }
 	var siteStamp = 0;
+	function bareIfHost(o) {
+		if (GUEST && o && o.base === 'host') { o.bare = true; var h = byId('host'); if (h && h.hostFace) o.hostFace = h.hostFace; }
+		return o;
+	}
 	function takeSite(state) {
 		if (state && typeof state.stamp === 'number' && state.stamp > siteStamp) siteStamp = state.stamp;
 		for (var i = STYLES.length - 1; i >= 0; i--) if (STYLES[i].site) STYLES.splice(i, 1);
 		SITE = state && typeof state === 'object' ? state : { styles: [], 'default': '' };
 		(Array.isArray(SITE.styles) ? SITE.styles : []).forEach(function (o) {
-			if (o && typeof o.id === 'string' && /^site-[a-z0-9]+$/.test(o.id) && o.label) { var lb = plainName(o.label); o = liftCentre(plain(o) || {}); o.label = lb; o.site = true; delete o.own; STYLES.push(o); }
+			if (o && typeof o.id === 'string' && /^site-[a-z0-9]+$/.test(o.id) && o.label) { var lb = plainName(o.label); o = liftCentre(plain(o) || {}); o.label = lb; o.site = true; delete o.own; STYLES.push(bareIfHost(o)); }
 		});
 		var d = STYLES.filter(function (x) { return !x.own && !x.host && (GUEST || x.id !== 'standard') && x.id === SITE['default']; })[0];
 		var host = STYLES.filter(function (x) { return x.host; })[0];
@@ -157,7 +164,25 @@
 		return out;
 	}
 	function plainName(x) { return String(x || '').replace(/[<>"'`\\&]/g, '').trim(); }
-	function liftCentre(rec, style) { return liftLayout(liftColours(liftType(liftLeading(liftCentreOnly(rec, style), !style)), style), style); }
+	function liftCentre(rec, style) { return onlyColours(liftLayout(liftColours(onlyColours(liftType(liftLeading(liftCentreOnly(rec, style), !style))), style), style)); } 
+	function onlyColours(rec) {
+		if (!rec || typeof rec !== 'object' || rec.colours === undefined) return rec;
+		var out = {}, C = rec.colours;
+		if (C && typeof C === 'object') ['light', 'dark'].forEach(function (side) {
+			var c = C[side], keep = {};
+			if (!c || typeof c !== 'object') return;
+			Object.keys(c).forEach(function (k) {
+				var v = c[k];
+				if (v === '') { keep[k] = ''; return; }
+				if (typeof v !== 'string') return;
+				if (/^#[0-9a-f]{3}$/i.test(v)) v = '#' + v.charAt(1) + v.charAt(1) + v.charAt(2) + v.charAt(2) + v.charAt(3) + v.charAt(3);
+				if (/^#[0-9a-f]{6}$/i.test(v)) keep[k] = v.toLowerCase();
+			});
+			if (Object.keys(keep).length) out[side] = keep;
+		});
+		if (Object.keys(out).length) rec.colours = out; else delete rec.colours;
+		return rec;
+	}
 	function liftType(rec) {
 		if (!rec || typeof rec !== 'object') return rec;
 		['light', 'dark'].forEach(function (side) {
@@ -379,11 +404,12 @@
 		}
 		return rec;
 	}
-	function ownFromRecord(data, name) {
+	function ownFromRecord(data, name, requireStorage) {
 		var named = plainName(name || data.label);
 		data = liftCentre(plain(data) || {});
 		data.label = named;
-		var entry = { id: 'own-' + Date.now().toString(36), label: data.label.slice(0, 40) || t('My style'), own: true, base: byId(data.base) ? data.base : STYLES[0].id };
+		var knownBase = (GUEST && data.base === 'host') || byId(data.base);
+		var entry = { id: 'own-' + Date.now().toString(36), label: data.label.slice(0, 40) || t('My style'), own: true, base: knownBase ? data.base : STYLES[0].id };
 		DIALS.forEach(function (d) { if (data[d] !== undefined) entry[d] = data[d]; });
 		if (entry.palette === undefined) entry.palette = 'neutral';
 		OPTS.forEach(function (k) { if (typeof data[k] === 'boolean' && inRecord(k)) entry[k] = data[k]; });
@@ -393,10 +419,15 @@
 		if (data.effects && typeof data.effects === 'object') { var fx0 = effectsOf({ effects: data.effects }, null); if (Object.keys(fx0).length) entry.effects = fx0; } 
 		if (data.colours && typeof data.colours === 'object') entry.colours = data.colours;
 		if (typeof data.preset === 'string' && presetById(data.preset)) entry.preset = data.preset; 
+		bareIfHost(entry);
 		var shape = function (x) { var c = {}; Object.keys(x).forEach(function (k) { if (k !== 'id') c[k] = x[k]; }); return JSON.stringify(c); };
 		var had = STYLES.filter(function (x) { return x.own && shape(x) === shape(entry); })[0];
-		if (had) return had;
-		STYLES.push(entry); writeOwn();
+		if (had) return !requireStorage || writeOwn() ? had : null;
+		STYLES.push(entry);
+		if (!writeOwn() && requireStorage) {
+			STYLES.pop();
+			return null;
+		}
 		return entry;
 	}
 	
@@ -1251,27 +1282,25 @@
 	var PREVIEW_LINK = null; 
 	(function () {
 		var q = window.location.search, h = window.location.hash, m, data;
-		if ((m = /[?&]style=([^&]+)/.exec(q))) {
-			var id = decodeURIComponent(m[1]);
+		var pv = window.architraveSiteStyles && window.architraveSiteStyles.preview;
+		if (!pv && (m = /[?&]style=([^&]+)/.exec(q))) {
+			var id = ''; try { id = decodeURIComponent(m[1]); } catch (e) {  }
 			if (byId(id) && id !== 'standard') linked = byId(id);
 			else if (id === 'standard' && (DEFAULT === 'standard' || DEFAULT === 'host')) linked = byId('standard') || STYLES[0];
-		} else if ((m = /^#style=(.+)$/.exec(h)) && (data = decodeRecord(m[1]))) {
+		} else if (!pv && (m = /^#style=(.+)$/.exec(h)) && (data = decodeRecord(m[1]))) {
 			linked = ownFromRecord(data);
 		}
-		var pv = window.architraveSiteStyles && window.architraveSiteStyles.preview;
 		if (pv) {
 			PREVIEW_LINK = pv;
-			try {
-				var held = {}; for (var li = 0; li < localStorage.length; li++) { var lk = localStorage.key(li); held[lk] = localStorage.getItem(lk); }
-				window.addEventListener('pagehide', function () { try { localStorage.clear(); Object.keys(held).forEach(function (k) { localStorage.setItem(k, held[k]); }); } catch (e) {  } });
-			} catch (e) {  }
-			if (pv.id && byId(pv.id)) linked = byId(pv.id);
-			root.setAttribute('data-ldp-preview', pv.ended ? 'ended' : 'on');
+			var unavailable = !pv.ended && !window.architraveSharedPreviewStorage;
+			if (!unavailable && pv.id && byId(pv.id)) linked = byId(pv.id);
+			root.setAttribute('data-ldp-preview', pv.ended ? 'ended' : unavailable ? 'unavailable' : 'on');
 			var bar = function () {
 				if (!document.body || document.querySelector('.ldp-preview-bar')) return;
 				var b = document.createElement('div'), W = window.architraveWords || {}, w = function (x) { return W[x] || x; };
 				b.className = 'ldp-preview-bar'; b.setAttribute('role', 'status');
-				if (pv.ended) b.textContent = w('This preview link has ended.');
+				if (unavailable) b.textContent = w('This preview could not be opened in this browser.');
+				else if (pv.ended) b.textContent = w('This preview link has ended.');
 				else { var until = new Date(pv.until * 1000), strong = document.createElement('b'); strong.textContent = pv.name; b.appendChild(document.createTextNode(w('Preview of') + ' ')); b.appendChild(strong); b.appendChild(document.createTextNode(' · ' + w('Ends') + ' ' + until.toLocaleDateString('en', { day: 'numeric', month: 'long' }) )); }
 				document.body.appendChild(b);
 			};
@@ -1290,6 +1319,9 @@
 			if (!rec) return;
 			if (had) root.removeAttribute('data-chosen');
 			if (hadC !== null) root.removeAttribute('data-colours'); 
+			var hadM = root.getAttribute('data-moved'), hadB = root.getAttribute('data-bare'); 
+			if (hadM !== null) root.removeAttribute('data-moved');
+			if (hadB !== null) root.removeAttribute('data-bare');
 			var bodyT = document.body.style.getPropertyValue('transition'), bodyP = document.body.style.getPropertyPriority('transition');
 			document.body.style.setProperty('transition', 'none', 'important');
 			var read = function (side) {
@@ -1330,6 +1362,8 @@
 			if (bodyT) document.body.style.setProperty('transition', bodyT, bodyP); else document.body.style.removeProperty('transition');
 			if (had) root.setAttribute('data-chosen', '');
 			if (hadC !== null) root.setAttribute('data-colours', hadC);
+			if (hadM !== null) root.setAttribute('data-moved', hadM);
+			if (hadB !== null) root.setAttribute('data-bare', hadB);
 			var hexOf = function (c) {
 				if (!c || /^#[0-9a-f]{6}$/i.test(c)) return c;
 				try { var cv = document.createElement('canvas'); cv.width = cv.height = 1; var cx = cv.getContext('2d'); cx.fillStyle = '#000'; cx.fillStyle = c; cx.fillRect(0, 0, 1, 1); var px = cx.getImageData(0, 0, 1, 1).data; return '#' + [px[0], px[1], px[2]].map(function (n) { return (n < 16 ? '0' : '') + n.toString(16); }).join(''); } catch (e) { return c; }
@@ -1337,12 +1371,28 @@
 			[light, dark].forEach(function (sd) { Object.keys(sd).forEach(function (k) { sd[k] = hexOf(sd[k]); }); });
 			rec.colours = { light: light, dark: dark };
 			rec.hostFace = face;
+			STYLES.forEach(bareIfHost);
+			if (GUEST && byId(current) && byId(current).bare) { applyColours(); markMoved(); } 
 			var ch = /^#[0-9a-f]{6}$/i.test(light.paper || '') ? [1, 3, 5].map(function (i) { return parseInt(light.paper.substr(i, 2), 16); }) : [255, 255, 255];
 			rec.hostSide = window.architravePanelHostSide || ((0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2]) < 128 ? 'dark' : 'light');
 		}); });
 	}
 	function isLook(id) { var s = byId(id); return id !== 'host' && !(s && s.bare); }
+	
+	function markMoved() {
+		var s = byId(current), h = byId('host'), out = [];
+		if (GUEST && s && s.bare && h) {
+			if (['radius', 'buttonShape', 'pictureCorners'].some(function (k) { return layoutOf(k) !== (h[k] !== undefined ? h[k] : LAYOUT[k].rest); })) out.push('corners');
+			var mine = coloursOf(current), theirs = coloursOf('host');
+			['accent', 'muted', 'paper', 'ink'].forEach(function (k) {
+				if (['light', 'dark'].some(function (sd) { return String(mine[sd][k] || '').toLowerCase() !== String(theirs[sd][k] || '').toLowerCase(); })) out.push(k);
+			});
+		}
+		if (out.length) root.setAttribute('data-moved', out.join(' ')); else root.removeAttribute('data-moved');
+		if (GUEST && s && s.bare) root.setAttribute('data-bare', ''); else root.removeAttribute('data-bare'); 
+	}
 	function markChosen() {
+		markMoved();
 		if (!HOST) return;
 		if (isLook(current)) root.setAttribute('data-chosen', '');
 		else root.removeAttribute('data-chosen');
@@ -1398,7 +1448,7 @@
 			var sideNow = String(root.getAttribute('data-theme') || (Modes ? Modes.default : '')).split('-')[1] || 'light';
 			if (Modes && Modes.apply) Modes.apply(w0.palette, root, sideNow);
 			if (window.QuireReading && window.QuireReading.apply) window.QuireReading.apply(w0.reading, root);
-			if (w0.face && w0.face !== 'newsreader') root.setAttribute('data-face', w0.face); else root.removeAttribute('data-face');
+			if (w0.face && w0.face !== 'host' && w0.face !== 'newsreader') root.setAttribute('data-face', w0.face); else root.removeAttribute('data-face');
 			if (w0.leading && w0.leading !== 'default') root.setAttribute('data-leading', w0.leading); else root.removeAttribute('data-leading');
 		} catch (e) {  }
 		seeded = true;
@@ -1499,8 +1549,38 @@
 		});
 		return out;
 	}
+	function parseTweaks(text) {
+		try {
+			var all = JSON.parse(text);
+			return all && typeof all === 'object' && !Array.isArray(all) ? all : {};
+		} catch (e) { return {}; }
+	}
+	var memTweaks = null;
+	function tweaksText() {
+		if (memTweaks != null) return memTweaks; 
+		try { return localStorage.getItem(TWEAKS_KEY) || '{}'; } catch (e) { return '{}'; }
+	}
+	function storedTweaks() { return parseTweaks(tweaksText()); }
+	function persistTweaks(all) {
+		var text = Object.keys(all).length ? JSON.stringify(all) : '';
+		try {
+			if (text) localStorage.setItem(TWEAKS_KEY, text); else localStorage.removeItem(TWEAKS_KEY);
+			memTweaks = null;
+		} catch (e) { memTweaks = text || '{}'; }
+	}
+	function stepTweaks(h) {
+		var all = storedTweaks(), old = parseTweaks(h.tweaks);
+		if (old[h.style] !== undefined) all[h.style] = old[h.style]; else delete all[h.style];
+		return all;
+	}
+	var exportTweaks = null;
 	function readTweaks() {
-		try { return cleanTweaks(JSON.parse(localStorage.getItem(TWEAKS_KEY) || '{}') || {}); } catch (e) { return {}; }
+		if (exportTweaks) return exportTweaks;
+		var all = storedTweaks();
+		if (previewing) {
+			all[previewing.id] = JSON.parse(JSON.stringify(previewing.entry));
+		}
+		return cleanTweaks(all);
 	}
 	var HISTORY = [], FUTURE = [], lastPush = 0, undoing = false; 
 	var UNDO_KEY = 'architrave-undo';
@@ -1534,43 +1614,64 @@
 		return a && b && JSON.stringify(a) !== JSON.stringify(b) ? '' : 'reset';
 	}
 	function writeTweaks(all) {
+		if (previewing) {
+			previewing.entry = all[previewing.id] || {};
+			return;
+		}
 		var next = JSON.stringify(all);
 		try {
-			var was = localStorage.getItem(TWEAKS_KEY) || '{}';
-			if (!undoing && !previewing && was !== next) {
+			var was = tweaksText();
+			if (!undoing && was !== next) {
 				versionSoon(); FUTURE = []; 
 				var nowMs = Date.now();
 				if (nowMs - lastPush > 700) { HISTORY.push({ tweaks: was, side: storedSide(), style: current, what: changedKey(was, next), base: siteBase(current) }); if (HISTORY.length > 40) HISTORY.shift(); }
 				lastPush = nowMs;
 				keepHistory();
 			}
-			if (next === '{}') localStorage.removeItem(TWEAKS_KEY); else localStorage.setItem(TWEAKS_KEY, next);
+			persistTweaks(all);
+			markMoved();
+			if (JSON.stringify(parseTweaks(was)[current]) !== JSON.stringify(all[current])) siteSaveSoon(current);
 		} catch (e) {  }
-		if (!previewing) siteSaveSoon();
 	}
-	var siteSaveTimer = 0, siteSaving = '', siteSent = {};
+	var siteSaves = Object.create(null), siteSaving = null;
 	function siteBase(id) { var o = byId(id); return o && o.site ? JSON.stringify(o) : null; }
 	function restoreBase(id, json) { var o = byId(id); if (!o || !o.site) return; try { STYLES[STYLES.indexOf(o)] = JSON.parse(json); } catch (e) {  } }
 	function landStep(h) {
 		var s = byId(h.style) || byId(current);
 		if (s && s.site && h.base && h.style === current) {
-			var keep = siteBase(s.id), rec = null;
+			var keep = siteBase(s.id), rec = null, mine = storedTweaks();
 			restoreBase(s.id, h.base);
-			try { localStorage.setItem(TWEAKS_KEY, h.tweaks); } catch (e) {  }
+			persistTweaks(stepTweaks(h));
 			try { rec = lookOf(JSON.parse(window.ArchitraveStyles.exportStyle() || '{}')); } catch (e) { rec = null; }
 			restoreBase(s.id, keep);
 			if (rec) {
-				var all = readTweaks(), e = entryFromRecord(rec);
+				var all = mine, e = entryFromRecord(rec);
 				if (Object.keys(e).length) all[s.id] = e; else delete all[s.id];
-				try { if (JSON.stringify(all) === '{}') localStorage.removeItem(TWEAKS_KEY); else localStorage.setItem(TWEAKS_KEY, JSON.stringify(all)); } catch (e) {  }
+				persistTweaks(all);
 			}
 			return s;
 		}
-		try { localStorage.setItem(TWEAKS_KEY, h.tweaks); } catch (e) {  }
+		persistTweaks(stepTweaks(h));
 		if (h.base) restoreBase(h.style, h.base); 
 		return s;
 	}
 	var siteFresh = 0, siteFreshing = null;
+	function takeFreshSite(state) {
+		if (!state || !Array.isArray(state.styles) || state.stamp < siteStamp) return false;
+		var was = {};
+		STYLES.forEach(function (o) { if (o.site) was[o.id] = siteBase(o.id); });
+		takeSite(state);
+		var moved = STYLES.some(function (o) { return o.site && was[o.id] !== siteBase(o.id); }) ||
+			Object.keys(was).some(function (id) { return !byId(id); });
+		if (moved) {
+			var s = byId(current);
+			if (s && previewing) drawVersionPreview(s);
+			else if (s) { applyNow(s, wanted(s)); applyRoles(); }
+			else apply(STYLES[0], wanted(STYLES[0]));
+		}
+		renderHosts();
+		return moved;
+	}
 	function refreshSite(now) {
 		if (!PUBLISH || !PUBLISH.url || !window.fetch) return Promise.resolve(false);
 		if (siteFreshing) return siteFreshing;
@@ -1579,46 +1680,98 @@
 			.then(function (r) { return r.ok ? r.json() : null; })
 			.then(function (state) {
 				siteFresh = Date.now();
-				if (!state || !Array.isArray(state.styles)) return false;
-				if (typeof state.stamp === 'number' && state.stamp < siteStamp) return false;
-				var was = {}, moved = false;
-				STYLES.forEach(function (o) { if (o.site) was[o.id] = siteBase(o.id); });
-				takeSite(state);
-				STYLES.forEach(function (o) { if (o.site && was[o.id] !== siteBase(o.id)) { moved = true; delete siteSent[o.id]; } });
-				Object.keys(was).forEach(function (id) { if (!byId(id)) { moved = true; delete siteSent[id]; } });
-				if (!moved) return false;
-				var s = byId(current);
-				if (s) { applyNow(s, wanted(s)); applyRoles(); } else apply(STYLES[0], wanted(STYLES[0]));
-				renderHosts();
-				return true;
+				return takeFreshSite(state);
 			}, function () { return false; })
 			.then(function (v) { siteFreshing = null; return v; });
 		return siteFreshing;
 	}
 	document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') refreshSite(); });
 	window.addEventListener('focus', function () { refreshSite(); });
-	function siteSaveSoon() {
-		if (!PUBLISH) return;
-		var s = byId(current); if (!s || !s.site) return;
-		refreshSite();
-		clearTimeout(siteSaveTimer); siteSaveTimer = setTimeout(siteSaveNow, 1200);
-		root.setAttribute('data-site-saving', s.id); 
+	function saveIndicator() {
+		var id = siteSaving ? siteSaving.id : Object.keys(siteSaves)[0];
+		if (id) root.setAttribute('data-site-saving', id);
+		else root.removeAttribute('data-site-saving');
 	}
-	function siteSaveNow() {
-		clearTimeout(siteSaveTimer); siteSaveTimer = 0;
-		var s = byId(current), done = function () { if (!siteSaving && !siteSaveTimer) root.removeAttribute('data-site-saving'); };
-		if (!s || !s.site || !(readTweaks()[s.id] || siteSent[s.id])) { done(); return; }
-		var rec = window.ArchitraveStyles.exportStyle();
-		if (rec === siteSent[s.id]) { 
-			var all = readTweaks(); if (all[s.id]) { delete all[s.id]; previewing = true; try { writeTweaks(all); } finally { previewing = null; } mark(); }
-			done(); return;
+	function siteJob(id) {
+		var raw = storedTweaks(), sent = JSON.stringify(raw[id]);
+		var base = siteSaving && siteSaving.id === id ? siteSaving.record : exportSiteRecord(id, {});
+		return { id: id, base: base, wanted: exportSiteRecord(id, cleanTweaks(raw)), sent: sent, timer: 0 };
+	}
+	function scheduleSiteJob(job, delay) {
+		var previous = siteSaves[job.id];
+		if (previous) {
+			clearTimeout(previous.timer);
+			job.waiters = previous.waiters;
 		}
-		if (siteSaving) { siteSaveSoon(); return; } 
-		siteSaving = s.id;
-		window.ArchitraveStyles.updateSite().then(function () { siteSaving = ''; done(); renderHosts(); }, function () { siteSaving = ''; renderHosts(); setTimeout(siteSaveSoon, 5000); }); 
+		siteSaves[job.id] = job;
+		job.timer = setTimeout(function () { siteSaveNow(job.id); }, delay);
+		saveIndicator();
 	}
-	window.addEventListener('pagehide', function () { if (siteSaveTimer) siteSaveNow(); });
-	window.addEventListener('load', function () { if (PUBLISH && byId(current) && byId(current).site && readTweaks()[current]) siteSaveSoon(); });
+	function siteSaveSoon(id) {
+		id = id || current;
+		var s = byId(id);
+		if (!PUBLISH || !s || !s.site || previewing) return;
+		refreshSite();
+		scheduleSiteJob(siteJob(id), 1200);
+	}
+	function siteSaveNow(id) {
+		var job = siteSaves[id];
+		if (!job) return;
+		clearTimeout(job.timer);
+		job.timer = 0;
+		runSiteSaves();
+	}
+	function runSiteSaves() {
+		if (siteSaving) return;
+		var id = Object.keys(siteSaves).find(function (key) { return !siteSaves[key].timer; });
+		if (!id) { saveIndicator(); return; }
+		var job = siteSaves[id];
+		delete siteSaves[id];
+		if (!byId(id)) {
+			(job.waiters || []).forEach(function (waiter) { waiter.reject(new Error('no such style')); });
+			runSiteSaves();
+			return;
+		}
+		siteSaving = job;
+		saveIndicator();
+		function finished() {
+			siteSaving = null;
+			runSiteSaves();
+			renderHosts();
+		}
+		saveSiteJob(job).then(function () {
+			(job.waiters || []).forEach(function (waiter) { waiter.resolve(true); });
+			finished();
+		}, function (error) {
+			(job.waiters || []).forEach(function (waiter) { waiter.reject(error); });
+			job.waiters = null;
+			if (siteSaves[id]) siteSaves[id].base = job.base;
+			else if (error && error.auth) { siteHeld[id] = job; siteSignIn(); } 
+			else if (byId(id)) scheduleSiteJob(job, 5000);
+			finished();
+		});
+	}
+	var siteHeld = Object.create(null), siteSignedOut = false, signingIn = null;
+	function siteSignIn() {
+		if (signingIn) return signingIn;
+		var ask = PUBLISH && PUBLISH.ajax && window.fetch
+			? fetch(PUBLISH.ajax + (PUBLISH.ajax.indexOf('?') === -1 ? '?' : '&') + 'action=rest-nonce', { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.text() : ''; }, function () { return ''; })
+			: Promise.resolve('');
+		signingIn = ask.then(function (nonce) {
+			signingIn = null;
+			nonce = String(nonce || '').trim();
+			if (!/^[a-f0-9]{6,20}$/i.test(nonce)) { siteSignedOut = true; saveIndicator(); return false; }
+			PUBLISH.nonce = nonce; siteSignedOut = false;
+			Object.keys(siteHeld).forEach(function (id) { var job = siteHeld[id]; delete siteHeld[id]; if (!siteSaves[id] && byId(id)) scheduleSiteJob(job, 0); });
+			saveIndicator();
+			return true;
+		});
+		return signingIn;
+	}
+	window.addEventListener('focus', function () { if (Object.keys(siteHeld).length) siteSignIn(); });
+	document.addEventListener('visibilitychange', function () { if (!document.hidden && Object.keys(siteHeld).length) siteSignIn(); });
+	window.addEventListener('pagehide', function () { Object.keys(siteSaves).forEach(siteSaveNow); });
+	window.addEventListener('load', function () { Object.keys(cleanTweaks(storedTweaks())).forEach(siteSaveSoon); });
 	applyOptions();
 	applyTint();
 	applySans();
@@ -2026,6 +2179,14 @@
 	}
 	function applyColours() {
 		var c = coloursResolved(), css = '';
+		var sNow = byId(current), hostNow = byId('host');
+		if (GUEST && sNow && sNow.bare && hostNow) {
+			var hc = coloursResolved('host');
+			['light', 'dark'].forEach(function (side) {
+				Object.keys(c[side]).forEach(function (k) { if (hc[side][k] && String(c[side][k]).toLowerCase() === String(hc[side][k]).toLowerCase()) delete c[side][k]; });
+				if (Object.keys(c[side]).length) ['paper', 'ink'].forEach(function (k) { if (!c[side][k] && hc[side][k]) c[side][k] = hc[side][k]; });
+			});
+		}
 		['light', 'dark'].forEach(function (side) {
 			var v = c[side];
 			if ((v.paper && v.ink) || !((v.ground && !groundFlip(v.ground, v.paper || paperNow(side), v.ink)) || v.lift)) return;
@@ -2212,16 +2373,29 @@
 		if (s && s.host) { goHome(); return; } 
 		slowly(function () { window.architraveRestyling = true; try { applyNow(s, dials); } finally { window.architraveRestyling = false; } }); 
 	}
-	function applyNow(s, dials) {
-		if (versionTimer && s && s.id !== current) versionNow();
-		if (siteSaveTimer && s && s.id !== current) siteSaveNow(); 
+	function applyNow(s, dials, temporary) {
+		if (s.id !== current) {
+			if (previewing) previewing = null;
+			if (versionTimer) versionNow();
+			siteSaveNow(current);
+		}
 		applying = true;
-		stamp(s.id);
-		press('[data-quire-modes="palette"] [data-palette="' + dials.palette + '"]');
-		press('[data-reading-step="' + dials.reading + '"]');
-		if (s.bare && dials.face === 'host') { root.removeAttribute('data-face'); try { localStorage.removeItem('architrave-face'); } catch (e) {  } }
-		else press('[data-face-choice="' + dials.face + '"]');
-		press('[data-leading-step="' + dials.leading + '"]');
+		if (temporary) {
+			var side = String(root.getAttribute('data-theme') || (Modes ? Modes.default : '')).split('-')[1] || 'light';
+			if (Modes && Modes.apply) Modes.apply(dials.palette, root, side);
+			if (window.QuireReading && window.QuireReading.apply) window.QuireReading.apply(dials.reading, root);
+			if (dials.face && dials.face !== 'host' && (GUEST || dials.face !== 'newsreader')) root.setAttribute('data-face', dials.face);
+			else root.removeAttribute('data-face');
+			if (dials.leading && dials.leading !== 'default') root.setAttribute('data-leading', dials.leading);
+			else root.removeAttribute('data-leading');
+		} else {
+			stamp(s.id);
+			press('[data-quire-modes="palette"] [data-palette="' + dials.palette + '"]');
+			press('[data-reading-step="' + dials.reading + '"]');
+			if (s.bare && dials.face === 'host') { root.removeAttribute('data-face'); try { localStorage.removeItem('architrave-face'); } catch (e) {  } }
+			else press('[data-face-choice="' + dials.face + '"]');
+			press('[data-leading-step="' + dials.leading + '"]');
+		}
 		if (String(root.getAttribute('data-theme') || (Modes ? Modes.default : '')).split('-')[0] === dials.palette) applying = false;
 		else { if (applyTimer) clearTimeout(applyTimer); applyTimer = setTimeout(function () { applying = false; remember(); }, 1500); }
 		applyOptions();
@@ -2277,15 +2451,14 @@
 	function versionSoon() { if (previewing || READER) return;  clearTimeout(versionTimer); versionFor = current; versionTimer = setTimeout(function () { versionTimer = 0; if (versionFor === current) keepVersion(); }, 60000); }
 	function versionNow() { if (!versionTimer) return; clearTimeout(versionTimer); versionTimer = 0; if (versionFor === current) keepVersion(); }
 	function lookOf(rec) { var o = {}; Object.keys(rec || {}).forEach(function (k) { if (k !== 'architrave' && k !== 'label' && k !== 'base' && k !== 'id') o[k] = rec[k]; }); return o; }
-	function savedRecord() {
-		var raw = null; try { raw = localStorage.getItem(TWEAKS_KEY); } catch (e) { return null; }
-		var all = readTweaks(); if (!all[current]) return lookOf(JSON.parse(window.ArchitraveStyles.exportStyle() || '{}'));
-		delete all[current];
-		try { localStorage.setItem(TWEAKS_KEY, JSON.stringify(all)); } catch (e) {  }
-		var out = lookOf(JSON.parse(window.ArchitraveStyles.exportStyle() || '{}'));
-		try { if (raw === null) localStorage.removeItem(TWEAKS_KEY); else localStorage.setItem(TWEAKS_KEY, raw); } catch (e) {  }
-		return out;
+	function exportSiteRecord(id, tweaks) {
+		var style = current, previous = exportTweaks;
+		current = id;
+		exportTweaks = tweaks;
+		try { return JSON.parse(window.ArchitraveStyles.exportStyle() || '{}'); }
+		finally { current = style; exportTweaks = previous; }
 	}
+	function savedRecord() { return lookOf(exportSiteRecord(current, {})); }
 	function keepVersion() {
 		var s = byId(current); if (!s || s.host || previewing || READER) return false;
 		var all = readVersions(), list = Array.isArray(all[s.id]) ? all[s.id] : [], rec = lookOf(JSON.parse(window.ArchitraveStyles.exportStyle() || '{}'));
@@ -2336,26 +2509,100 @@
 		}
 		return e;
 	}
-	function writeQuiet(all) { var was = undoing; undoing = true; writeTweaks(all); undoing = was; }
+	function drawVersionPreview(s) {
+		previewing.entry = entryFromRecord(previewing.record);
+		applyNow(s, wanted(s), true);
+		applyRoles();
+	}
 	function endPreview() {
 		if (!previewing) return false;
-		var p = previewing; previewing = null;
-		try { if (p.raw === null) localStorage.removeItem(TWEAKS_KEY); else localStorage.setItem(TWEAKS_KEY, p.raw); } catch (e) {  }
-		var s = byId(p.id); if (s) applyNow(s, wanted(s));
+		var id = previewing.id;
+		previewing = null;
+		var s = byId(id);
+		if (s && current === id) applyNow(s, wanted(s));
 		return true;
 	}
 	window.addEventListener('pagehide', function () { endPreview(); versionNow(); });
 	
-	var SENT = 0;
+	function rebaseRecord(before, wanted, latest) {
+		if (JSON.stringify(before) === JSON.stringify(wanted)) return latest;
+		if (!before || !wanted || typeof before !== 'object' || typeof wanted !== 'object') return wanted;
+		var out = Object.assign({}, latest);
+		new Set(Object.keys(before).concat(Object.keys(wanted))).forEach(function (key) {
+			var value = rebaseRecord(before[key], wanted[key], out[key]);
+			if (value === undefined) delete out[key]; else out[key] = value;
+		});
+		return out;
+	}
+	function saveSiteJob(job) {
+		var id = job.id;
+		job.record = rebaseRecord(job.base, job.wanted, exportSiteRecord(id, {}));
+		return queueSiteWrite(function () {
+			var style = byId(id);
+			if (!style || !style.site) throw new Error('no such style');
+			var latest = exportSiteRecord(id, {});
+			job.record = rebaseRecord(job.base, job.wanted, latest);
+			if (JSON.stringify(job.record) !== JSON.stringify(latest)) {
+				return postSite({ action: 'update', id: id, record: job.record }, siteRevision(id));
+			}
+		}).then(function () {
+			var all = storedTweaks();
+			if (!siteSaves[id] && JSON.stringify(all[id]) === job.sent) {
+				delete all[id];
+				try { persistTweaks(all); } catch (e) {  }
+			}
+			if (current === id) {
+				var s = byId(id);
+				if (s && previewing) drawVersionPreview(s);
+				else mark();
+			}
+			return true;
+		});
+	}
+	
+	var siteWrites = Promise.resolve();
+	function queueSiteWrite(write) {
+		var result = siteWrites.then(write);
+		siteWrites = result.then(function () {}, function (error) {
+			if (!error || !error.siteState) return;
+			return new Promise(function (resolve) {
+				setTimeout(function () {
+					try { takeFreshSite(error.siteState); } finally { resolve(); }
+				}, 0);
+			});
+		});
+		return result;
+	}
+	function siteRevision(id) {
+		return SITE.revisions && SITE.revisions[id];
+	}
 	function sendSite(body) {
+		var revision = body.action === 'update' || body.action === 'remove' ? siteRevision(body.id) : null;
+		return queueSiteWrite(function () { return postSite(body, revision); });
+	}
+	function postSite(body, revision) {
 		if (!PUBLISH || !PUBLISH.url || !window.fetch) return Promise.reject(new Error('cannot publish'));
-		var mine = ++SENT;
+		if (revision) body.revision = revision;
+		else if (body.action !== 'publish') body.stamp = siteStamp;
 		return fetch(PUBLISH.url, {
 			method: 'POST', credentials: 'same-origin', keepalive: true, 
 			headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': PUBLISH.nonce },
 			body: JSON.stringify(body)
-		}).then(function (r) { return r.json().then(function (j) { if (!r.ok) { var e = new Error((j && j.message) || r.status); e.said = !!(j && j.code && j.message); throw e; } return j; }); }) 
-		.then(function (state) { if (mine === SENT) { takeSite(state); renderHosts(); } return state; });
+		}).then(function (r) {
+			return r.json().catch(function () { var e = new Error(String(r.status)); e.auth = r.status === 401 || r.status === 403; throw e; }).then(function (state) {
+				if (!r.ok) {
+					var e = new Error((state && state.message) || r.status);
+					e.auth = r.status === 401 || r.status === 403 || /nonce|not_logged|forbidden/i.test(state && state.code || ''); 
+					if (state && state.code === 'architrave_styles_conflict' && state.data) {
+						e.siteState = state.data.state;
+					}
+					e.said = !!(state && state.code && state.message); 
+					throw e;
+				}
+				if (state.stamp >= siteStamp) { takeSite(state); renderHosts(); }
+				return state;
+			});
+		});
 	}
 	window.ArchitraveStyles = {
 		list: STYLES,
@@ -2471,15 +2718,34 @@
 		},
 		
 		unpublishKeep: function (id) {
-			var s = byId(id); if (!s || !s.site) return Promise.reject(new Error('not a site style'));
-			var rec = JSON.parse(JSON.stringify(s)); delete rec.site; rec.architrave = 1;
-			var wasCurrent = current === id, carried = readTweaks()[id]; 
-			return sendSite({ action: 'remove', id: id }).then(function () {
-				var entry = ownFromRecord(rec, s.label);
-				if (carried) { var all = readTweaks(); all[entry.id] = carried; writeTweaks(all); }
+			var entry;
+			return queueSiteWrite(function () {
+				var s = byId(id); if (!s || !s.site) throw new Error('not a site style');
+				var record = exportSiteRecord(id, cleanTweaks(storedTweaks()));
+				entry = ownFromRecord(record, s.label, true);
+				if (!entry) {
+					var unavailable = new Error(t('The browser could not save a copy. The style is still published.'));
+					unavailable.said = true;
+					throw unavailable;
+				}
+				return postSite({ action: 'remove', id: id }, siteRevision(id));
+			}).then(function () {
+				var job = siteSaves[id];
+				if (job) {
+					clearTimeout(job.timer);
+					delete siteSaves[id];
+					(job.waiters || []).forEach(function (waiter) { waiter.reject(new Error('no such style')); });
+				}
+				saveIndicator();
+				var all = storedTweaks();
+				delete all[id];
+				try { persistTweaks(all); } catch (e) {  }
 				renderHosts();
-				if (wasCurrent || !byId(current)) apply(entry, entry); else mark();
+				if (current === id || !byId(current)) apply(entry, entry); else mark();
 				return entry.id;
+			}, function (e) {
+				renderHosts(); 
+				throw e;
 			});
 		},
 		setSeen: function (id, on) {
@@ -2494,9 +2760,11 @@
 			if (s.own) { s.label = name; writeOwn(); renderHosts(); return Promise.resolve(true); }
 			if (!s.site) return Promise.reject(new Error('a built-in style keeps its name'));
 			return refreshSite(true).then(function () { 
-				var now = byId(id); if (!now || !now.site) throw new Error('no such style');
-				var record = JSON.parse(JSON.stringify(now)); delete record.site; record.label = name;
-				return sendSite({ action: 'update', id: id, record: record }).then(function () { return true; });
+				return queueSiteWrite(function () {
+					var now = byId(id); if (!now || !now.site) throw new Error('no such style');
+					var record = JSON.parse(JSON.stringify(now)); delete record.site; record.label = name;
+					return postSite({ action: 'update', id: id, record: record }, siteRevision(id));
+				}).then(function () { return true; });
 			});
 		},
 		publishOwn: function (id, makeDefault) {
@@ -2512,19 +2780,17 @@
 				return newId;
 			});
 		},
-		siteSaving: function (id) { return siteSaving === id || (!!siteSaveTimer && current === id); },
+		siteSaving: function (id) { return !!(siteSaves[id] || (siteSaving && siteSaving.id === id)); },
+		siteSaveProblem: function (id) { return siteSignedOut && (id === undefined || siteHeld[id]) ? 'signed-out' : ''; },
 		refreshSite: function (now) { return refreshSite(now); },
 		updateSite: function () {
-			var s = byId(current); if (!s || !s.site) return Promise.reject(new Error('not a site style'));
-			var record = JSON.parse(this.exportStyle()); record.label = s.label;
-			var rawOf = function (id) { try { return JSON.stringify((JSON.parse(localStorage.getItem(TWEAKS_KEY) || '{}') || {})[id] || null); } catch (e) { return ''; } }; 
-			var sent = rawOf(s.id), whole = this.exportStyle();
-			return sendSite({ action: 'update', id: s.id, record: record }).then(function () {
-				siteSent[s.id] = whole;
-				var all = readTweaks();
-				if (rawOf(s.id) === sent) { delete all[s.id]; previewing = true; try { writeTweaks(all); } finally { previewing = null; } }
-				if (current === s.id) mark();
-				return true;
+			var s = byId(current);
+			if (!s || !s.site) return Promise.reject(new Error('not a site style'));
+			var job = siteSaves[s.id] || siteJob(s.id);
+			siteSaves[s.id] = job;
+			return new Promise(function (resolve, reject) {
+				(job.waiters || (job.waiters = [])).push({ resolve: resolve, reject: reject });
+				siteSaveNow(s.id);
 			});
 		},
 		unpublish: function (id) {
@@ -3189,7 +3455,7 @@
 		redoWhat: function () { var h = FUTURE[FUTURE.length - 1]; return h && h.what || ''; },
 		redo: function () {
 			var h = FUTURE.pop(); if (!h) return false;
-			var was = ''; try { was = localStorage.getItem(TWEAKS_KEY) || '{}'; } catch (e) {  }
+			var was = tweaksText();
 			HISTORY.push({ tweaks: was, side: storedSide(), style: current, what: h.what, base: siteBase(current) });
 			undoing = true;
 			var s = landStep(h);
@@ -3201,7 +3467,7 @@
 		},
 		undo: function () {
 			var h = HISTORY.pop(); if (!h) return false;
-			var now = ''; try { now = localStorage.getItem(TWEAKS_KEY) || '{}'; } catch (e) {  }
+			var now = tweaksText();
 			FUTURE.push({ tweaks: now, side: storedSide(), style: current, what: h.what, base: siteBase(current) }); 
 			undoing = true;
 			var s = landStep(h);
@@ -3239,22 +3505,16 @@
 		versions: function () { var s = byId(current); if (!s || s.host) return []; var l = readVersions()[s.id]; return Array.isArray(l) ? l.slice() : []; },
 		savedRecord: function () { var s = byId(current); return s && !s.host ? savedRecord() : null; },
 		nowRecord: function () {
-			var s = byId(current); if (!s || s.host) return null;
-			if (!previewing) return lookOf(JSON.parse(this.exportStyle() || '{}'));
-			var shown = null; try { shown = localStorage.getItem(TWEAKS_KEY); if (previewing.raw === null) localStorage.removeItem(TWEAKS_KEY); else localStorage.setItem(TWEAKS_KEY, previewing.raw); } catch (e) { return null; }
-			var out = lookOf(JSON.parse(this.exportStyle() || '{}'));
-			try { if (shown === null) localStorage.removeItem(TWEAKS_KEY); else localStorage.setItem(TWEAKS_KEY, shown); } catch (e) {  }
-			return out;
+			var s = byId(current);
+			return s && !s.host ? lookOf(exportSiteRecord(s.id, cleanTweaks(storedTweaks()))) : null;
 		},
 		keepVersion: function () { versionNow(); return keepVersion(); },
 		previewVersion: function (rec) {
 			var s = byId(current); if (!s || s.host) return false;
 			if (!rec) return endPreview();
-			if (!previewing) { var raw = null; try { raw = localStorage.getItem(TWEAKS_KEY); } catch (e) { return false; } versionNow(); previewing = { id: s.id, raw: raw }; }
-			var all = readTweaks(), e = entryFromRecord(rec);
-			if (Object.keys(e).length) all[s.id] = e; else delete all[s.id];
-			writeQuiet(all);
-			applyNow(s, wanted(s)); applyRoles();
+			if (!previewing) versionNow();
+			previewing = { id: s.id, record: rec };
+			drawVersionPreview(s);
 			return true;
 		},
 		previewing: function () { return !!previewing; },
@@ -3288,11 +3548,17 @@
 			? window.QuireIcons.markup('check', 'class="quire-menu-check"')
 			: '';
 		document.querySelectorAll('[data-architrave-presets]').forEach(function (host) {
-			host.innerHTML = STYLES.filter(offered).map(function (p) {
-				return '<li><button type="button" class="quire-menu-item" role="menuitemradio" ' +
-					'aria-checked="false" data-preset="' + p.id + '">' +
-					'<span class="quire-menu-label">' + t(p.label) + '</span>' + CHECK + '</button></li>';
-			}).join('');
+			
+			host.textContent = '';
+			STYLES.filter(offered).forEach(function (p) {
+				var li = document.createElement('li'), btn = document.createElement('button'), label = document.createElement('span');
+				btn.type = 'button'; btn.className = 'quire-menu-item';
+				btn.setAttribute('role', 'menuitemradio'); btn.setAttribute('aria-checked', 'false'); btn.setAttribute('data-preset', p.id);
+				label.className = 'quire-menu-label'; label.textContent = t(p.label);
+				btn.appendChild(label);
+				if (CHECK) btn.insertAdjacentHTML('beforeend', CHECK);
+				li.appendChild(btn); host.appendChild(li);
+			});
 		});
 		mark();
 	}
@@ -3321,6 +3587,7 @@
 		if (seeded) apply(byId(current), wanted(byId(current))); 
 		restMoved();
 		window.addEventListener('hashchange', function () {
+			if (PREVIEW_LINK) return;
 			var m = /^#style=(.+)$/.exec(window.location.hash), data = m && decodeRecord(m[1]);
 			if (!data) return;
 			var entry = ownFromRecord(data); renderHosts(); apply(entry, entry);

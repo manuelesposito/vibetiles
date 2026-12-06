@@ -76,6 +76,7 @@ function architrave_panel_guest_palette_css() {
 	$from = $grey[ $page ];
 	$span = $from - $grey[ $text ];
 	$lines = array();
+	$hues  = array();
 
 	$pastels = array();
 	foreach ( $palette as $slug => $colour ) {
@@ -96,7 +97,7 @@ function architrave_panel_guest_palette_css() {
 		$tint    = 'color-mix(in oklab, var(--accent) 25%, var(--surface-canvas))';
 
 		$wheel   = 'oklch(from ' . $tint . ' l max(c, 0.05) calc(h + ' . $turns[ $n % count( $turns ) ] . '))';
-		$lines[] = "\t" . $slug . ': ' . ( $n < 2 ? 'var(--ldp-pastel-' . ( $n + 1 ) . ', ' . $wheel . ')' : $wheel ) . ';';
+		$hues[] = "\t" . $slug . ': ' . ( $n < 2 ? 'var(--ldp-pastel-' . ( $n + 1 ) . ', ' . $wheel . ')' : $wheel ) . ';';
 		unset( $grey[ $slug ], $hue[ $slug ] );
 	}
 	foreach ( $grey as $slug => $value ) {
@@ -125,10 +126,13 @@ function architrave_panel_guest_palette_css() {
 		} else {
 			$to = 'var(--accent)';
 		}
-		$lines[] = "\t" . $slug . ': ' . $to . ';';
+		$hues[] = "\t" . $slug . ': ' . $to . ';';
 	}
 
-	$css = ":root[data-chosen],\n:root[data-colours] {\n" . implode( "\n", $lines ) . "\n}";
+	$css = ":root[data-chosen],\n:root[data-colours]:not([data-bare]),\n:root[data-bare][data-moved~=\"paper\"],\n:root[data-bare][data-moved~=\"ink\"] {\n" . implode( "\n", $lines ) . "\n}";
+	if ( $hues ) {
+		$css .= "\n:root[data-chosen],\n:root[data-colours]:not([data-bare]),\n:root[data-bare][data-moved~=\"accent\"] {\n" . implode( "\n", $hues ) . "\n}";
+	}
 
 	$fg = array();
 	foreach ( array_merge( $pastels, array_keys( $hue ) ) as $slug ) {

@@ -7,7 +7,7 @@
 #ldp-window {
 	--ldpw-fx: 255 255 255;
 	--ldpw-bg: #2c2c2e; --ldpw-side: #252527; --ldpw-row: #3a3a3c; --ldpw-row2: #48484a;
-	--ldpw-ink: #f5f5f7; --ldpw-soft: #98989f; --ldpw-blue: #0a84ff; --ldpw-line: rgb(var(--ldpw-fx) / .09);
+	--ldpw-ink: #f5f5f7; --ldpw-soft: #98989f; --ldpw-blue: #0a84ff; --ldpw-warn: #ff9f0a; --ldpw-line: rgb(var(--ldpw-fx) / .09);
 	--ldpw-menu: rgb(44 44 46 / .97); --ldpw-sheet: #3a3a3c; --ldpw-shadow: 0 24px 70px rgb(0 0 0 / .5);
 	position: fixed; z-index: 99990; margin: 0; box-sizing: border-box;
 	display: flex; overflow: hidden; border-radius: 26px;
@@ -20,14 +20,14 @@
 	#ldp-window:not([data-ui="dark"]) {
 		--ldpw-fx: 0 0 0;
 		--ldpw-bg: #f2f2f7; --ldpw-side: #e6e6eb; --ldpw-row: #ffffff; --ldpw-row2: #e5e5ea;
-		--ldpw-ink: #1d1d1f; --ldpw-soft: #6e6e73;
+		--ldpw-ink: #1d1d1f; --ldpw-soft: #6e6e73; --ldpw-warn: #c93400; 
 		--ldpw-menu: rgb(248 248 250 / .97); --ldpw-sheet: #ffffff; --ldpw-shadow: 0 24px 60px rgb(0 0 0 / .18);
 	}
 }
 #ldp-window[data-ui="light"] {
 		--ldpw-fx: 0 0 0;
 		--ldpw-bg: #f2f2f7; --ldpw-side: #e6e6eb; --ldpw-row: #ffffff; --ldpw-row2: #e5e5ea;
-		--ldpw-ink: #1d1d1f; --ldpw-soft: #6e6e73;
+		--ldpw-ink: #1d1d1f; --ldpw-soft: #6e6e73; --ldpw-warn: #c93400;
 		--ldpw-menu: rgb(248 248 250 / .97); --ldpw-sheet: #ffffff; --ldpw-shadow: 0 24px 60px rgb(0 0 0 / .18);
 	}
 #ldp-window[hidden] { display: none; }
@@ -396,7 +396,7 @@ html.ldp-aiming, html.ldp-aiming * { cursor: crosshair !important; }
 #ldp-window .ldpw-bluelink { color: var(--ldpw-blue); }
 #ldp-window .ldpw-foot { flex: none; display: flex; align-items: center; min-height: 48px; padding: 8px 14px 12px; }
 #ldp-window .ldpw-foot .ldpw-link { font-size: 13px; }
-#ldp-window .ldpw-hint.is-warn { color: #ff9f0a; } 
+#ldp-window .ldpw-hint.is-warn { color: var(--ldpw-warn); } 
 #ldp-window.is-reader { flex-direction: column; }
 #ldp-window.is-reader .ldpw-detail { flex: 1 1 auto; min-height: 0; }
 #ldp-window.is-reader .ldpw-scroll { padding-bottom: 16px; }
@@ -608,6 +608,9 @@ html.ldp-aiming, html.ldp-aiming * { cursor: crosshair !important; }
 #ldp-window.is-phone :is(.ldpw-shead b, .ldpw-ttl b) { font-size: 17px; font-weight: 600; }
 #ldp-window.is-phone .ldpw-closer { width: 30px; height: 30px; border-radius: 15px; }
 #ldp-window.is-phone .ldpw-closer svg { width: 12px; height: 12px; }
+#ldp-window.is-phone :is(.ldpw-bar, .ldpw-shead) :is(.ldpw-circ, .ldpw-closer) { position: relative; }
+#ldp-window.is-phone :is(.ldpw-bar, .ldpw-shead) :is(.ldpw-circ, .ldpw-closer)::after { content: ""; position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; transform: translate(-50%, -50%); }
+#ldp-window.is-phone :is(.ldpw-bar, .ldpw-shead) :is(.ldpw-circ, .ldpw-closer) + :is(.ldpw-circ, .ldpw-closer) { margin-inline-start: 6px; } 
 #ldp-window.is-phone .ldpw-r { min-height: 48px; font-size: 17px; }
 #ldp-window.is-phone .ldpw-nav:focus-visible { outline: 0; }
 #ldp-window .ldpw-rsize { display: grid; gap: 10px; padding: 12px; }

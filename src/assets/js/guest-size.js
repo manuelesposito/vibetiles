@@ -509,9 +509,27 @@
 		});
 	}
 
+	/* CONTENT THAT ARRIVES LATER (#19 of the source audit, 2026-12-06): a Query Loop with its own pagination swaps its
+	   posts in without a page load (the Interactivity router), and so do infinite scroll and load-more buttons. Their
+	   new parts had never been seen, so the reader's choices stopped at the old ones. Any element added to the page,
+	   but the panel's own, asks for a fresh pass, once a moment. */
+	var PANEL_PARTS = '#ldp-window, .reading-panel, .architrave-panel-opener, #ldp-boot, [data-ldp-own]';
+	function isPage(n) { return n.nodeType === 1 && !/^(SCRIPT|STYLE|LINK|META|TEMPLATE|NOSCRIPT)$/.test(n.nodeName) && !(n.closest && n.closest(PANEL_PARTS)) && !(n.matches && n.matches(PANEL_PARTS)); }
+	var grownTimer = 0;
+	function watchGrowth(again) {
+		if (!document.body || !window.MutationObserver) return;
+		new MutationObserver(function (list) {
+			for (var i = 0; i < list.length; i++) {
+				for (var j = 0; j < list[i].addedNodes.length; j++) {
+					if (isPage(list[i].addedNodes[j])) { clearTimeout(grownTimer); grownTimer = setTimeout(again, 150); return; }
+				}
+			}
+		}).observe(document.body, { childList: true, subtree: true });
+	}
 	function start() {
 		all();
 		unGrey();
+		watchGrowth(function () { all(); unGrey(); });
 	}
 
 	if (document.readyState === 'loading') {
