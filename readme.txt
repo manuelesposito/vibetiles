@@ -4,7 +4,7 @@ Tags: style sharing, typography, fonts, dark mode, styles
 Requires at least: 6.6
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.58.12
+Stable tag: 0.58.15
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -107,6 +107,22 @@ The bundled fonts are under the SIL Open Font License 1.1; each one's licence is
 6. On a phone the panel is a sheet from below.
 
 == Changelog ==
+
+= 0.58.15 =
+
+* Remove Unused Fonts no longer fails when the file system reports a font file that is already gone.
+* Faces that ship with the plugin no longer offer a download that cannot work.
+* Fonts still install on servers where file locking is not available.
+
+= 0.58.14 =
+
+* Font installs and Remove Unused Fonts now share one lock, so simultaneous requests no longer leave a face out of fonts.css. The stylesheet is replaced atomically, and failed writes are reported.
+* Font downloads no longer follow redirects and are capped at 1 MiB per font file and 64 KiB per licence.
+* Both the owner's panel and the new window queue font requests and keep their installed-font list in sync.
+
+= 0.58.13 =
+
+* The design button docks in a theme's spot beside the theme's own design square even when nothing else stands in that row (Architrave 1.5.33 can hide its More button).
 
 = 0.58.12 =
 

@@ -17,8 +17,8 @@
 	if (!cfg || !lib.length || !window.fetch) return;
 
 	var root = document.documentElement;
-	var have = {}, busy = {}, failed = {};
-	cfg.have.forEach(function (id) { have[id] = true; });
+	var have = Object.create(null), busy = Object.create(null), failed = Object.create(null);
+	(cfg.have || []).forEach(function (id) { have[id] = true; });
 	/* The family's own name, as the stack starts: "Mona Sans", system-ui, … */
 	var names = lib.filter(function (f) { return !f.bundled; }).map(function (f) { /* a face the plugin ships (Fraunces, Routed Gothic) is never fetched: asking for it answered 404 (2026-10-02) */ return { id: f.id, name: f.family.split(',')[0].trim() }; });
 
@@ -44,8 +44,8 @@
 	}
 
 	function reload(url) {
-		if (!url) return;
 		var link = document.getElementById('architrave-font-files-css');
+		if (!url) { if (link) link.remove(); return; }
 		if (!link) {
 			link = document.createElement('link');
 			link.id = 'architrave-font-files-css';
@@ -55,33 +55,59 @@
 		link.href = url;
 	}
 
-	function get(id) {
-		busy[id] = true;
-		paint();
-		fetch(cfg.url, {
-			method: 'POST',
-			credentials: 'same-origin',
-			headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': cfg.nonce },
-			body: JSON.stringify({ id: id })
+	var writes = Promise.resolve();
+	function send(payload) {
+		var task = writes.then(function () {
+			return fetch(cfg.url, {
+				method: 'POST',
+				credentials: 'same-origin',
+				headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': cfg.nonce },
+				body: JSON.stringify(payload)
+			});
 		}).then(function (r) {
 			return r.json().then(function (j) { if (!r.ok) throw new Error(j && j.message || r.status); return j; });
 		}).then(function (j) {
+			have = Object.create(null);
 			(j.have || []).forEach(function (x) { have[x] = true; });
+			cfg.have = j.have || [];
 			reload(j.css);
+			return j;
+		});
+		writes = task.then(function () {}, function () {});
+		return task;
+	}
+
+	function get(id) {
+		if (have[id]) return Promise.resolve({ have: cfg.have || [] });
+		if (busy[id]) return busy[id];
+		if (!names.some(function (f) { return f.id === id; })) return Promise.reject(new Error('Unknown font.'));
+		var task = send({ id: id }).then(function (j) {
+			delete failed[id];
+			return j;
 		}).catch(function (e) {
 			failed[id] = true; /* once a page: a face that could not be fetched is not asked for again on every change */
-			if (window.console) console.warn('Vibetiles: could not fetch the font ' + id + ': ' + e.message);
-		}).then(function () {
+			throw e;
+		}).then(function (j) {
 			delete busy[id];
 			paint();
+			return j;
+		}, function (e) {
+			delete busy[id];
+			paint();
+			throw e;
 		});
+		busy[id] = task;
+		paint();
+		return task;
 	}
 
 	var queued = false;
 	function check() {
 		queued = false;
 		named().forEach(function (id) {
-			if (!have[id] && !busy[id] && !failed[id]) get(id);
+			if (!have[id] && !busy[id] && !failed[id]) get(id).catch(function (e) {
+				if (window.console) console.warn('Vibetiles: could not fetch the font ' + id + ': ' + e.message);
+			});
 		});
 	}
 	function soon() {
@@ -102,11 +128,16 @@
 	function keep() {
 		var raw = OWN.map(function (k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } });
 		var ids = named();
+		Object.keys(busy).forEach(function (id) { if (ids.indexOf(id) === -1) ids.push(id); });
 		lib.forEach(function (f) {
 			if (ids.indexOf(f.id) !== -1) return;
 			if (raw.some(function (r) { return r === f.id || r.indexOf('"' + f.id + '"') !== -1; })) ids.push(f.id);
 		});
 		return ids;
+	}
+	function prune(ids) {
+		var keepIds = keep().concat(Array.isArray(ids) ? ids : []);
+		return send({ prune: true, keep: keepIds });
 	}
 	/* The panel draws its page again on every press, so the row pressed is
 	   gone by the time the answer comes: the word goes on the row there now. */
@@ -119,17 +150,7 @@
 		var row = e.target.closest && e.target.closest('[data-panel-font-prune]');
 		if (!row || pruning) return;
 		pruning = true;
-		fetch(cfg.url, {
-			method: 'POST',
-			credentials: 'same-origin',
-			headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': cfg.nonce },
-			body: JSON.stringify({ prune: true, keep: keep() })
-		}).then(function (r) {
-			return r.json().then(function (j) { if (!r.ok) throw new Error(j && j.message || r.status); return j; });
-		}).then(function (j) {
-			have = {};
-			(j.have || []).forEach(function (x) { have[x] = true; });
-			reload(j.css);
+		prune().then(function (j) {
 			pruning = false;
 			label((j.removed || []).length ? 'Unused fonts removed' : 'No unused fonts');
 		}).catch(function (err) {
@@ -141,6 +162,8 @@
 	window.ArchitraveFontFetch = {
 		/* How many library faces are on the site: the Font page shows its
 		   Remove unused fonts row only when there is something to remove. */
-		fetched: function () { return Object.keys(have).length; }
+		fetched: function () { return Object.keys(have).length; },
+		get: get,
+		prune: prune
 	};
 })();

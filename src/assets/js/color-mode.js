@@ -406,19 +406,18 @@
 		   the same object "Settings" and "Language" wear behind this. */
 		function sectionHead(id, label) {
 			return '<div class="quire-nav-section-head rail-more-controls-head">' +
-				'<h2 class="quire-nav-section-heading" id="' + id + '">' + label + '</h2>' +
+				'<h2 class="quire-nav-section-heading" id="' + id + '" data-t="' + label + '"></h2>' +
 				'</div>';
 		}
 
 		function sideSegment(n) {
 			var id = 'quire-modes-side-title' + (n ? '-' + n : ''); /* one id per host: the rail and the phone menu both render this (the audit, 2026-09-13) */
-			return sectionHead(id, t('Mode')) +
+			return sectionHead(id, 'Mode') +
 				'<div class="side-row">' +
 				'<div class="quire-segmented is-narrow" role="group" aria-labelledby="' + id + '" data-sides>' +
 				'<span class="chip" aria-hidden="true"></span>' +
 				sidesInOrder().map(function (s) {
-					return '<button type="button" data-side="' + s + '">' +
-						sideLabel(s) + '</button>';
+					return '<button type="button" data-side="' + s + '"></button>';
 				}).join('') +
 				'</div></div>';
 		}
@@ -428,13 +427,13 @@
 			if (palettesInOrder().length < 2) return '';
 			var id = 'quire-modes-palette-title' + (n ? '-' + n : '');
 			return '<hr class="quire-menu-separator" />' +
-				sectionHead(id, t('Colour')) +
+				sectionHead(id, 'Colour') +
 				'<ul class="quire-palette-list" role="menu" aria-labelledby="' + id + '">' +
 				palettesInOrder().map(function (p) {
 					return '<li role="none"><button type="button" class="quire-menu-item" ' +
 						'role="menuitemradio" aria-checked="false" data-palette="' + p.id + '">' +
 						'<span class="mode-chip" aria-hidden="true">Aa</span>' +
-						'<span class="quire-menu-label">' + pairLabel(p) + '</span>' +
+						'<span class="quire-menu-label"></span>' +
 						CHECK + '</button></li>';
 				}).join('') +
 				'</ul>';
@@ -455,6 +454,15 @@
 		   all three are one line saying one thing. */
 		document.querySelectorAll('[data-quire-modes="palette"]').forEach(function (host, i) {
 			host.innerHTML = sideSegment(i) + paletteRows(i);
+			/* THE WORDS GO IN AS TEXT (1.5.32, the wordpress.org review): the
+			   site's translations and the registry's names are set through
+			   textContent, never parsed as HTML. */
+			host.querySelectorAll('[data-t]').forEach(function (el) { el.textContent = t(el.getAttribute('data-t')); });
+			host.querySelectorAll('[data-sides] [data-side]').forEach(function (b) { b.textContent = sideLabel(b.getAttribute('data-side')); });
+			host.querySelectorAll('[data-palette]').forEach(function (b) {
+				var p = paletteOf(b.getAttribute('data-palette')), label = b.querySelector('.quire-menu-label');
+				if (p && label) label.textContent = pairLabel(p);
+			});
 		});
 
 		/* THE "switch" AND "rows" SHAPES ARE GONE (DS-273), and both were

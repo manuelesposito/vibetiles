@@ -98,6 +98,7 @@
 		Array.prototype.some.call(document.querySelectorAll(phoneOnly ? PHONE_SLOT : '[data-live-design-slot]'), function (s) {
 			if (!s.parentElement) return false;
 			mate = Array.prototype.filter.call(s.parentElement.querySelectorAll('button, a'), function (b) { return b !== pill && !s.contains(b) && shown(b); })[0];
+			if (!mate && s.querySelector('[data-reading-panel-open]:not(.architrave-panel-opener)') && shown(s.parentElement)) mate = s.parentElement; 
 			if (mate) slot = s;
 			return !!mate;
 		});

@@ -160,7 +160,13 @@
 		var slot = null;
 		Array.prototype.some.call(document.querySelectorAll(phoneOnly ? PHONE_SLOT : '[data-live-design-slot]'), function (s) {
 			if (!s.parentElement) return false;
+			/* A SPOT WITH A SQUARE OF ITS OWN STANDS ALONE (0.58.13). The spot counted as on
+			   screen only beside another shown button, and Architrave's rail foot had one,
+			   More. Architrave 1.5.33 takes More away where its menu holds nothing to press,
+			   and only where the plugin is 0.58.13 or later (it reads ARCHITRAVE_PANEL_VERSION),
+			   so an older plugin never meets a foot without More. */
 			mate = Array.prototype.filter.call(s.parentElement.querySelectorAll('button, a'), function (b) { return b !== pill && !s.contains(b) && shown(b); })[0];
+			if (!mate && s.querySelector('[data-reading-panel-open]:not(.architrave-panel-opener)') && shown(s.parentElement)) mate = s.parentElement; /* the theme's own square is the row's: its row on screen is enough */
 			if (mate) slot = s;
 			return !!mate;
 		});
