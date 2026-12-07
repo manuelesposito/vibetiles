@@ -108,6 +108,10 @@ The bundled fonts are under the SIL Open Font License 1.1; each one's licence is
 
 == Changelog ==
 
+= 0.58.16 =
+
+* The Purple colour and the Original style use the new, easier-to-read violet in dark mode.
+
 = 0.58.15 =
 
 * Remove Unused Fonts no longer fails when the file system reports a font file that is already gone.

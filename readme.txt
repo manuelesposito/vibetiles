@@ -4,7 +4,7 @@ Tags: style sharing, typography, fonts, dark mode, styles
 Requires at least: 6.6
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.58.15
+Stable tag: 0.58.16
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -107,6 +107,10 @@ The bundled fonts are under the SIL Open Font License 1.1; each one's licence is
 6. On a phone the panel is a sheet from below.
 
 == Changelog ==
+
+= 0.58.16 =
+
+* The Purple colour and the Original style use the new, easier-to-read violet in dark mode.
 
 = 0.58.15 =
 

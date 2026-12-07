@@ -2363,6 +2363,9 @@ button.reading-row {
 		min-height: var(--layout-row-comfortable);
 	}
 }
+:root[data-tint="purple"][data-theme$="-dark"]:where(:not([data-theme^="neutral-"])) {
+	--accent: #b88efc; --accent-contrast: #17141e; --accent-muted: #423658;
+}
 :root[data-tint="brown"] {
 	--accent: #8b5727; --accent-contrast: #fef9f5; --accent-muted: #f0d3bc;
 }
@@ -2431,7 +2434,7 @@ button.reading-row {
 	--dot: #7444b4; --dot-ink: #fbf9ff;
 }
 :root[data-theme$="-dark"] :is(.reading-tint, .reading-swatch)[data-tint-dot="purple"] {
-	--dot: #9a73ff; --dot-ink: #ffffff;
+	--dot: #b88efc; --dot-ink: #17141e;
 }
 :is(.reading-tint, .reading-swatch)[data-tint-dot="brown"] {
 	--dot: #8b5727; --dot-ink: #fef9f5;

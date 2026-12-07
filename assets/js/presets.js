@@ -326,7 +326,7 @@
 		if (!rec || typeof rec !== 'object') return rec;
 		var NAMES = { paper: 'background', ink: 'text', ground: 'background2', lift: 'card', marker: 'highlight', muted: 'mutedText', primary: 'accent', foreground: 'text', 'muted-foreground': 'mutedText', mutedForeground: 'mutedText', surface: 'card' };
 		var PAIRS = { neutral: [['#ffffff', '#232323'], ['#373737', '#dfdfdf']], godfather: [['#fff9f2', '#2c200f'], ['#3a3630', '#f0e4d5']], fargo: [['#f7fbfe', '#1b242c'], ['#34373a', '#dfe7f0']], matrix: [['#f3fdf4', '#132818'], ['#323933', '#d9ecdc']], dune: [['#fff8f8', '#311d1b'], ['#3c3434', '#f6e1de']], persona: [['#fefefe', '#0c0c0c'], ['#202020', '#ededed']], paper: [['#f3e1c6', '#342817'], ['#504739', '#faecd8']], terminal: [['#ddffdc', '#003400'], ['#001902', '#4dff5e']], grey: [['#ffffff', '#2a2a30'], ['#4a4a4d', '#ebebf6']], news: [['#f2efe8', '#1d1c1a'], ['#1e1c19', '#e6e1d6']], arcade: [['#eef1ff', '#12124a'], ['#10113a', '#eaeeff']] };
-		var TINT = { purple: ['#7444b4', '#9a73ff'], brown: ['#8b5727', '#e0b490'], green: ['#03791f', '#5af169'], blue: ['#0000ff', '#6b7fff'], orange: ['#c24400', '#ff9a2e'] };
+		var TINT = { purple: ['#7444b4', '#b88efc'], brown: ['#8b5727', '#e0b490'], green: ['#03791f', '#5af169'], blue: ['#0000ff', '#6b7fff'], orange: ['#c24400', '#ff9a2e'] };
 		var PAIR_TINT = { neutral: 'purple', paper: 'brown', grey: 'blue', terminal: 'green', arcade: 'orange' };
 		var PEN = { yellow: '#fff347', green: '#b4f07c', pink: '#ffb0d8', blue: '#a4d8ff', orange: '#ffc46e' };
 		var SIDES = ['light', 'dark'], had = false;
@@ -1819,7 +1819,7 @@
 		{ id: 'blue', label: 'Blue', light: '#0000ff', dark: '#6b7fff' },
 		{ id: 'indigo', label: 'Indigo', light: '#4338ca', dark: '#818cf8' },
 		{ id: 'violet', label: 'Violet', light: '#6d28d9', dark: '#a78bfa' },
-		{ id: 'purple', label: 'Purple', light: '#7444b4', dark: '#9a73ff' },
+		{ id: 'purple', label: 'Purple', light: '#7444b4', dark: '#b88efc' },
 		{ id: 'fuchsia', label: 'Fuchsia', light: '#a21caf', dark: '#e879f9' },
 		{ id: 'pink', label: 'Pink', light: '#be185d', dark: '#f472b6' },
 		{ id: 'rose', label: 'Rose', light: '#be123c', dark: '#fb7185' },

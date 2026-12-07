@@ -6,7 +6,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /* Quire Design System — quire-icons.php
  * GENERATED FILE — do not edit.
  *
- * version 0.75.17
+ * version 0.75.18
  * build   a366436454a8
  *
  * Source:  design-system/tokens/icons.json

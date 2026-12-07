@@ -156,7 +156,7 @@
         "scheme": "dark",
         "className": "theme-neutral-dark",
         "swatch": "#2b2b2b",
-        "swatchInk": "#a76ef8",
+        "swatchInk": "#b88efc",
         "swatchEdge": "#494949"
       },
       {
