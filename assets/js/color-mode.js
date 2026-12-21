@@ -133,8 +133,10 @@
 			var setOpen = function (open) {
 				if (open) menu.setAttribute('data-open', '');
 				else menu.removeAttribute('data-open');
+				if (document.body) document.body.toggleAttribute('data-more-open', !!open);
 				trigger.setAttribute('aria-expanded', open ? 'true' : 'false');
 			};
+			window.ArchitraveMoreMenu = { close: function () { if (isOpen()) { setOpen(false); setBranch(false); } } };
 			var branches = [].slice.call(menu.querySelectorAll('[data-branch]'));
 			var subOf = function (b) { return b.nextElementSibling; };
 			var setBranch = function (open, one) {
@@ -187,10 +189,48 @@
 				h.addEventListener('mouseenter', function () { setBranch(false); });
 				h.addEventListener('click', function () { setBranch(false); });
 			});
+			var byHover = false;
+			var sideHover = document.body.classList.contains('has-frame') &&
+				!document.body.classList.contains('nav-top') &&
+				!document.body.classList.contains('nav-bottom');
+			var mouseDesk = window.matchMedia('(min-width: 1010px) and (hover: hover) and (pointer: fine)');
+			if (sideHover) {
+				var enterT = 0;
+				var leaveT = 0;
+				[trigger, menu].forEach(function (el) {
+					el.addEventListener('pointerenter', function (e) {
+						if (e.pointerType !== 'mouse' || !mouseDesk.matches) return;
+						window.clearTimeout(leaveT);
+						if (el !== trigger || isOpen()) return;
+						window.clearTimeout(enterT);
+						enterT = window.setTimeout(function () {
+							if (isOpen()) return;
+							if (window.ArchitraveReadingPanel) window.ArchitraveReadingPanel.close(true);
+							setOpen(true);
+							byHover = true;
+						}, 100);
+					});
+					el.addEventListener('pointerleave', function (e) {
+						if (e.pointerType !== 'mouse' || !mouseDesk.matches) return;
+						window.clearTimeout(enterT);
+						window.clearTimeout(leaveT);
+						leaveT = window.setTimeout(function () {
+							if (!trigger.matches(':hover') && !menu.matches(':hover') && !menu.contains(document.activeElement)) {
+								byHover = false;
+								setOpen(false);
+								setBranch(false);
+							}
+						}, 200);
+					});
+				});
+			}
 			trigger.addEventListener('click', function (e) {
 				e.stopPropagation();
 				cancelDwell();
+				if (byHover && isOpen()) { byHover = false; return; }
+				byHover = false;
 				var open = !isOpen();
+				if (open && window.ArchitraveReadingPanel) window.ArchitraveReadingPanel.close(true);
 				setOpen(open);
 				if (!open) setBranch(false);
 			});
@@ -281,7 +321,7 @@
 			document.querySelectorAll('[data-sides]').forEach(function (track) {
 				var chip = track.querySelector('.chip');
 				var on = track.querySelector('button.is-active');
-				if (!chip || !on || !on.offsetWidth) return;
+				if (!chip || !on || track.closest('[hidden]') || !on.offsetWidth) return;
 				var box = on.getBoundingClientRect();
 				var frame = track.getBoundingClientRect();
 				var edge = getComputedStyle(track);
@@ -364,7 +404,7 @@
 				paintControls();
 			}
 			
-			if (document.startViewTransition && document.visibilityState === 'visible' && !window.architraveRestyling) {
+			if (document.startViewTransition && document.visibilityState === 'visible' && !window.architraveRestyling && !window.architraveDocked) { 
 				try { var vt = document.startViewTransition(swap); [vt.ready, vt.finished, vt.updateCallbackDone].forEach(function (p) { if (p && p.catch) p.catch(function () {}); }); } catch (e) { swap(); }
 			} else swap();
 		});

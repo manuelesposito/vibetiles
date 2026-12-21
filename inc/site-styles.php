@@ -177,7 +177,7 @@ function architrave_site_styles_button( $raw ) {
 	return $out;
 }
 
-function architrave_site_style_record( $record ) {
+function architrave_site_style_record( $record, $fresh = false ) {
 	if ( ! is_array( $record ) ) {
 		return null;
 	}
@@ -230,7 +230,8 @@ function architrave_site_style_record( $record ) {
 	}
 	$clean['id']         = $id;
 	$clean['label']      = $label;
-	$clean['architrave'] = isset( $clean['architrave'] ) && in_array( (int) $clean['architrave'], array( 2, 3 ), true ) ? (int) $clean['architrave'] : 1;
+	$known               = isset( $clean['architrave'] ) && in_array( (int) $clean['architrave'], array( 1, 2, 3, 4, 5 ), true );
+	$clean['architrave'] = $known ? (int) $clean['architrave'] : ( $fresh ? 5 : 1 );
 	unset( $clean['own'], $clean['site'] );
 	return $clean;
 }
@@ -544,6 +545,27 @@ function architrave_site_styles_may_publish() {
 	return current_user_can( 'edit_theme_options' );
 }
 
+function architrave_site_styles_sees_drafts() {
+	return architrave_site_styles_may_publish() && ! architrave_as_reader();
+}
+
+function architrave_site_styles_public( $state ) {
+	if ( ! isset( $state['styles'] ) || ! is_array( $state['styles'] ) ) {
+		return $state;
+	}
+	$shown           = array_merge( isset( $state['readers'] ) && is_array( $state['readers'] ) ? $state['readers'] : array(), array( isset( $state['default'] ) ? (string) $state['default'] : '' ) );
+	$state['styles'] = array_values(
+		array_filter(
+			$state['styles'],
+			static function ( $style ) use ( $shown ) {
+				return isset( $style['id'] ) && in_array( $style['id'], $shown, true );
+			}
+		)
+	);
+	unset( $state['starters'] );
+	return $state;
+}
+
 function architrave_site_styles_routes() {
 	register_rest_route(
 		'architrave/v1',
@@ -553,7 +575,8 @@ function architrave_site_styles_routes() {
 				'methods'             => WP_REST_Server::READABLE,
 				'permission_callback' => '__return_true',
 				'callback'            => static function () {
-					return rest_ensure_response( architrave_site_styles_with_revisions( architrave_site_styles() ) );
+					$state = architrave_site_styles();
+					return rest_ensure_response( architrave_site_styles_sees_drafts() ? architrave_site_styles_with_revisions( $state ) : architrave_site_styles_public( $state ) );
 				},
 			),
 			array(
@@ -565,10 +588,11 @@ function architrave_site_styles_routes() {
 					'action'   => array(
 						'required' => true,
 						'type'     => 'string',
-						'enum'     => array( 'publish', 'update', 'remove', 'default', 'start', 'readers', 'readers-copy', 'button', 'starters' ),
+						'enum'     => array( 'publish', 'update', 'remove', 'forget', 'default', 'start', 'readers', 'readers-copy', 'button', 'starters' ),
 					),
 					'id'       => array( 'type' => 'string' ),
 					'name'     => array( 'type' => 'string' ),
+					'key'      => array( 'type' => 'string' ),
 					'record'   => array( 'type' => 'object' ),
 					'ids'      => array(
 						'type'  => 'array',
@@ -646,7 +670,7 @@ function architrave_preview_routes() {
 					$given = is_array( $request['record'] ) ? $request['record'] : array();
 					$given['id']    = 'site-preview';
 					$given['label'] = '' !== $name ? $name : __( 'Style', 'vibetiles' );
-					$record = architrave_site_style_record( $given );
+					$record = architrave_site_style_record( $given, true );
 					if ( ! $record ) {
 						return new WP_Error( 'architrave_no_record', __( 'That is no style.', 'vibetiles' ), array( 'status' => 400 ) );
 					}
@@ -740,7 +764,11 @@ function architrave_site_style_route() {
 			'permission_callback' => '__return_true',
 			'callback'            => static function ( $request ) {
 				$id = (string) $request['id'];
-				foreach ( architrave_site_styles()['styles'] as $record ) {
+				$state = architrave_site_styles();
+				if ( ! architrave_site_styles_sees_drafts() ) {
+					$state = architrave_site_styles_public( $state );
+				}
+				foreach ( $state['styles'] as $record ) {
 					if ( $record['id'] === $id ) {
 						return rest_ensure_response( $record );
 					}
@@ -798,6 +826,30 @@ function architrave_site_styles_schema_route() {
 }
 add_action( 'rest_api_init', 'architrave_site_styles_schema_route' );
 
+function architrave_publish_key( $request ) {
+	$key = (string) $request->get_param( 'key' );
+	return preg_match( '/^own-[a-z0-9]{1,24}$/', $key ) ? get_current_user_id() . ':' . $key : '';
+}
+
+function architrave_publish_keys() {
+	$keys = get_option( 'architrave_panel_publish_keys', array() );
+	return is_array( $keys ) ? $keys : array();
+}
+
+function architrave_publish_keys_store( $keys, $state ) {
+	$on   = array_map( static function ( $style ) { return $style['id']; }, isset( $state['styles'] ) && is_array( $state['styles'] ) ? $state['styles'] : array() );
+	$live = array();
+	$gone = array();
+	foreach ( $keys as $name => $id ) {
+		if ( '' === $id ) {
+			$gone[ $name ] = '';
+		} elseif ( in_array( $id, $on, true ) ) {
+			$live[ $name ] = $id;
+		}
+	}
+	update_option( 'architrave_panel_publish_keys', $live + array_slice( $gone, -100, null, true ), false );
+}
+
 function architrave_site_styles_handle( $request ) {
 	$written = architrave_site_styles_transaction( static function ( $raw ) use ( $request ) {
 		return architrave_site_styles_apply_request( $request, architrave_site_styles_decode( $raw ) );
@@ -811,7 +863,11 @@ function architrave_site_styles_handle( $request ) {
 	} elseif ( 'start' !== $action ) {
 		architrave_site_styles_purge();
 	}
-	return rest_ensure_response( architrave_site_styles_with_revisions( $written ) );
+	$out = architrave_site_styles_with_revisions( $written );
+	if ( 'publish' === $action && isset( $GLOBALS['architrave_published'] ) ) {
+		$out['published'] = $GLOBALS['architrave_published'];
+	}
+	return rest_ensure_response( $out );
 }
 
 function architrave_site_styles_apply_request( $request, $state ) {
@@ -838,6 +894,23 @@ function architrave_site_styles_apply_request( $request, $state ) {
 		);
 	}
 	$versions = null;
+
+	if ( 'forget' === $action ) {
+		$keys = architrave_publish_keys();
+		$key  = architrave_publish_key( $request );
+		if ( '' === $key ) {
+			return $state;
+		}
+		$id = isset( $keys[ $key ] ) ? $keys[ $key ] : '';
+
+		unset( $keys[ $key ] );
+		$keys[ $key ] = '';
+		architrave_publish_keys_store( $keys, $state );
+		if ( '' === $id ) {
+			return $state;
+		}
+		$action = 'remove';
+	}
 	if ( in_array( $action, array( 'publish', 'update', 'remove', 'start', 'starters' ), true ) ) {
 		$raw = architrave_site_styles_read_option( 'architrave_panel_style_versions' );
 		if ( is_wp_error( $raw ) ) {
@@ -852,6 +925,21 @@ function architrave_site_styles_apply_request( $request, $state ) {
 				return new WP_Error( 'architrave_no_record', __( 'No style was sent.', 'vibetiles' ), array( 'status' => 400 ) );
 			}
 
+			$key  = architrave_publish_key( $request );
+			$keys = architrave_publish_keys();
+			if ( '' !== $key && isset( $keys[ $key ] ) ) {
+				if ( '' === $keys[ $key ] ) {
+					$GLOBALS['architrave_published'] = '';
+					return $state;
+				}
+				foreach ( $state['styles'] as $existing ) {
+					if ( $existing['id'] === $keys[ $key ] ) {
+						$GLOBALS['architrave_published'] = $existing['id'];
+						return $state;
+					}
+				}
+			}
+
 			if ( isset( $state['styles'] ) && is_array( $state['styles'] ) && count( $state['styles'] ) >= 24 ) {
 				return new WP_Error( 'architrave_too_many', __( 'The site holds 24 styles. Remove one before publishing another.', 'vibetiles' ), array( 'status' => 400 ) );
 			}
@@ -860,11 +948,17 @@ function architrave_site_styles_apply_request( $request, $state ) {
 				$record['label'] = $name;
 			}
 			$record['id'] = 'site-' . strtolower( base_convert( (string) time(), 10, 36 ) ) . strtolower( wp_generate_password( 12, false ) );
-			$clean        = architrave_site_style_record( $record );
+			$clean        = architrave_site_style_record( $record, true );
 			if ( null === $clean ) {
 				return new WP_Error( 'architrave_bad_record', __( 'That is not a style.', 'vibetiles' ), array( 'status' => 400 ) );
 			}
 			$state['styles'][] = $clean;
+			$GLOBALS['architrave_published'] = $clean['id'];
+			if ( '' !== $key ) {
+				unset( $keys[ $key ] );
+				$keys[ $key ] = $clean['id'];
+				architrave_publish_keys_store( $keys, $state );
+			}
 			architrave_style_versions_note( $versions, $clean['id'], null, false, $clean );
 
 			if ( rest_sanitize_boolean( $request->get_param( 'default' ) ) ) {
@@ -883,7 +977,7 @@ function architrave_site_styles_apply_request( $request, $state ) {
 					if ( empty( $record['label'] ) ) {
 						$record['label'] = $existing['label'];
 					}
-					$clean = architrave_site_style_record( $record );
+					$clean = architrave_site_style_record( $record, true );
 					if ( null === $clean ) {
 						return new WP_Error( 'architrave_bad_record', __( 'That is not a style.', 'vibetiles' ), array( 'status' => 400 ) );
 					}
@@ -927,7 +1021,7 @@ function architrave_site_styles_apply_request( $request, $state ) {
 				return new WP_Error( 'architrave_no_style', __( 'No such style.', 'vibetiles' ), array( 'status' => 404 ) );
 			}
 			$record['id'] = $id;
-			$clean        = architrave_site_style_record( $record );
+			$clean        = architrave_site_style_record( $record, true );
 			if ( null === $clean ) {
 				return new WP_Error( 'architrave_bad_record', __( 'That is not a style.', 'vibetiles' ), array( 'status' => 400 ) );
 			}
@@ -937,6 +1031,10 @@ function architrave_site_styles_apply_request( $request, $state ) {
 		case 'readers':
 			$ids              = $request->get_param( 'ids' );
 			$state['readers'] = is_array( $ids ) ? array_values( $ids ) : array();
+			$default          = $request->get_param( 'default' );
+			if ( is_string( $default ) ) {
+				$state['default'] = $default;
+			}
 			break;
 
 		case 'readers-copy':
@@ -1020,15 +1118,18 @@ function architrave_storage_aside_script( $seed, $shared = false ) {
 	}
 	if (isolated) return;
 
+	/* NEVER THE REAL STORAGE (2026-12-21, Manuel with Codex): where the browser kept its own localStorage, the old way
+	   cleared it and wrote a copy back on leaving, so what another tab saved meanwhile was lost. Now the methods of that
+	   one Storage answer from the memory instead; the real one is read once, never written. */
 	try {
-		var held = snapshot(window.localStorage);
-		if (!seed) localStorage.clear();
-		window.addEventListener('pagehide', function () {
-			try {
-				localStorage.clear();
-				Object.keys(held).forEach(function (key) { localStorage.setItem(key, held[key]); });
-			} catch (e) { /* storage is unavailable */ }
+		var real = window.localStorage, P = window.Storage && Storage.prototype;
+		if (!P || !real) return;
+		['getItem', 'setItem', 'removeItem', 'clear', 'key'].forEach(function (name) {
+			var own = P[name];
+			Object.defineProperty(P, name, { configurable: true, writable: true, value: function () { return this === real ? memory[name].apply(memory, arguments) : own.apply(this, arguments); } });
 		});
+		var len = Object.getOwnPropertyDescriptor(P, 'length');
+		if (len && len.get) Object.defineProperty(P, 'length', { configurable: true, get: function () { return this === real ? memory.length : len.get.call(this); } });
 	} catch (e) { /* storage is unavailable */ }
 })
 JS;
@@ -1054,6 +1155,16 @@ function architrave_try_head() {
 }
 add_action( 'wp_head', 'architrave_try_head', 0 );
 
+function architrave_dock_head() {
+	if ( ! function_exists( 'architrave_panel_dock_frame' ) || ! architrave_panel_dock_frame() ) {
+		return;
+	}
+
+	$session = '(function(){var d=Object.create(null);try{for(var i=0;i<sessionStorage.length;i++){var k=sessionStorage.key(i);d[k]=sessionStorage.getItem(k);}}catch(e){}var m={getItem:function(k){return String(k) in d?d[k]:null;},setItem:function(k,v){d[k]=String(v);},removeItem:function(k){delete d[k];},clear:function(){d=Object.create(null);},key:function(i){var k=Object.keys(d)[i];return k===undefined?null:k;}};Object.defineProperty(m,"length",{get:function(){return Object.keys(d).length;}});try{Object.defineProperty(window,"sessionStorage",{configurable:true,get:function(){return m;}});}catch(e){}})();';
+	wp_print_inline_script_tag( architrave_storage_aside_script( true ) . $session . 'window.architraveDockFrame=true;document.documentElement.setAttribute("data-ldp-dock-frame","");' );
+}
+add_action( 'wp_head', 'architrave_dock_head', 0 );
+
 function architrave_shared_preview_head() {
 	if ( architrave_preview_asked() ) {
 		wp_print_inline_script_tag( architrave_storage_aside_script( true, true ) );
@@ -1066,6 +1177,10 @@ function architrave_site_styles_print() {
 		return;
 	}
 	$state   = architrave_site_styles();
+
+	if ( ! architrave_site_styles_sees_drafts() ) {
+		$state = architrave_site_styles_public( $state );
+	}
 	$preview = architrave_preview_asked();
 	if ( $preview ) {
 
@@ -1077,6 +1192,7 @@ function architrave_site_styles_print() {
 	}
 
 	$try = function_exists( 'architrave_panel_try' ) && architrave_panel_try();
+	$try = $try || ( function_exists( 'architrave_panel_dock_frame' ) && architrave_panel_dock_frame() );
 	$can_publish = ! $preview && ! $try && architrave_site_styles_may_publish() && ! architrave_as_reader();
 	$script = 'window.architraveSiteStyles = ' . wp_json_encode( $can_publish ? architrave_site_styles_with_revisions( $state ) : $state ) . ';';
 	if ( $preview || ( ! $can_publish && ! $try ) ) {
@@ -1088,6 +1204,7 @@ function architrave_site_styles_print() {
 			array(
 				'url'   => rest_url( 'architrave/v1/site-styles' ),
 				'nonce' => wp_create_nonce( 'wp_rest' ),
+				'user'  => get_current_user_id(),
 				'ajax'  => admin_url( 'admin-ajax.php' ),
 			)
 		) . ';';
@@ -1144,6 +1261,9 @@ function architrave_first_paint_plain_page() {
 		return false;
 	}
 	if ( function_exists( 'architrave_panel_try' ) && architrave_panel_try() ) {
+		return false;
+	}
+	if ( function_exists( 'architrave_panel_dock_frame' ) && architrave_panel_dock_frame() ) {
 		return false;
 	}
 	if ( is_admin() || is_customize_preview() ) {

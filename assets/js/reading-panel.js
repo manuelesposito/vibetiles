@@ -504,6 +504,7 @@
 	}());
 	function open(btn) {
 		trigger = btn;
+		if (window.ArchitraveMoreMenu) window.ArchitraveMoreMenu.close();
 		panel.toggleAttribute('data-door-aurora', !!(btn && btn.getAttribute && btn.getAttribute('data-aurora') === 'true')); 
 		level = 1;
 		anchor();
@@ -551,11 +552,22 @@
 			var headTopF = Math.max(16, cornerF ? cornerF.getBoundingClientRect().top : 0, paperF ? paperF.getBoundingClientRect().top + 8 : 0, barF ? barF.getBoundingClientRect().bottom + 8 : 0);
 			var fb = foot.getBoundingClientRect();
 			var wF = panel.offsetWidth || parseFloat(getComputedStyle(panel).width) || 360;
+			if (fb.top < window.innerHeight / 2) {
+				var topB = Math.round(fb.bottom + 8);
+				panel.classList.remove('is-above');
+				panel.style.setProperty('--panel-anchor-top', topB + 'px');
+				panel.style.setProperty('--panel-anchor-max', Math.round(window.innerHeight - topB - 16) + 'px');
+				panel.style.setProperty('--panel-anchor-right', Math.round(window.innerWidth - (paperF ? paperF.getBoundingClientRect().right : fb.right)) + 'px');
+				panel.style.transformOrigin = 'right top';
+				return;
+			}
 			panel.classList.add('is-above');
 			panel.style.setProperty('--panel-anchor-bottom', Math.round(window.innerHeight - fb.top + 8) + 'px');
 			panel.style.setProperty('--panel-anchor-max', Math.round(fb.top - 8 - headTopF) + 'px');
-			panel.style.setProperty('--panel-anchor-right', Math.round(window.innerWidth - (fb.left + wF)) + 'px');
-			panel.style.transformOrigin = 'left bottom';
+			var railRight = paperF && fb.left > paperF.getBoundingClientRect().left;
+			var inBar = fb.width > fb.height * 3 && document.body.classList.contains('nav-bottom');
+			panel.style.setProperty('--panel-anchor-right', Math.round(inBar && paperF ? window.innerWidth - paperF.getBoundingClientRect().right : railRight ? window.innerWidth - fb.right : window.innerWidth - (fb.left + wF)) + 'px');
+			panel.style.transformOrigin = (railRight || inBar) ? 'right bottom' : 'left bottom';
 			return;
 		}
 		if (stack && stack.getBoundingClientRect().width > stack.getBoundingClientRect().height) {
@@ -619,13 +631,13 @@
 	window.addEventListener('resize', function () { if (panel && !panel.hidden) anchor(); });
 	window.addEventListener('architrave-panel-anchor', function () { if (panel && !panel.hidden) anchor(); }); 
 	window.addEventListener('scroll', function () { if (panel && !panel.hidden) anchor(); }, { passive: true });
-	function close() {
+	function close(keepFocus) {
 		if (!panel || panel.hidden || morph.shutting()) return;
 		scrim.hidden = true;
 		document.querySelectorAll('[data-reading-panel-open]').forEach(function (b) { b.setAttribute('aria-expanded', 'false'); });
 		var flowing = morph.live();
 		if (flowing) morph.unhide(); 
-		if (trigger) trigger.focus({ preventScroll: true });
+		if (trigger && !keepFocus) trigger.focus({ preventScroll: true });
 		if (flowing) morph.close(function () { panel.hidden = true; });
 		else rollShut(function () { panel.hidden = true; sheet.clear(); });
 	}
@@ -637,7 +649,7 @@
 		return true;
 	}
 	window.ArchitraveReadingPanel = { close: close, openAt: openAt };
-	window.addEventListener('architrave-button-settings', function (e) { var st = e.detail && e.detail.settings; if (panel && st && trigger && trigger.classList.contains('architrave-panel-opener')) panel.toggleAttribute('data-door-aurora', String(st.aurora) === 'true'); });
+	window.addEventListener('architrave-button-settings', function (e) { var st = e.detail && e.detail.settings; if (panel && st && trigger && trigger.classList.contains('architrave-panel-opener')) panel.toggleAttribute('data-door-aurora', String(st.aurora) === 'true' && trigger.getAttribute('data-aurora') !== 'false'); }); 
 	document.addEventListener('DOMContentLoaded', function () {
 		if (!document.querySelector('[data-reading-panel-open]')) return;
 		panel = document.createElement('div');
@@ -812,7 +824,7 @@
 			if (e.key === 'Tab' || e.key === 'Enter' || e.key === ' ' || e.key === 'Escape' || e.key.indexOf('Arrow') === 0) { inputMode = 'keyboard'; if (panel) panel.setAttribute('data-input', 'keyboard'); }
 		}, true);
 		document.addEventListener('keydown', function (e) {
-			if (!e.altKey || e.metaKey || e.ctrlKey || e.shiftKey || e.code !== 'KeyD') return;
+			if (!e.altKey || e.metaKey || e.ctrlKey || e.shiftKey || e.code !== 'KeyS') return; 
 			if (e.target && e.target.closest && e.target.closest('input, textarea, select, [contenteditable=""], [contenteditable="true"]')) return;
 			e.preventDefault();
 			if (panel && !panel.hidden) { close(); return; }

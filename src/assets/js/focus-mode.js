@@ -137,23 +137,27 @@
 			var b = e.target.closest('[data-focus-toggle]');
 			if (b) { e.preventDefault(); window.ArchitraveFocus.set(!focusOn()); }
 		});
+		/* ⌥F TURNS THE FOCUS MODE ON AND OFF (Manuel, 2026-12-14: "make
+		   sure that the focus mode also has a keyboard shortcut"), as ⌥C
+		   opens the contents and ⌥S the settings. `e.code`: Option composes
+		   "ƒ" on a Mac. Only where the eye is drawn, and not while a field
+		   has focus. */
+		document.addEventListener('keydown', function (e) {
+			if (!e.altKey || e.metaKey || e.ctrlKey || e.shiftKey || e.code !== 'KeyF') return;
+			var el = document.activeElement;
+			if (el && el.closest('input, textarea, select, [contenteditable]')) return;
+			var eye = Array.prototype.some.call(document.querySelectorAll('[data-focus-toggle]'), function (b) { return b.getClientRects().length > 0; });
+			if (!eye) return;
+			e.preventDefault();
+			window.ArchitraveFocus.set(!focusOn());
+		});
 	});
 
-	/* THE LAST SQUARES FADE WHEN THE HAND IS STILL (Manuel, 2026-09-23, the layout
-	   pass; as Books and a video player hide their controls): with the mode on,
-	   three seconds without the pointer moving stamp data-focus-idle and the eye
-	   and the design door fade; any movement, a key or a touch brings them back
-	   at once. Never while the pointer rests on one of them or one has focus. */
-	var idleTimer = 0;
-	function awake() {
-		if (root.hasAttribute('data-focus-idle')) root.removeAttribute('data-focus-idle');
-		clearTimeout(idleTimer);
-		if (!root.hasAttribute('data-focus-on')) return;
-		idleTimer = setTimeout(function () {
-			var busy = document.querySelector('.paper-stack-focus:hover, .paper-stack-focus:has(:focus-visible), .architrave-panel-opener:hover, .architrave-panel-opener:focus-visible, .architrave-panel-opener[aria-expanded="true"]');
-			if (root.hasAttribute('data-focus-on') && !busy) root.setAttribute('data-focus-idle', '');
-		}, 3000);
-	}
-	['pointermove', 'pointerdown', 'keydown', 'touchstart'].forEach(function (t) { document.addEventListener(t, awake, { passive: true }); });
-	new MutationObserver(awake).observe(root, { attributes: true, attributeFilter: ['data-focus-on'] });
+	/* THE SQUARES NO LONGER FADE WHEN THE HAND IS STILL (Manuel,
+	   2026-12-13: "get rid of that effect that if we not moving the cursor,
+	   that everything goes away … that's counterproductive"). From
+	   2026-09-23 three still seconds stamped data-focus-idle and the eye and
+	   the design door faded; the eye stays now. A stamp left by an older
+	   page is cleared. */
+	root.removeAttribute('data-focus-idle');
 })();

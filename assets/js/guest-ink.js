@@ -39,7 +39,7 @@
 			}
 		};
 	}()));
-	var SKIP = '.reading-panel, .reading-panel *, .reading-panel-scrim, .architrave-panel-opener, .architrave-panel-opener *, .live-design-menu-item, #wpadminbar, #wpadminbar *, script, style, noscript, template, svg *';
+	var SKIP = '#ldp-window, #ldp-window *, #ldp-dock, #ldp-dock *, #ldp-compare, #ldp-compare *, #ldp-aim, #ldp-aim *, .ldp-mark, .ldp-mark *, .ldp-dock-menu, .ldp-dock-menu *, [data-ldp-own], [data-ldp-own] *, .architrave-door-ghosts, .architrave-door-ghosts *, .reading-panel, .reading-panel *, .reading-panel-scrim, .architrave-panel-opener, .architrave-panel-opener *, .live-design-menu-item, #wpadminbar, #wpadminbar *, script, style, noscript, template, svg *';
 	var marked = [];
 	
 	var dot = null;
@@ -265,15 +265,20 @@
 		frame = requestAnimationFrame(function () { landed().then(function () { if (mine === wave) run(); }); });
 		timer = setTimeout(function () { if (mine === wave) run(); }, 700); 
 	}
-	function sig() { return ['data-theme', 'data-chosen', 'data-colours', 'data-style', 'style'].map(function (a) { return root.getAttribute(a); }).join('|'); }
+	
+	var WATCH = ['data-theme', 'data-chosen', 'data-colours', 'data-style', 'style', 'data-button', 'data-button-style', 'data-button-medium', 'data-accent-own', 'data-accent', 'data-links', 'data-tags', 'data-chosen-item', 'data-cards', 'data-fills'];
+	function sheetText() { var s = document.getElementById('architrave-own-colours'); return s ? s.textContent : ''; }
+	function sig() { return JSON.stringify(WATCH.map(function (a) { return root.getAttribute(a); })) + sheetText();  }
 	var seen = '';
-	new MutationObserver(function () {
+	function check() {
 		var now = sig();
 		if (now === seen) return;
 		seen = now;
 		giveBack(); 
 		soon();
-	}).observe(root, { attributes: true, attributeFilter: ['data-theme', 'data-chosen', 'data-colours', 'data-style', 'style'] });
+	}
+	new MutationObserver(check).observe(root, { attributes: true, attributeFilter: WATCH });
+	if (document.head) new MutationObserver(function (list) { for (var i = 0; i < list.length; i++) { var n = list[i].target; if ((n.id || (n.parentNode && n.parentNode.id)) === 'architrave-own-colours' || [].some.call(list[i].addedNodes, function (x) { return x.id === 'architrave-own-colours'; })) { check(); return; } } }).observe(document.head, { childList: true, subtree: true, characterData: true });
 	function start() { readPictures(); seen = sig(); soon(); }
 	if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 }());

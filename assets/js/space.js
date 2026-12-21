@@ -98,7 +98,7 @@
  */
 (function () {
 	var root = document.documentElement;
-	var SKIP = '.reading-panel, .architrave-panel-opener, #wpadminbar, .wp-block-navigation, nav, .quire-menu, [class*="rail"], svg, script, style, template, br, img, video, iframe, canvas, picture, input, textarea, select';
+	var SKIP = '#ldp-window, #ldp-dock, #ldp-compare, #ldp-aim, .ldp-mark, .ldp-dock-menu, #ldp-boot, [data-ldp-own], .live-design-menu-item, .architrave-door-ghosts, .reading-panel-scrim, .reading-panel, .architrave-panel-opener, #wpadminbar, .wp-block-navigation, nav:not(.post-neighbours), .quire-menu, :not(html):not(body)[class*="rail"], svg, script, style, template, br, img, video, iframe, canvas, picture, input, textarea, select';
 	var READ = '.wp-block-post-content, .entry-content';
 	var LAYOUT = '.alignfull, .alignwide, .wp-block-columns, .wp-block-cover, .wp-block-media-text, .wp-block-query, .is-layout-flex, .is-layout-grid, .has-background, [data-ldp-layout]';
 	var PROPS = {
@@ -319,7 +319,7 @@
 	var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
 	var crossing = false;
 	function soft(change) {
-		if ((reduced && reduced.matches) || document.hidden || !document.startViewTransition) { change(); return; }
+		if ((reduced && reduced.matches) || document.hidden || window.architraveDocked || !document.startViewTransition) { change(); return; } 
 		if (!document.getElementById('ldp-space-motion')) {
 			var st = document.createElement('style');
 			st.id = 'ldp-space-motion';
@@ -342,7 +342,7 @@
 	var soon = null;
 	function later() { clearTimeout(soon); soon = setTimeout(run, 200); }
 	function wake() { if (root.hasAttribute('data-space') || root.hasAttribute('data-space-inside') || root.hasAttribute('data-space-items') || root.hasAttribute('data-space-sections') || root.hasAttribute('data-space-title') || held.length || Math.abs(textOf() - 1) >= 0.01) later(); }
-	var PANEL_PARTS = '#ldp-window, .reading-panel, .architrave-panel-opener, #ldp-boot, [data-ldp-own]';
+	var PANEL_PARTS = '#ldp-window, #ldp-dock, #ldp-compare, #ldp-aim, .ldp-mark, .ldp-dock-menu, #ldp-boot, [data-ldp-own], .live-design-menu-item, .architrave-door-ghosts, .reading-panel, .reading-panel-scrim, .architrave-panel-opener';
 	function isPage(n) { return n.nodeType === 1 && !/^(SCRIPT|STYLE|LINK|META|TEMPLATE|NOSCRIPT)$/.test(n.nodeName) && !(n.closest && n.closest(PANEL_PARTS)) && !(n.matches && n.matches(PANEL_PARTS)); }
 	var grownTimer = 0;
 	function watchGrowth(again) {

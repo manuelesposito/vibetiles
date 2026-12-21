@@ -98,7 +98,8 @@
  */
 (function () {
 	var root = document.documentElement;
-	var SKIP = '.reading-panel, .architrave-panel-opener, #wpadminbar, .wp-block-navigation, nav, .quire-menu, [class*="rail"], svg, script, style, template, br, img, video, iframe, canvas, picture, input, textarea, select';
+	var SKIP = '#ldp-window, #ldp-dock, #ldp-compare, #ldp-aim, .ldp-mark, .ldp-dock-menu, #ldp-boot, [data-ldp-own], .live-design-menu-item, .architrave-door-ghosts, .reading-panel-scrim, .reading-panel, .architrave-panel-opener, #wpadminbar, .wp-block-navigation, nav:not(.post-neighbours), .quire-menu, :not(html):not(body)[class*="rail"], svg, script, style, template, br, img, video, iframe, canvas, picture, input, textarea, select';
+	/* .post-neighbours is a nav by its markup and a pair of cards by its looks: it moves with the card above it (2026-12-16) */
 	var READ = '.wp-block-post-content, .entry-content';
 	/* a designed part inside the article box: its gaps are the page's, not the text's */
 	var LAYOUT = '.alignfull, .alignwide, .wp-block-columns, .wp-block-cover, .wp-block-media-text, .wp-block-query, .is-layout-flex, .is-layout-grid, .has-background, [data-ldp-layout]';
@@ -373,7 +374,7 @@
 	var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
 	var crossing = false;
 	function soft(change) {
-		if ((reduced && reduced.matches) || document.hidden || !document.startViewTransition) { change(); return; }
+		if ((reduced && reduced.matches) || document.hidden || window.architraveDocked || !document.startViewTransition) { change(); return; } /* docked: the page is under the preview */
 		if (!document.getElementById('ldp-space-motion')) {
 			var st = document.createElement('style');
 			st.id = 'ldp-space-motion';
@@ -403,7 +404,7 @@
 	   posts in without a page load (the Interactivity router), and so do infinite scroll and load-more buttons. Their
 	   new parts had never been seen, so the reader's choices stopped at the old ones. Any element added to the page,
 	   but the panel's own, asks for a fresh pass, once a moment. */
-	var PANEL_PARTS = '#ldp-window, .reading-panel, .architrave-panel-opener, #ldp-boot, [data-ldp-own]';
+	var PANEL_PARTS = '#ldp-window, #ldp-dock, #ldp-compare, #ldp-aim, .ldp-mark, .ldp-dock-menu, #ldp-boot, [data-ldp-own], .live-design-menu-item, .architrave-door-ghosts, .reading-panel, .reading-panel-scrim, .architrave-panel-opener';
 	function isPage(n) { return n.nodeType === 1 && !/^(SCRIPT|STYLE|LINK|META|TEMPLATE|NOSCRIPT)$/.test(n.nodeName) && !(n.closest && n.closest(PANEL_PARTS)) && !(n.matches && n.matches(PANEL_PARTS)); }
 	var grownTimer = 0;
 	function watchGrowth(again) {

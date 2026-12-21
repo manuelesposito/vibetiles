@@ -136,6 +136,17 @@
 		{ id: 'sapgreen', label: 'Sap Green', light: { paper: '#f3f2e8', ink: '#2a5e34', accent: '#2a5e34' }, dark: { paper: '#131a14', ink: '#9fd0a6', accent: '#9fd0a6' }, group: 'text' },
 		{ id: 'forest', label: 'Forest', light: { paper: '#13291a', ink: '#97d4a4', accent: '#97d4a4' }, dark: { paper: '#0b1b10', ink: '#8ccb99', accent: '#8ccb99' }, group: 'text' }
 	];
+	/* SUPER NEUTRAL ORIGINAL (the owner, 2026-12-10: "like the Anthropic page and Claude Code"): Original rests with no
+	   accent (data-accent="off", applyAccent) and its highlighter, once on, is a grey pen, never the yellow.
+	   NAMED_PURPLE is the theme's purple as a pair of colours: an older record that named no accent keeps it (liftSlim), and
+	   where a style's accent is exactly this pair the stylesheet's own purple draws it (data-tint), as before, no sheet of
+	   its own (applyColours). NEUTRAL_PEN is the grey pen as a pair: a highlight of either colour is the pen "muted" (the
+	   date's own rung on each side, its wash fitted to 4.5:1 by markerInk), as the yellow hex is the pen "yellow". Muted,
+	   not the text's pen: measured on Original, both read (marked words 6.6:1 by day, 4.6:1 on the warm night), and the
+	   text's pen is a black (or near-white) block, 16:1 against the paper by day, which no highlighter is. Stated up here:
+	   the site's styles are lifted while the file is still being read (takeSite). */
+	var NAMED_PURPLE = { light: '#7444b4', dark: '#b88efc' };
+	var NEUTRAL_PEN = { light: '#5e5d59', dark: '#a2a19e', pen: 'muted' };
 	var STYLES = [
 		/* Standard is the site's own room, the one a first visit opens in:
 		   Neutral in the reader's side. It was called Night and pressed the dark
@@ -182,7 +193,7 @@
 	   "replaces Standard"): it stands first in the list, where every way
 	   back leads, and Standard leaves the tiles on that site. A reader who
 	   chose a style keeps it; the default speaks where nothing was chosen. */
-	var SITE = { styles: [], 'default': '' };
+	var SITE = { styles: [], 'default': '' }, BTN_SENDING = 0, BTN_SEQ = 0; /* button writes on their way, and the newest */
 	var PUBLISH = window.architravePublish || null;
 	function baseOf(s) { return (s.own || s.site) ? (s.base || 'standard') : s.id; }
 	/* THE NEWEST STAMP THIS PAGE HAS SEEN (1.4.92, 2026-10-11): the site stamps every answer (inc/site-styles.php);
@@ -200,7 +211,10 @@
 	function takeSite(state) {
 		if (state && typeof state.stamp === 'number' && state.stamp > siteStamp) siteStamp = state.stamp;
 		for (var i = STYLES.length - 1; i >= 0; i--) if (STYLES[i].site) STYLES.splice(i, 1);
+		var btnMine = BTN_SENDING && SITE && SITE.button; /* QUICK CHANGES ARE KEPT (2026-12-18): while a button write is on its way, an answer to an
+		   earlier one carries the button as it was then, and took back the change made since (Icon, then Size: the Size went) */
 		SITE = state && typeof state === 'object' ? state : { styles: [], 'default': '' };
+		if (btnMine) SITE.button = btnMine;
 		(Array.isArray(SITE.styles) ? SITE.styles : []).forEach(function (o) {
 			if (o && typeof o.id === 'string' && /^site-[a-z0-9]+$/.test(o.id) && o.label) { var lb = plainName(o.label); o = liftCentre(plain(o) || {}); o.label = lb; o.site = true; delete o.own; STYLES.push(bareIfHost(o)); }
 		});
@@ -237,7 +251,7 @@
 			str = String(str || '').replace(/-/g, '+').replace(/_/g, '/');
 			while (str.length % 4) str += '=';
 			var data = JSON.parse(decodeURIComponent(escape(atob(str))));
-			return data && (data.architrave === 1 || data.architrave === 2 || data.architrave === 3) ? data : null;
+			return data && (data.architrave === 1 || data.architrave === 2 || data.architrave === 3 || data.architrave === 4 || data.architrave === 5) ? data : null;
 		} catch (e) { return null; }
 	}
 	/* A record as a tile of the reader's own: the whitelist Paste style… reads
@@ -267,6 +281,26 @@
 	   reader turned a style's centring off; on a record false was only written
 	   because every export wrote every switch, and means nothing. The tweak's
 	   members replace the style's (roleOf), so the style's are copied first. */
+	/* A WHOLE RECORD READ AS THIS BUILD READS IT, its fonts and line spacing left in the roles (2026-12-08, review 2 #3):
+	   Versions and Reset Style compare and restore through it, so centretitle and kickerabove come through as well as justify */
+	function liftWhole(rec) {
+		if (!rec || typeof rec !== 'object') return rec;
+		/* A VERSION OR A START IS A WHOLE RECORD written since the seven roles (review 3 #9): lookOf() leaves out `architrave`,
+		   so a lone Title was read as the old Interface titles and lost; a role list with no old role and no old dial is the seven */
+		var R = rec.roles && typeof rec.roles === 'object' ? rec.roles : null, seven = false;
+		/* a lone Title is the seven's only where it says so (review 4): a dial the old Interface titles never had (align, line
+		   height, letter spacing, italic, capitals, colour, font) or a signed step; a lone weight stays the old Interface titles */
+		var T = R && R.title && typeof R.title === 'object' ? R.title : null;
+		var lone = !!T && !Object.keys(R).some(function (k) { return ['headings', 'body', 'meta', 'interface', 'code'].indexOf(k) !== -1; });
+		var saysSeven = !!T && Object.keys(T).some(function (d) { return ['align', 'lineHeight', 'letterSpacing', 'italic', 'capitals', 'colour', 'font'].indexOf(d) !== -1 || (d === 'size' && /^[+-][0-9]$/.test(String(T[d]))); });
+		if (R && rec.architrave === undefined && (!lone || saysSeven) && !Object.keys(R).some(function (k) { return ['head', 'read', 'kicker', 'small', 'comment', 'ui'].indexOf(k) !== -1; }) &&
+			!Object.keys(R).some(function (k) { var o = R[k]; return o && typeof o === 'object' && Object.keys(o).some(function (d) { return /^(face|tracking|words|caps|leading|members)$/.test(d) || (d === 'size' && String(o[d]) !== '0' && /^[0-9a-z]+$/.test(String(o[d]))); }); })) { rec.architrave = 2; seven = true; }
+		/* and every old export wrote every switch, so a whole record's kickerabove false says the categories stand below (review 3 #3) */
+		if (rec.kickerabove === false && rec.categories === undefined) rec.categories = 'below';
+		rec = onlyColours(liftLayout(liftColours(onlyColours(liftType(liftCentreOnly(rec))))));
+		if (seven) delete rec.architrave;
+		return rec;
+	}
 	function liftCentre(rec, style) { return onlyColours(liftLayout(liftColours(onlyColours(liftType(liftLeading(liftCentreOnly(rec, style), !style))), style), style)); } /* cleaned before liftColours too: its old dark ground reads a colour as hex (sink), 0.58.4 */
 	/* A COLOUR IS A COLOUR (2026-12-06, the bug hunt): every record and tweak passes liftCentre, and
 	   what a well holds is written into a stylesheet (applyColours) and read as hex (hexToOklch).
@@ -464,6 +498,118 @@
 			var v = rec[k]; if (k === 'button' && v === 'ink') v = 'text'; if (k === 'buttonshape' && v === 'cards') v = 'match';
 			if (rec[REN[k]] === undefined) rec[REN[k]] = v; delete rec[k];
 		});
+		return liftSlim(rec, style);
+	}
+	/* THE SLIMMER WINDOW (2026-12-08, docs/vibetiles-keep-cut-audit.md, approved by the owner): 65 rows became fewer by
+	   merging and cutting. Every record, link, published style, starter and tweak written before passes here once, so
+	   old styles keep working: a merged value becomes the one row that holds it now, a cut value its nearest kept one
+	   (mostly the rest). NEVER DELETE THIS: old exports carry every one of these keys. Self-contained, as liftType. */
+	function liftSlim(rec, style) {
+		if (!rec || typeof rec !== 'object') return rec;
+		var st = style && typeof style === 'object' ? style : null;
+		var mine = function (k) { return rec[k] !== undefined ? rec[k] : st ? st[k] : undefined; };
+		/* THE STYLE'S OLD WORDS (2026-12-08, the code review): a tweak written before the merge says what it changed over the
+		   style's OLD values (a reader who turned Justified off kept the style's own hyphens; a drop cap turned off showed the
+		   style's Big first paragraph again). The style is lifted first and loses those words, so a lifted record keeps them,
+		   out of sight (not enumerable: no export, copy or comparison sees them), and a tweak reads them here. */
+		var SLIM = ['justify', 'hyphenate', 'dropcap', 'capLines', 'opening', 'pictureEdge', 'pictureShadow'];
+		var old = st && st.__slim ? st.__slim : {};
+		var oldEdge = function (v) { return v === 'faint' || v === 'medium' || v === 'strong'; };
+		/* a record saved since the upgrade brings its old words along (slimWas, see postSite) */
+		if (rec.slimWas !== undefined) {
+			var carried = !st && rec.slimWas && typeof rec.slimWas === 'object' ? rec.slimWas : null, back = {};
+			delete rec.slimWas;
+			if (carried) {
+				SLIM.forEach(function (k) { if (carried[k] !== undefined) back[k] = carried[k]; }); /* a record that carries them was lifted already: its own words are today's */
+				if (Object.keys(back).length) try { Object.defineProperty(rec, '__slim', { value: back, enumerable: false, configurable: true, writable: true }); } catch (e) { /* a frozen record keeps nothing */ }
+			}
+		}
+		if (!st && !rec.__slim && SLIM.some(function (k) { return rec[k] !== undefined; }) && (rec.justify !== undefined || rec.hyphenate !== undefined || rec.dropcap !== undefined || rec.capLines !== undefined || rec.pictureShadow !== undefined || oldEdge(rec.pictureEdge))) {
+			var keep = {}; SLIM.forEach(function (k) { if (rec[k] !== undefined) keep[k] = rec[k]; });
+			try { Object.defineProperty(rec, '__slim', { value: keep, enumerable: false, configurable: true, writable: true }); } catch (e) { /* a frozen record keeps nothing */ }
+		}
+		var was0 = function (k) { return old[k] !== undefined ? old[k] : st ? st[k] : undefined; };
+		/* Text edge: Justified text and Hyphens are one row. Justified always hyphenates; Long words only is Ragged with hyphens; Never is Ragged. */
+		if (rec.justify !== undefined || rec.hyphenate !== undefined) {
+			if (rec.textEdge === undefined) {
+				var jf = rec.justify !== undefined ? rec.justify === true : old.justify !== undefined ? old.justify === true : !!st && (st.textEdge === 'justified' || st.justify === true);
+				/* a style without its old words says it in today's: Justified and Hyphens both hyphenate (review 5 #1) */
+				var hy = rec.hyphenate !== undefined ? rec.hyphenate : old.hyphenate !== undefined ? old.hyphenate : old.justify === undefined && st && (st.textEdge === 'hyphens' || st.textEdge === 'justified') ? 'any' : st && st.hyphenate;
+				rec.textEdge = jf ? 'justified' : hy === 'any' || hy === 'few' ? 'hyphens' : 'ragged';
+			}
+			delete rec.justify; delete rec.hyphenate;
+		}
+		/* Opening paragraph: Drop cap, its height and Opening sentence are one row. A drop cap wins over the big first paragraph
+		   (the two fought over the same paragraph); its font left with it (the letter keeps the reading face). A drop cap a
+		   tweak turns off gives back what the style opened with underneath it (Big first paragraph or Plain). */
+		if (rec.dropcap !== undefined || rec.capLines !== undefined) {
+			var was = mine('opening'), under = rec.opening !== undefined ? rec.opening : was0('opening');
+			var dc = rec.dropcap !== undefined ? rec.dropcap === true : old.dropcap !== undefined ? old.dropcap === true : /^dropcap/.test(String(was || ''));
+			var cl = String(rec.capLines !== undefined ? rec.capLines : old.capLines !== undefined ? old.capLines : (/^dropcap([234])$/.exec(String(was || '')) || [])[1] || (st && st.capLines) || '3');
+			if (['2', '3', '4'].indexOf(cl) === -1) cl = '3';
+			if (dc) rec.opening = 'dropcap' + cl;
+			else if (rec.dropcap === false && (/^dropcap/.test(String(was || '')) || st && /^dropcap/.test(String(st.opening || '')))) rec.opening = under === 'big' ? 'big' : 'off';
+			delete rec.dropcap; delete rec.capLines;
+		}
+		if (rec.opening !== undefined && ['off', 'dropcap2', 'dropcap3', 'dropcap4', 'big'].indexOf(rec.opening) === -1) rec.opening = 'off';
+		/* Pictures in the text follow Picture width: a wide text picture under a column-wide first picture makes it wide. */
+		if (rec.figureWidth !== undefined) {
+			if (rec.figureWidth === 'wide' && (mine('pictureWidth') === undefined || mine('pictureWidth') === 'content')) rec.pictureWidth = 'wide';
+			delete rec.figureWidth;
+		}
+		/* Boxes: Fields follow Cards. A style that only named its fields gives their look to every box. */
+		if (rec.fields !== undefined) { if (rec.cards === undefined && rec.fields !== 'filled') rec.cards = rec.fields; delete rec.fields; }
+		/* Pill buttons: Square and Rounded 8 left; the corners are the cards' (Corners at none squares them all). */
+		if (rec.buttonShape !== undefined && rec.buttonShape !== 'pill') rec.buttonShape = 'match';
+		/* Four button looks: Shadow becomes Outlined, Grey Tinted (Grey stays on Other, where it is the theme's own). */
+		['primaryButton', 'secondaryButton', 'tertiaryButton'].forEach(function (k) {
+			if (rec[k] === 'shadow') rec[k] = 'outlined';
+			else if (rec[k] === 'gray' && k !== 'secondaryButton') rec[k] = 'tinted';
+		});
+		if (rec.tags === 'gray') rec.tags = 'tinted';
+		/* Picture look: Grain and Sun-warmed left; both were a light touch on the picture as it is. */
+		if (rec.pictureFilter === 'grain' || rec.pictureFilter === 'warm') rec.pictureFilter = 'none';
+		/* Frame: None or Plain; Dots and Checkerboard become Plain. */
+		if (rec.pictureFrame !== undefined && rec.pictureFrame !== 'none') rec.pictureFrame = 'plain';
+		/* THE FRAME RESTS OFF (the owner, 2026-12-10): a style that does not name its frame shows none, and the Frame row turns
+		   it on. A whole record written before (no `architrave`, or 1 to 3) that leaves the frame out wore it, so it keeps Plain;
+		   a record of 4 or later says so, and there no frame named is none. A tweak stands on its style: left. */
+		if (!st && rec.pictureFrame === undefined && !(rec.architrave >= 4)) rec.pictureFrame = 'plain';
+		/* ORIGINAL RESTS WITHOUT AN ACCENT (the owner, 2026-12-10: "super neutral"): a style that names no accent shows its
+		   links, main buttons and switches in the ink (data-accent="off", applyAccent). A whole record written before (no
+		   `architrave`, or 1 to 4) that names no accent of its own and no colour set wore the theme's purple, so it keeps it,
+		   written out as the purple pair (NAMED_PURPLE: drawn by the stylesheet's own purple, exactly as before). A record of
+		   this build says `architrave: 5`, and there no accent named is none. A tweak stands on its style: left. */
+		if (!st && !(rec.architrave >= 5)) {
+			var cl = rec.colours && rec.colours.light, cd = rec.colours && rec.colours.dark;
+			var anyAccent = (cl && cl.accent !== undefined) || (cd && cd.accent !== undefined) || (rec.preset && presetById(rec.preset));
+			if (!anyAccent) {
+				rec.colours = rec.colours && typeof rec.colours === 'object' ? rec.colours : {};
+				rec.colours.light = cl || {}; rec.colours.dark = cd || {};
+				rec.colours.light.accent = NAMED_PURPLE.light; rec.colours.dark.accent = NAMED_PURPLE.dark;
+			}
+		}
+		if (!st && rec.architrave) rec.architrave = 5;
+		/* Picture edge: None, Line or Shadow. Faint, Medium and Strong are the Line; Picture shadow Soft is the Shadow. */
+		/* (an old edge over a style whose shadow is on keeps the shadow: one record with both reads as Shadow, so a tweak does too) */
+		if (rec.pictureEdge === 'faint' || rec.pictureEdge === 'medium' || rec.pictureEdge === 'strong') rec.pictureEdge = rec.pictureShadow === undefined && st && st.pictureEdge === 'shadow' ? 'shadow' : 'line';
+		/* a shadow a tweak turns off gives back the line the style had under it (Medium edge and Soft shadow: the line stays, review 5 #8) */
+		if (rec.pictureShadow !== undefined) { if (rec.pictureShadow === 'soft') rec.pictureEdge = 'shadow'; else if (rec.pictureShadow === 'none' && rec.pictureEdge === undefined && st && st.pictureEdge === 'shadow') rec.pictureEdge = oldEdge(old.pictureEdge) ? 'line' : 'none'; delete rec.pictureShadow; }
+		/* Cut: their rest stands (Fade first picture none, Picture corners like the cards, solid lines, round tags, the
+		   reading face's letters for the drop cap, Inter's own letters, paragraph settings everywhere). */
+		['pictureFade', 'pictureCorners', 'borderStyle', 'tagsMatchButtons', 'capface', 'alternates', 'scope'].forEach(function (k) { delete rec[k]; });
+		/* The roles' dials that left: Category line size (it follows Small text's size), Capitals on Reading text, Quotes and Code,
+		   Italic on Reading text, Interface and Code, and the own colours of Reading text, Quotes, Interface and Code. */
+		var CUT = { body: ['capitals', 'italic', 'colour'], quote: ['capitals', 'colour'], meta: ['categorySize'], 'interface': ['italic', 'colour'], code: ['capitals', 'italic', 'colour'] };
+		if (rec.roles && typeof rec.roles === 'object') Object.keys(CUT).forEach(function (r) {
+			var o = rec.roles[r]; if (!o || typeof o !== 'object') return;
+			CUT[r].forEach(function (d) { delete o[d]; });
+			if (!Object.keys(o).length) delete rec.roles[r];
+		});
+		if (rec.colours && typeof rec.colours === 'object') ['light', 'dark'].forEach(function (side) {
+			var c = rec.colours[side]; if (!c || typeof c !== 'object') return;
+			['body', 'quote', 'interface', 'code'].forEach(function (w) { delete c[w]; });
+		});
 		return rec;
 	}
 	/* THE SEVEN COLOURS REPLACED THE OLD ONES (Manuel, 2026-10-03, lab/the-colours.html):
@@ -493,7 +639,7 @@
 		});
 		var KEYS = ['palette', 'tint', 'soft', 'softlevel', 'quietlevel', 'smallsoft', 'marker', 'markercolour', 'darkground'];
 		var inv = C && SIDES.some(function (sd) { return C[sd] && C[sd].inverse !== undefined; });
-		if (!KEYS.some(function (k) { return rec[k] !== undefined; }) && !inv) { if (rec.architrave) rec.architrave = 3; return rec; }
+		if (!KEYS.some(function (k) { return rec[k] !== undefined; }) && !inv) { if (rec.architrave && rec.architrave < 3) rec.architrave = 3; return rec; } /* never back: 4 says the frame rests off (liftSlim) */
 		var own = function (side) { var a = rec.colours && rec.colours[side], b = style && style.colours && style.colours[side]; return function (k) { return (a && a[k]) || (b && (b[k] || b[{ background: 'paper', text: 'ink' }[k]])) || ''; }; };
 		var col = function (side) { rec.colours = rec.colours || {}; return (rec.colours[side] = rec.colours[side] || {}); };
 		/* the hidden pair, written out where the style says no paper or text of its own */
@@ -505,7 +651,7 @@
 		});
 		/* the accent's name, or the pair's own tint */
 		var tint = TINT[rec.tint] ? rec.tint : rec.palette && PAIR_TINT[rec.palette] ? PAIR_TINT[rec.palette] : '';
-		if (tint && tint !== 'purple') SIDES.forEach(function (side, i) { if (!own(side)('accent')) col(side).accent = TINT[tint][i]; });
+		if (tint && (tint !== 'purple' || rec.architrave >= 5)) SIDES.forEach(function (side, i) { if (!own(side)('accent')) col(side).accent = TINT[tint][i]; }); /* purple was the rest until 2026-12-10; a record of 5 that names it wants it (NAMED_PURPLE) */
 		/* Softer reading text: Reading text in Soft text, and the links it underlined */
 		if (rec.soft === true) {
 			rec.roles = rec.roles && typeof rec.roles === 'object' ? rec.roles : {};
@@ -521,8 +667,11 @@
 		});
 		/* the highlighter: off, a pen, or its own colour */
 		if (rec.marker === true) {
-			var pen = PEN[rec.markercolour] || (rec.markercolour === 'own' ? '' : PEN.yellow);
-			SIDES.forEach(function (side) { var c = rec.colours && rec.colours[side]; if (pen) col(side).highlight = pen; else if (!(c && c.highlight)) col(side).highlight = PEN.yellow; });
+			/* the pen a record of this build (architrave 5) turns on without naming one, or names "like the text" or "like the
+			   date", is the grey pen (NEUTRAL_PEN); before 5 it was the yellow, and an older record keeps it */
+			var grey = rec.architrave >= 5 && (rec.markercolour === undefined || rec.markercolour === 'text' || rec.markercolour === 'muted');
+			var pen = grey ? '' : PEN[rec.markercolour] || (rec.markercolour === 'own' ? '' : PEN.yellow);
+			SIDES.forEach(function (side) { var c = rec.colours && rec.colours[side]; if (grey) { if (!(c && c.highlight)) col(side).highlight = NEUTRAL_PEN[side]; } else if (pen) col(side).highlight = pen; else if (!(c && c.highlight)) col(side).highlight = PEN.yellow; });
 		} else if (rec.marker === false || rec.marker === undefined && rec.markercolour !== undefined) {
 			SIDES.forEach(function (side) { if (rec.colours && rec.colours[side]) delete rec.colours[side].highlight; });
 		}
@@ -530,7 +679,7 @@
 		if (rec.darkground === true) {
 			/* what the ground wore: the night's own ground, as the night's set drew it around its paper */
 			var od = own('dark'), cl = rec.colours && rec.colours.light;
-			var night = od('background2') || (od('background') ? sink(od('background'), 0.05) : pal === 'neutral' ? '#2b2b2b' : sink(PAIRS[pal][1][0], 0.05));
+			var night = od('background2') || (od('background') ? groundUnder(od('background'), 0.05) : pal === 'neutral' ? '#2b2b2b' : sink(PAIRS[pal][1][0], 0.05));
 			col('light').background2 = (cl && cl.inverse) || night;
 		}
 		SIDES.forEach(function (side) { var c = rec.colours && rec.colours[side]; if (!c) return; delete c.inverse; if (!Object.keys(c).length) delete rec.colours[side]; });
@@ -538,7 +687,7 @@
 		var hadPalette = rec.palette !== undefined;
 		KEYS.forEach(function (k) { delete rec[k]; });
 		if (hadPalette && rec.id) rec.palette = 'neutral'; /* a saved style keeps the engine's one pair; a record or a tweak names none */
-		if (rec.architrave) rec.architrave = 3;
+		if (rec.architrave && rec.architrave < 3) rec.architrave = 3;
 		return rec;
 	}
 	function liftCentreOnly(rec, style) {
@@ -598,9 +747,10 @@
 		DIALS.forEach(function (d) { if (data[d] !== undefined) entry[d] = data[d]; });
 		if (entry.palette === undefined) entry.palette = 'neutral';
 		OPTS.forEach(function (k) { if (typeof data[k] === 'boolean' && inRecord(k)) entry[k] = data[k]; });
-		['pictureFilter', 'colourOnHover', 'dimInDark', 'pictureFrame', 'frameWidth', 'pictureFade', 'pictureShadow', 'pictureCorners', 'buttonColour', 'buttonShape', 'primaryButton', 'secondaryButton', 'tertiaryButton', 'tagsMatchButtons', 'currentItem', 'lineLength', 'titleWidth', 'pictureWidth', 'figureWidth', 'radius', 'borderWidth', 'borderStyle', 'borderStrength', 'tint', 'sans', 'scope', 'pictures', 'capLines', 'line', 'fill', 'softlevel', 'quietlevel', 'smallsoft', 'measure', 'space', 'spaceInside', 'spaceItems', 'spaceSections', 'spaceTitle', 'framewidth', 'linestyle', 'corners', 'fadeedges', 'markercolour', 'framepattern', 'button', 'buttonshape', 'buttonstyle', 'buttonmedium', 'buttonquiet', 'tags', 'chosenitem', 'linewidth', 'cards', 'quotes', 'notes', 'fields', 'paragraphs', 'capface', 'hyphenate', 'piccorners', 'pictureshadow', 'pictureEdge', 'opening', 'widefigures', 'fullpicture', 'categories', 'links'].forEach(function (k) { if (data[k] !== undefined) entry[k] = data[k]; });
+		['textEdge', 'opening', 'pictureFilter', 'colourOnHover', 'dimInDark', 'pictureFrame', 'frameWidth', 'buttonColour', 'buttonShape', 'primaryButton', 'secondaryButton', 'tertiaryButton', 'currentItem', 'lineLength', 'titleWidth', 'pictureWidth', 'radius', 'borderWidth', 'borderStrength', 'tint', 'sans', 'pictures', 'capLines', 'line', 'fill', 'softlevel', 'quietlevel', 'smallsoft', 'measure', 'space', 'spaceInside', 'spaceItems', 'spaceSections', 'spaceTitle', 'framewidth', 'linestyle', 'corners', 'fadeedges', 'markercolour', 'framepattern', 'button', 'buttonshape', 'buttonstyle', 'buttonmedium', 'buttonquiet', 'tags', 'chosenitem', 'linewidth', 'cards', 'quotes', 'notes', 'fields', 'paragraphs', 'capface', 'hyphenate', 'piccorners', 'pictureshadow', 'pictureEdge', 'widefigures', 'fullpicture', 'categories', 'links'].forEach(function (k) { if (data[k] !== undefined) entry[k] = data[k]; });
 		['spaceInside', 'spaceItems', 'spaceSections', 'spaceTitle'].forEach(function (k) { if (typeof entry[k] === 'number') entry[k] = String(entry[k]); }); /* a pasted record may give the four jobs' sizes as numbers */
-		if (data.roles && typeof data.roles === 'object') { entry.roles = data.roles; entry.architrave = 3; }
+		if (data.roles && typeof data.roles === 'object') entry.roles = data.roles;
+		entry.architrave = 5; /* every own style says it is this build's: no frame named is none (liftSlim) */
 		if (data.effects && typeof data.effects === 'object') { var fx0 = effectsOf({ effects: data.effects }, null); if (Object.keys(fx0).length) entry.effects = fx0; } /* only known details, only off their rest */
 		if (data.colours && typeof data.colours === 'object') entry.colours = data.colours;
 		if (typeof data.preset === 'string' && presetById(data.preset)) entry.preset = data.preset; /* a saved style names its preset (2026-10-05) */
@@ -646,7 +796,7 @@
 	   Architrave is Manuel's own site and shows him everything, as before. */
 	var PUBLIC = ['standard']; /* the one left on 2026-10-02; the earlier lists are in the tags styles-archive-0.15.58 and 0.16.0 */
 	function offered(p) {
-		if (READER) return !!(p.host || p.id === DEFAULT || readerPicks().indexOf(p.id) !== -1);
+		if (READER) return !!(isOriginal(p.id) || p.id === DEFAULT || readerPicks().indexOf(p.id) !== -1); /* the theme's own look always stays a reader's choice, under any default, as the owner's Shown to Readers lists it (2026-12-21, Codex) */
 		/* AND WHAT THE SITE ALREADY SHOWS ITS READERS (2026-09-25: Book stood on
 		   Twenty Twenty-Five's "On your site" from before the public four, its tile
 		   was drawn and a press on it found no button, so it did nothing). A choice
@@ -667,7 +817,7 @@
 	/* Do not edit between the markers: change plugin/settings.json and run `node tools/settings-list.mjs`,
 	   which writes this block and then the list again from the running code; --check fails when they part. */
 	var DIALS = ['palette', 'leading', 'face', 'reading'];
-	var OPTS = ['justify', 'dropcap', 'alternates', 'widehead', 'widepicture', 'rounded', 'lines', 'hairlines', 'fills', 'tagsfollow', 'picturehover', 'picturedim', 'pictureframe', 'picturefade'];
+	var OPTS = ['widehead', 'widepicture', 'rounded', 'lines', 'hairlines', 'fills', 'tagsfollow', 'picturehover', 'picturedim', 'pictureframe', 'picturefade', 'justify', 'dropcap', 'alternates'];
 	var TINTS = ['purple', 'brown', 'green', 'blue', 'orange'];
 	var SCOPE = ['article', 'all'];
 	var PICTURES = ['plain', 'bw', 'sepia', 'duo', 'accent', 'grain', 'warm', 'hidden'];
@@ -678,7 +828,7 @@
 	var FADE_EDGES = ['sides', 'bottom', 'all'];
 	var MARKERS = ['yellow', 'green', 'pink', 'blue', 'orange', 'text', 'muted', 'own'];
 	var FRAME_PATTERNS = ['plain', 'dots', 'checker'];
-	var PICKS = { categories: { attr: 'data-categories', list: ['below', 'above', 'hidden'] }, tags: { attr: 'data-tags', list: ['text', 'filled', 'tinted', 'gray', 'outlined'] }, cards: { attr: 'data-cards', list: ['filled', 'outlined', 'raised'] }, quotes: { attr: 'data-quotes', list: ['indented', 'plain', 'sideLine', 'filled'] }, fields: { attr: 'data-fields', list: ['filled', 'outlined', 'raised'] }, paragraphs: { attr: 'data-paragraphs', list: ['spaced', 'indented'] }, capface: { attr: 'data-cap-face', list: ['text', 'bold', 'fraunces', 'title'] }, hyphenate: { attr: 'data-hyphenate', list: ['auto', 'few', 'any', 'off'] }, opening: { attr: 'data-opening', list: ['off', 'big'] }, links: { attr: 'data-links', list: ['both', 'coloured', 'underlined', 'bold', 'wash'] }, pictureEdge: { attr: 'data-picture-edge', list: ['none', 'faint', 'medium', 'strong'] }, fullpicture: { attr: 'data-full-picture', list: ['off', 'on'] }, widefigures: { attr: 'data-wide-figures', list: ['off', 'on'] }, linewidth: { attr: 'data-line-width', list: ['1', '2', '3', '5'] }, buttonstyle: { attr: 'data-button-style', list: ['filled', 'outlined', 'shadow', 'tinted', 'gray', 'text'] }, buttonmedium: { attr: 'data-button-medium', list: ['gray', 'filled', 'tinted', 'outlined', 'shadow', 'text'] }, buttonquiet: { attr: 'data-button-quiet', list: ['text', 'filled', 'tinted', 'gray', 'outlined', 'shadow'] }, buttonshape: { attr: 'data-button-shape', list: ['cards', 'square', 'rounded', 'pill'] }, chosenitem: { attr: 'data-chosen-item', list: ['gray', 'filled', 'outlined', 'bold'] }, pictureshadow: { attr: 'data-picture-shadow', list: ['off', 'soft'] }, piccorners: { attr: 'data-pic-corners', list: ['cards', 'square'] } };
+	var PICKS = { categories: { attr: 'data-categories', list: ['below', 'above', 'hidden'] }, tags: { attr: 'data-tags', list: ['text', 'filled', 'tinted', 'outlined'] }, cards: { attr: 'data-cards', list: ['filled', 'outlined', 'raised'] }, quotes: { attr: 'data-quotes', list: ['indented', 'plain', 'sideLine', 'filled'] }, paragraphs: { attr: 'data-paragraphs', list: ['spaced', 'indented'] }, links: { attr: 'data-links', list: ['both', 'coloured', 'underlined', 'bold', 'wash'] }, pictureEdge: { attr: 'data-picture-edge', list: ['none', 'line', 'shadow'] }, fullpicture: { attr: 'data-full-picture', list: ['off', 'on'] }, widefigures: { attr: 'data-wide-figures', list: ['off', 'on'] }, linewidth: { attr: 'data-line-width', list: ['1', '2', '3', '5'] }, buttonstyle: { attr: 'data-button-style', list: ['filled', 'outlined', 'shadow', 'tinted', 'gray', 'text'] }, buttonmedium: { attr: 'data-button-medium', list: ['gray', 'filled', 'tinted', 'outlined', 'shadow', 'text'] }, buttonquiet: { attr: 'data-button-quiet', list: ['text', 'filled', 'tinted', 'gray', 'outlined', 'shadow'] }, buttonshape: { attr: 'data-button-shape', list: ['cards', 'square', 'rounded', 'pill'] }, chosenitem: { attr: 'data-chosen-item', list: ['gray', 'filled', 'outlined', 'bold'] }, pictureshadow: { attr: 'data-picture-shadow', list: ['off', 'soft'] }, piccorners: { attr: 'data-pic-corners', list: ['cards', 'square'] }, hyphenate: { attr: 'data-hyphenate', list: ['auto', 'few', 'any', 'off'] }, capface: { attr: 'data-cap-face', list: ['text', 'bold', 'fraunces', 'title'] }, fields: { attr: 'data-fields', list: ['filled', 'outlined', 'raised'] }, openingbig: { attr: 'data-opening', list: ['off', 'big'] } };
 	var EFFECTS = {};
 	var LEVELS = {
 		space: { stops: ['xcompact', 'compact', 'standard', 'spacious', 'xspacious'], rest: 'standard', attr: 'data-space', prop: '--space-step' },
@@ -695,16 +845,16 @@
 	var TYPE_DIALS = {
 		title: ['font', 'size', 'weight', 'lineHeight', 'letterSpacing', 'capitals', 'italic', 'align', 'colour'],
 		headings: ['font', 'size', 'weight', 'lineHeight', 'letterSpacing', 'capitals', 'italic', 'align', 'colour'],
-		body: ['size', 'weight', 'letterSpacing', 'capitals', 'italic', 'colour'],
-		quote: ['font', 'size', 'weight', 'lineHeight', 'letterSpacing', 'capitals', 'italic', 'colour'],
-		meta: ['font', 'size', 'categorySize', 'weight', 'lineHeight', 'letterSpacing', 'capitals', 'italic', 'colour'],
-		interface: ['size', 'weight', 'lineHeight', 'letterSpacing', 'capitals', 'italic', 'colour'],
-		code: ['font', 'size', 'weight', 'lineHeight', 'letterSpacing', 'capitals', 'italic', 'colour']
+		body: ['size', 'weight', 'letterSpacing'],
+		quote: ['font', 'size', 'weight', 'lineHeight', 'letterSpacing', 'italic'],
+		meta: ['font', 'size', 'weight', 'lineHeight', 'letterSpacing', 'capitals', 'italic', 'colour'],
+		interface: ['size', 'weight', 'lineHeight', 'letterSpacing', 'capitals'],
+		code: ['font', 'size', 'weight', 'lineHeight', 'letterSpacing']
 	};
 	var TYPE_SIZES = ['-4', '-3', '-2', '-1', '0', '+1', '+2', '+3', '+4', '+5', '+6'];
 	var TYPE_LINE = { tight: 'dense', snug: 'tight', normal: 'default', relaxed: 'airy', loose: 'wide' };
 	var TYPE_LETTER = { tighter: 'm5', tight: 'm2', normal: 'default', wide: 'p2', wider: 'p5', widest: 'p10' };
-	var TYPE_BASE = { title: 64, headings: 36, body: 22, quote: 26, meta: 16, interface: 13, code: 18 };
+	var TYPE_BASE = { title: 64, headings: 40, body: 22, quote: 26, meta: 16, interface: 13, code: 18 };
 	var TYPE_MEANS = { roles: { title: 'The one big line of a page: the article\'s title, a page\'s name.', headings: 'The headings inside the text, and the site\'s name.', body: 'What people read: paragraphs, lists, excerpts, the comments\' words.', quote: 'Quotations and pull quotes.', meta: 'Small facts around the text: dates, authors, categories, tags, captions, names in comments.', interface: 'The site around the text: menus, buttons, fields, labels, section titles.', code: 'Code and keys, inline and in blocks.' }, dials: { font: 'A face id from the list, or body / interface to follow the reading or the interface font. Left out: the theme\'s own.', size: 'Steps from the role\'s own size, each 1.125 times the one before: -1 a little smaller, +1 a little larger, +3 about half again as large. 0 or left out: the theme\'s own.', weight: 'thin 100 to black 900; a face offers the weights it has and falls to the nearest.', lineHeight: 'tight for big titles, snug for headings, normal is the theme\'s own, relaxed for long reading, loose for airy small text.', letterSpacing: 'tighter and tight close large type up, normal is the theme\'s own, wide to widest open small capitals and labels.', capitals: 'true sets the role in capitals.', italic: 'true sets it in italic, where the face has one.', align: 'default (the start), center or right; title and headings.', categorySize: 'meta only: the category line under the title, on the article and its cards. same (the rest): it follows size. Or its own step from its own 26 px, -4 to +6, each 1.125 apart; the dates keep size.', colour: 'text (the text colour), mutedText (Soft text, the quiet colour of dates and captions), accent (the brand colour), or own (the role\'s own colour, colours.<side>.<role>). Left out: text, and for meta mutedText.' } };
 	var ROLES = ['head', 'read', 'quote', 'kicker', 'small', 'comment', 'ui', 'title'];
 	var ROLE_DEFAULT = {
@@ -765,27 +915,28 @@
 	var ROLE_COLOURS = ['ink', 'accent', 'own', 'muted'];
 	var LIST = {
 		labelMax: 40,
-		schema: ['architrave', 'label', 'base', 'reading', 'justify', 'dropcap', 'radius', 'borderWidth', 'titleWidth', 'colourOnHover', 'dimInDark', 'pictureFade', 'pictureFrame', 'pictureWidth', 'categories', 'tagsMatchButtons', 'alternates', 'scope', 'pictureFilter', 'capLines', 'borderStrength', 'links', 'lineLength', 'space', 'spaceInside', 'spaceItems', 'spaceSections', 'spaceTitle', 'frameWidth', 'borderStyle', 'buttonColour', 'buttonShape', 'primaryButton', 'secondaryButton', 'tertiaryButton', 'tags', 'currentItem', 'cards', 'quotes', 'fields', 'paragraphs', 'capface', 'hyphenate', 'pictureCorners', 'pictureShadow', 'pictureEdge', 'opening', 'figureWidth', 'effects', 'roles', 'colours'],
-		choices: { scope: SCOPE, capLines: ['2', '3', '4'], borderStyle: LINE_STYLE },
-		wells: ['background', 'background2', 'card', 'text', 'mutedText', 'accent', 'highlight', 'button', 'title', 'headings', 'body', 'quote', 'meta', 'interface', 'code'],
+		schema: ['architrave', 'label', 'base', 'reading', 'textEdge', 'radius', 'borderWidth', 'titleWidth', 'colourOnHover', 'dimInDark', 'pictureFrame', 'pictureWidth', 'categories', 'pictureFilter', 'borderStrength', 'links', 'lineLength', 'space', 'spaceInside', 'spaceItems', 'spaceSections', 'spaceTitle', 'frameWidth', 'buttonColour', 'buttonShape', 'primaryButton', 'secondaryButton', 'tertiaryButton', 'tags', 'currentItem', 'cards', 'quotes', 'paragraphs', 'pictureEdge', 'opening', 'effects', 'roles', 'colours'],
+		choices: {  },
+		wells: ['background', 'background2', 'card', 'text', 'mutedText', 'accent', 'highlight', 'button', 'title', 'headings', 'meta'],
 		meaning: {
-			architrave: 'Always 1. Marks the JSON as a style record.',
+			architrave: 'Marks the JSON as a style record; write 5 (since 2026-12-10). A record saying 1 to 3, or nothing, was written before the frame rested off: there a pictureFrame left out keeps plain. A record saying 1 to 4, or nothing, was written before the accent rested off: there an accent left out (no colours.<side>.accent, no preset) keeps the theme\'s purple, #7444b4 by day and #b88efc by night.',
 			label: 'The name on the tile.',
 			base: 'The built-in style this record starts from; every key left out rests on it. See examples for what each base is.',
 			palette: 'Retired 2026-10-03 and still read: a pair other than neutral is written out as its background and text on both sides.',
 			reading: 'The reading size step of the article, a fluid rung and not a pixel value; default is about 22px on a desktop. Do not set a size for a monospaced reading face, its phone floor is handled by the theme.',
-			justify: 'Justified paragraphs with hyphenation.',
-			dropcap: 'A large initial on the first paragraph; capLines is its height in lines.',
-			capLines: 'Height of the initial in lines. Only with dropcap.',
-			radius: 'The corners of cards, buttons, fields and pictures: none (square), small, medium (the theme\'s own), large or xlarge. One step re-cuts every corner together; corners inside corners stay sums.',
+			textEdge: 'The right edge of paragraphs: ragged (the rest: no hyphens), hyphens (ragged, words broken where they may) or justified (flush both sides, always with hyphens).',
+			justify: 'Retired 2026-12-08 and still read: true becomes textEdge justified.',
+			dropcap: 'Retired 2026-12-08 and still read: true becomes opening dropcap2, dropcap3 or dropcap4 by capLines (a drop cap wins over big).',
+			capLines: 'Retired 2026-12-08 and still read: the drop cap\'s height, part of opening (dropcap2, dropcap3, dropcap4).',
+			radius: 'The corners of cards, buttons, fields and pictures: none (square), small, medium, large or xlarge, each a real size, or theme: another theme\'s own corners untouched, where Original and a copy of it start (on Architrave theme reads as medium). One step re-cuts every corner together; a box around a rounded part takes the corner rule: its gap and line plus the inner corner, never more than twice the inner corner.',
 			rounded: 'Retired 2026-10-03 and still read: false becomes radius none.',
 			borderWidth: 'How wide every line is: the lines between rows, around buttons and the line of an outlined card, quote or field. none (the theme\'s own: no lines but link underlines), hairline (half a pixel), or 1, 2, 3 or 5 px. It adds no line to a filled box: that is the Cards, Quotes and Fields rows\' choice.',
 			lines: 'Retired 2026-10-03 and still read: false becomes borderWidth none; true takes linewidth (and hairline with hairlines).',
 			borderStrength: 'How strong the lines are: the text colour\'s share in the line colour, 10, 20, 45 (the theme\'s own), 70 or 100 per cent. Only with a borderWidth.',
 			line: 'Retired 2026-10-03 and still read: the lines\' strength becomes borderStrength, the same steps.',
 			corners: 'Retired 2026-10-03 and still read: the corner size becomes radius (small, medium, large, xlarge).',
-			marker: 'Retired 2026-10-03 and still read: true becomes colours.<side>.highlight, the pen\'s colour; false none.',
-			markercolour: 'Retired 2026-10-03 and still read: the pen becomes the highlight\'s colour (text and muted become yellow).',
+			marker: 'Retired 2026-10-03 and still read: true becomes colours.<side>.highlight, the pen\'s colour (the grey pen in a record of architrave 5, the yellow before); false none.',
+			markercolour: 'Retired 2026-10-03 and still read: the pen becomes the highlight\'s colour (text and muted become the grey pen in a record of architrave 5, yellow before).',
 			lineLength: 'How many letters a line of reading text holds: 60 to 88 in steps of 4; 72 is the theme\'s own (45 to 75 is the classic range for comfortable reading). The column grows with the text size. On another theme it sets the theme\'s content width.',
 			measure: 'Retired 2026-10-03 and still read: the line length is lineLength now, the same steps.',
 			space: 'The space of the page: xcompact, compact, standard, spacious or xspacious. Standard is the rest, the theme\'s own. Each kind of gap moves by its own amount: inside a group a little, between items more, between sections most, so what belongs together stays together. The reading text of an article keeps its own rhythm.',
@@ -798,7 +949,7 @@
 			framepattern: 'Retired 2026-10-03 and still read: with the frame on, becomes pictureFrame (plain, dots, checker).',
 			titleWidth: 'How wide the article\'s title, categories and date stand: content (the reading column, the rest) or wide (the theme\'s wide width, as the wide top picture). WordPress\'s own words. Architrave\'s page only.',
 			widehead: 'Retired 2026-10-03 and still read: true becomes titleWidth wide.',
-			pictureWidth: 'How wide the article\'s first picture stands: content (the reading column, the rest), wide (the theme\'s wide width) or full (edge to edge across the paper, a low 21:9 banner with square corners). WordPress\'s own words. Architrave\'s page only.',
+			pictureWidth: 'How wide the article\'s pictures stand: content (the reading column, the rest), wide (the first picture and the pictures in the text step out to the theme\'s wide width) or full (the first picture edge to edge across the paper, a low 21:9 banner with square corners; the pictures in the text wide). WordPress\'s own words. Architrave\'s page only.',
 			widepicture: 'Retired 2026-10-03 and still read: true becomes pictureWidth wide (full with fullpicture on).',
 			fullpicture: 'Retired 2026-10-03 and still read: on, with widepicture, becomes pictureWidth full.',
 			categories: 'Where the line of categories stands on the article and on its cards: below the title (the rest), above it, or hidden. It replaced the switch kickerabove.',
@@ -806,40 +957,40 @@
 			buttonColour: 'What fills the main buttons: accent (the brand colour, the rest), text, or own (colours.<side>.button). The links keep the accent either way.',
 			button: 'Retired 2026-10-03 and still read: becomes buttonColour (ink is text).',
 			inkbutton: 'Retired 2026-09-26 and still read: true becomes button ink.',
-			buttonShape: 'The buttons\' corners: match (the corners every card has, the rest), square, rounded (8 px) or pill. Only with a radius.',
+			buttonShape: 'The buttons\' corners: match (the corners every card has, the rest; Corners at none makes them square) or pill (round ends). Only with a radius.',
 			buttonshape: 'Retired 2026-10-03 and still read: becomes buttonShape (cards is match).',
-			tagsMatchButtons: 'true: the tags\' pills take the buttons\' corner instead of staying round.',
+			tagsMatchButtons: 'Retired 2026-12-08 and dropped: tags keep their own round corners.',
 			tagsfollow: 'Retired 2026-10-03 and still read: becomes tagsMatchButtons.',
-			primaryButton: 'How the main buttons look (the one action, like Subscribe): filled (the rest), outlined, shadow (outlined with a hard shadow), tinted, gray or text (text only), in the button colour.',
+			primaryButton: 'How the main buttons look (the one action, like Subscribe): filled (the rest), tinted, outlined or text (text only), in the button colour.',
 			buttonstyle: 'Retired 2026-10-03 and still read: becomes primaryButton, the same looks.',
-			secondaryButton: 'How the other buttons look (a second choice beside the main one): gray (the rest), filled, tinted, outlined, shadow or text, in the button colour where it has one.',
+			secondaryButton: 'How the other buttons look (a second choice next to the main one): gray (the rest, the theme\'s own), filled, tinted, outlined or text (text only), in the button colour.',
 			buttonmedium: 'Retired 2026-10-03 and still read: becomes secondaryButton, the same looks.',
-			tertiaryButton: 'How the quiet buttons look (small actions, like Share): text (the rest), filled, tinted, gray, outlined or shadow. Architrave\'s alone; another theme has no quiet kind.',
+			tertiaryButton: 'How the quiet buttons look (small actions, like Share): text (the rest, text only), filled, tinted or outlined, in the button colour.',
 			buttonquiet: 'Retired 2026-10-03 and still read: becomes tertiaryButton, the same looks.',
-			tags: 'How the tags at the end of an article look: text (the rest: words, as the theme sets them), or small pills that are filled, tinted, gray or outlined, made from the button colour. Tags follow the buttons gives the pills the buttons\' corner.',
+			tags: 'How the tags at the end of an article look: text (the rest: words, as the theme sets them), or small pills that are filled, tinted or outlined, made from the button colour.',
 			currentItem: 'How the current item is marked (the page you are on in the menu, the open tab): gray (the rest: the theme\'s own mark), filled with the button colour, outlined in it, or bold and underlined.',
 			chosenitem: 'Retired 2026-10-03 and still read: becomes currentItem, the same looks.',
 			linewidth: 'Retired 2026-10-03 and still read: with lines, it becomes borderWidth (1, 2, 3, 5).',
-			cards: 'How cards and boxes look: the theme\'s cards (link cards, the support box) and a box the writer coloured in an article (a Group block with a background): filled (the rest: the card\'s own fill, no line, whatever the Lines slider), outlined (a line on the paper, as wide as the Lines slider says, never under 1 px; a coloured box keeps its colour) or raised (lifted by a shadow).',
+			cards: 'How boxes look: the theme\'s cards (link cards, the support box), a box the writer coloured in an article (a Group block with a background) and the search, comment and sign-up fields: filled (the rest: the fill, no line, whatever the Lines slider), outlined (a line on the paper, as wide as the Lines slider says, never under 1 px; a coloured box keeps its colour) or raised (lifted by a shadow).',
 			quotes: 'How quotes look, in an article and as a quote post: sideLine (set in, with a vertical line at the side, whatever the lines setting; the rest on Architrave), indented (set in from the edge, no line; the rest on another theme), plain (the words alone, not set in) or filled (in a box with its fill and no line, whatever the Lines slider; a quote post\'s card). Quotes are italic.',
 			notes: 'Retired 2026-10-05 and still read: a box the writer coloured follows cards now.',
-			fields: 'How search, comment and sign-up fields look: filled (the rest: the fill, no line, whatever the Lines slider), outlined (a line on the paper, as wide as the Lines slider says) or raised (lifted by a shadow).',
+			fields: 'Retired 2026-12-08 and still read: fields follow cards (Boxes); a style that set only its fields gives that look to cards.',
 			paragraphs: 'Paragraphs spaced apart (the rest) or indented with no space between, as print sets them.',
-			capface: 'The drop cap\'s letter: text (the rest, the reading text\'s own face and weight), bold (the reading face in bold, as the title), fraunces (a soft old-style display capital) or title (the heading role\'s own face, weight, slant and colour). Shows with Drop cap on.',
-			hyphenate: 'Where words break at the line\'s end: auto (the rest: with Justified text, every word that may), few (long words only, on any edge, never on two lines in a row), any (every word that may, on any edge) or off (never).',
-			pictureCorners: 'The pictures\' corners: match (the corners every card and button has, the rest) or square (pictures cut square while cards and buttons keep theirs).',
+			capface: 'Retired 2026-12-08 and dropped: the drop cap\'s letter is the reading text\'s own.',
+			hyphenate: 'Retired 2026-12-08 and still read: any and few become textEdge hyphens (unless justified); auto and off are ragged.',
+			pictureCorners: 'Retired 2026-12-08 and dropped: pictures take the corners every card has (radius none squares them).',
 			piccorners: 'Retired 2026-10-03 and still read: becomes pictureCorners (cards is match).',
-			pictureShadow: 'A soft shadow under the pictures, so a white screenshot stands off a white paper: none (the rest) or soft; by night a faint light edge instead. Architrave\'s page only.',
-			pictureEdge: 'A fine line around pictures without a frame, so a white screenshot keeps its edge on a white paper: none (the rest), faint (the ink at 8 %), medium (16 %) or strong (30 %), drawn inside the picture. Architrave\'s page only.',
+			pictureShadow: 'Retired 2026-12-08 and still read: soft becomes pictureEdge shadow.',
+			pictureEdge: 'So a white screenshot keeps its edge on a white paper: none (the rest), line (a fine line round the picture, the ink at 16 %, drawn inside it) or shadow (a soft shadow under it; by night a faint light edge instead). Architrave\'s page only.',
 			pictureshadow: 'Retired 2026-10-03 and still read: becomes pictureShadow (off is none).',
 			subcolour: 'Retired 2026-10-02 and still read: ink keeps the headings in the ink under a coloured title (roles.headings.colour ink).',
-			opening: 'The article\'s first paragraph speaks up, as a launch page opens on one big sentence: off (the rest) or big (1.4 times the text, medium, in the ink). Architrave\'s page only.',
-			figureWidth: 'How wide the pictures inside the article stand: content (the reading column, the rest) or wide (as the wide top picture, centred, with more air). Architrave\'s page only.',
+			opening: 'How the article\'s first paragraph opens: off (plain, the rest), dropcap2, dropcap3 or dropcap4 (a large first letter two, three or four lines tall) or big (the first paragraph 1.4 times the text, medium, in the ink). big is Architrave\'s page only.',
+			figureWidth: 'Retired 2026-12-08 and still read: the pictures in the text follow pictureWidth; wide under a content pictureWidth makes pictureWidth wide.',
 			widefigures: 'Retired 2026-10-03 and still read: on becomes figureWidth wide.',
 			pillbuttons: 'Retired 2026-09-26 and still read: true becomes buttonshape pill.',
 			centretitle: 'Retired 2026-09-25 and still read: true becomes roles.head.align and roles.kicker.align center, with roles.head.members.sub.align default.',
 			fadeedges: 'Retired 2026-10-03 and still read: with the fade on, becomes pictureFade (bottom, sides, all).',
-			borderStyle: 'solid (the rest), dashed or dotted lines. Dashes are long only with radius none. Only with a borderWidth.',
+			borderStyle: 'Retired 2026-12-08 and dropped: every line is solid.',
 			linestyle: 'Retired 2026-10-03 and still read: becomes borderStyle (solid, dashed, dotted).',
 			fills: 'Retired 2026-10-03 and still read: false becomes fill none.',
 			fill: 'Retired 2026-10-05 and still read: none becomes cards and fields outlined; a strength is dropped (the fills are the colours\' own, the Cards colour).',
@@ -847,25 +998,25 @@
 			quietlevel: 'Retired 2026-10-03 and still read: with soft, the small text\'s strength becomes Soft text\'s own colour (colours.<side>.mutedText).',
 			smallsoft: 'Retired 2026-10-03 and still read: the small text\'s strength becomes Soft text\'s own colour (colours.<side>.mutedText), the text that far toward the background.',
 			links: 'How links in the text are marked: both (the rest: the accent and an underline), coloured (the accent alone, no underline even under the pointer), underlined (the ink with a quiet underline), bold (the ink on a thick underline in the accent, filled with the accent under the pointer) or wash (the ink on a pale wash of the accent, as a highlighter lays it, filled with the accent under the pointer). Not set, a style with soft marks them underlined, and an export leaves it out.',
-			pictureFilter: 'How every image on the site is shown: none (as published, the rest), grayscale, sepia, tinted (in the colour pair\'s paper and text), duotone (paper and accent), grain (film grain), warm, or hidden (no pictures).',
+			pictureFilter: 'How every image on the site is shown: none (as published, the rest), grayscale, sepia, tinted (in the colour pair\'s paper and text), duotone (paper and accent) or hidden (no pictures). With a look, colourOnHover shows the real colours under the pointer.',
 			pictures: 'Retired 2026-10-03 and still read: becomes pictureFilter (plain is none, bw grayscale, duo tinted, accent duotone).',
 			colourOnHover: 'true: the picture look lifts under the pointer and the real colours show. Nothing with pictureFilter none or hidden.',
 			picturehover: 'Retired 2026-10-03 and still read: becomes colourOnHover.',
-			alternates: 'Inter\'s alternate letters: the one with a longer flag, round quotes, commas and apostrophes. Only while the interface face is Inter; the article keeps its own face\'s letters.',
+			alternates: 'Retired 2026-12-08 and dropped: Inter keeps its own letters.',
 			soft: 'Retired 2026-10-03 and still read: true becomes roles.body.colour mutedText, and links underlined.',
 			dimInDark: 'true: pictures are dimmed a little on the dark side.',
 			picturedim: 'Retired 2026-10-03 and still read: becomes dimInDark.',
-			pictureFade: 'The article\'s top picture fades into the paper: none (the rest), bottom, sides (bottom and sides) or all four edges. Architrave\'s page only.',
+			pictureFade: 'Retired 2026-12-08 and dropped: the first picture no longer fades into the paper.',
 			picturefade: 'Retired 2026-10-03 and still read: false becomes pictureFade none; true takes fadeedges.',
-			pictureFrame: 'The frame around pictures: none (a picture stands on the paper with its corner alone), plain (a mat in the fields\' colour, the rest), dots (the dot grid) or checker (a transparency checkerboard). With a borderWidth, a line around it too.',
+			pictureFrame: 'The frame around pictures: none (a picture stands on the paper with its corner alone, the rest) or plain (a mat in the fields\' colour). With a borderWidth, a line around it too. A record before architrave 4 that names no frame keeps plain.',
 			pictureframe: 'Retired 2026-10-03 and still read: false becomes pictureFrame none; true takes framepattern.',
 			darkground: 'Retired 2026-10-03 and still read: true becomes the light side\'s background2, the night\'s own ground (or the dark ground\'s own colour).',
 			hairlines: 'Retired 2026-10-03 and still read: with lines at 1, true becomes borderWidth hairline.',
-			tint: 'Retired 2026-10-03 and still read: the accent\'s name becomes the accent colour on both sides.',
-			scope: 'Legacy. The theme always applies paragraph settings everywhere.',
+			tint: 'Retired 2026-10-03 and still read: the accent\'s name becomes the accent colour on both sides (purple, the rest before architrave 5, only in a record of 5).',
+			scope: 'Retired 2026-12-08 and dropped: paragraph settings apply everywhere, as they did.',
 			effects: 'The extras\' details, one object per effect (title, serif, arrival, cardlight, moving, button, pattern, guides, tint, aurora, pointer, dividers, topline, picglow), each holding only the details that differ from their rest; the effect\'s own switch is its flat pick (titlefinish, headitalics, headarrival, cardlight, buttonfinish, toppattern, guides, greytint, pageglow, movinglight) or, for the last four, its look.',
 			roles: 'Typography by seven roles, named for their job and tied to the HTML every site has. title: the one big line of a page (h1, the post title). headings: the headings inside the text (h2 to h6) and the site\'s name. body: what people read (p, li). quote: quotations. meta: small facts around the text (dates, authors, categories, tags, captions). interface: menus, buttons, fields, labels. code: code, pre, kbd. Every role takes font, size, weight, lineHeight, letterSpacing, capitals, italic; title and headings also align; meta also takes categorySize (the category line under the title, same or its own step); every role also takes a colour (text, mutedText, accent or own). A dial left out is the theme\'s own. size is a step from the role\'s own size (-4 to +6, each 1.125 apart). lineHeight: tight, snug, normal, relaxed, loose. letterSpacing: tighter, tight, normal, wide, wider, widest. Records say architrave 3 (2 before the seven colours); older records with the eight roles are read into the seven.',
-			colours: 'Seven colours per side, named for their job, as hex: background (Paper: the page the text sits on), background2 (Ground: the space around the page and the rails, a theme\'s second background), card (Cards: menus, boxes, fields standing on the page), text, mutedText (Soft text: dates, captions, small facts), accent (the brand colour: links and the main buttons) and highlight (the highlighter\'s colour; left out, none). Beside them the button\'s own colour and each type role\'s own (title, headings, body, quote, meta, interface, code), used with button own and roles.<role>.colour own. Leave out what you do not need: the rest is mixed from background and text. text on background must reach 4.5:1 and accent on background 3:1 on both sides. A background2 on the other side of its background (dark around a light page, light around a dark one) is a dark ground, worn around the page on wide screens with its own words, lines and links. Older records name paper, ink, ground, lift and marker; they are read as these. primary, foreground and muted-foreground are read as accent, text and mutedText.'
+			colours: 'Seven colours per side, named for their job, as hex: background (Paper: the page the text sits on), background2 (Ground: the space around the page and the rails, a theme\'s second background), card (Cards: menus, boxes, fields standing on the page), text, mutedText (Soft text: dates, captions, small facts), accent (the brand colour: links and the main buttons; left out, none: they stand in the text colour) and highlight (the highlighter\'s colour; left out, none; #5e5d59 by day with #a2a19e by night is the grey pen, the date\'s own shade on each side). Beside them the button\'s own colour and each type role\'s own (title, headings, body, quote, meta, interface, code), used with button own and roles.<role>.colour own. Leave out what you do not need: the rest is mixed from background and text. text on background must reach 4.5:1 and accent on background 3:1 on both sides. A background2 on the other side of its background (dark around a light page, light around a dark one) is a dark ground, worn around the page on wide screens with its own words, lines and links. Older records name paper, ink, ground, lift and marker; they are read as these. primary, foreground and muted-foreground are read as accent, text and mutedText.'
 		}
 	};
 	/* <<< THE LIST'S TABLES */
@@ -879,42 +1030,59 @@
 	var COLOUR_ENGINE = { background: 'paper', text: 'ink', background2: 'ground', card: 'lift', highlight: 'marker', mutedText: 'muted' };
 	var COLOUR_PUBLIC = { paper: 'background', ink: 'text', ground: 'background2', lift: 'card', marker: 'highlight', muted: 'mutedText' };
 	var COLOUR_KEYS = ['background', 'background2', 'card', 'text', 'mutedText', 'accent', 'highlight'];
-	var ROLE_WELLS = ['title', 'headings', 'body', 'quote', 'meta', 'interface', 'code'];
+	var ROLE_WELLS = ['title', 'headings', 'meta']; /* own colours on Title, Headings and Small text only (2026-12-08): Reading text, Quotes, Interface and Code left (liftSlim) */
 	var WELL_KEYS = COLOUR_KEYS.concat(['button'], ROLE_WELLS);
 	var BESIDE_PRESET = ['button', 'highlight', 'mutedText'].concat(ROLE_WELLS); /* wells that sit beside a preset: choosing one keeps the preset */
 	var ENGINE_WELLS = ['paper', 'ink', 'accent', 'button', 'ground', 'lift', 'marker', 'muted', 'inverse'].concat(ROLE_WELLS);
-	var PENS = { yellow: '#fff347', green: '#b4f07c', pink: '#ffb0d8', blue: '#a4d8ff', orange: '#ffc46e' };
-	function penOf(hex) { var h = String(hex || '').toLowerCase(); return Object.keys(PENS).filter(function (n) { return PENS[n] === h; })[0] || ''; }
+	var PENS = { yellow: '#fff347', green: '#b4f07c', pink: '#ffb0d8', blue: '#a4d8ff', orange: '#ffc46e', muted: NEUTRAL_PEN.light };
+	function penOf(hex) { var h = String(hex || '').toLowerCase(); if (h === NEUTRAL_PEN.dark) return NEUTRAL_PEN.pen; return Object.keys(PENS).filter(function (n) { return PENS[n] === h; })[0] || ''; } /* the grey pen is a pair: its night colour is the same pen */
 	var TYPE_COLOURS = ['text', 'mutedText', 'accent', 'own'];
 	function typeColourRest(role) { return role === 'meta' ? 'mutedText' : 'text'; } /* small text rests on Soft text, every other role on the text */
-	var ENGINE_ONLY = ['palette', 'tint', 'soft', 'softlevel', 'quietlevel', 'smallsoft', 'marker', 'markercolour', 'darkground', 'measure', 'widehead', 'widepicture', 'fullpicture', 'widefigures', 'rounded', 'corners', 'lines', 'linewidth', 'hairlines', 'line', 'linestyle', 'fills', 'button', 'buttonshape', 'buttonstyle', 'buttonmedium', 'buttonquiet', 'tagsfollow', 'chosenitem', 'pictures', 'picturehover', 'picturedim', 'pictureframe', 'framepattern', 'framewidth', 'picturefade', 'fadeedges', 'pictureshadow', 'piccorners', 'fill']; /* fill left the record too (2026-10-05): the engine keeps its level at the rest */
+	var ENGINE_ONLY = ['palette', 'tint', 'soft', 'softlevel', 'quietlevel', 'smallsoft', 'marker', 'markercolour', 'darkground', 'measure', 'widehead', 'widepicture', 'fullpicture', 'widefigures', 'rounded', 'corners', 'lines', 'linewidth', 'hairlines', 'line', 'linestyle', 'fills', 'button', 'buttonshape', 'buttonstyle', 'buttonmedium', 'buttonquiet', 'tagsfollow', 'chosenitem', 'pictures', 'picturehover', 'picturedim', 'pictureframe', 'framepattern', 'framewidth', 'picturefade', 'fadeedges', 'pictureshadow', 'piccorners', 'fill', 'justify', 'hyphenate', 'dropcap', 'capLines', 'capface', 'alternates', 'scope', 'fields', 'openingbig']; /* the slimmer window (2026-12-08): worked out from textEdge, opening and cards, or at their rest */ /* fill left the record too (2026-10-05): the engine keeps its level at the rest */
 	/* THE LAYOUT IN WORDPRESS'S WORDS (Manuel, 2026-10-03, lab/the-layout.html: "make it that AI loves it,
 	   and WordPress still work"): the line length in letters, and each part that can step out of the reading
 	   column by WordPress's own alignment words, content, wide or full. Records, tweaks and the window name
 	   these; the engine still stamps what it did (measure, widehead, widepicture, fullpicture, widefigures),
 	   worked out from them (optionOn, pickOf, levelOf). */
-	var LAYOUT = { lineLength: { list: ['60', '64', '68', '72', '76', '80', '84', '88'], rest: '72' }, titleWidth: { list: ['content', 'wide'], rest: 'content' }, pictureWidth: { list: ['content', 'wide', 'full'], rest: 'content' }, figureWidth: { list: ['content', 'wide'], rest: 'content' },
+	var LAYOUT = { lineLength: { list: ['60', '64', '68', '72', '76', '80', '84', '88'], rest: '72' }, titleWidth: { list: ['content', 'wide'], rest: 'content' }, pictureWidth: { list: ['content', 'wide', 'full'], rest: 'content' }, 
+		/* THE SLIMMER WINDOW (2026-12-08, the keep/cut audit approved by the owner): Text edge and Opening paragraph are one row
+		   each now, each one key: textEdge for Justified text with Hyphens, opening for Drop cap, its height and the opening sentence.
+		   The engine still stamps justify, hyphenate, dropcap and data-dropcap-lines, worked out from these (optionOn, pickOf,
+		   capLinesOf). figureWidth left: Pictures in the text follow pictureWidth (content keeps them in the column, wide and
+		   full set them wide). liftLayout reads every old key into these. */
+		textEdge: { list: ['ragged', 'hyphens', 'justified'], rest: 'ragged' }, opening: { list: ['off', 'dropcap2', 'dropcap3', 'dropcap4', 'big'], rest: 'off' },
 		/* CORNERS AND LINES IN CSS'S WORDS (Manuel, 2026-10-03, lab/the-corners-and-lines.html): one key per row,
 		   None first where the row can be off; the engine stamps rounded, corners, lines, linewidth, hairlines,
 		   line, linestyle, fills and fill as before, worked out from these. */
-		radius: { list: ['none', 'small', 'medium', 'large', 'xlarge'], rest: 'medium' }, borderWidth: { list: ['none', 'hairline', '1', '2', '3', '5'], rest: 'none' }, borderStyle: { list: ['solid', 'dashed', 'dotted'], rest: 'solid' }, borderStrength: { list: ['10', '20', '45', '70', '100'], rest: '45' },
+		radius: { list: ['none', 'small', 'medium', 'large', 'xlarge', 'theme'], rest: 'medium' }, /* theme: another theme's own corners, untouched (radiusTheme) */ borderWidth: { list: ['none', 'hairline', '1', '2', '3', '5'], rest: 'none' }, borderStrength: { list: ['10', '20', '45', '70', '100'], rest: '45' },
 		/* THE BUTTONS IN THE NAMES DESIGN SYSTEMS USE (Manuel, 2026-10-03, "ok do it. go"; lab/the-buttons.html):
 		   the three levels primary, secondary, tertiary, the colour's text as the colour page says it, the
 		   shape's match for the cards' own corner, the current item as the web names it. */
-		buttonColour: { list: ['accent', 'text', 'own'], rest: 'accent' }, buttonShape: { list: ['match', 'square', 'rounded', 'pill'], rest: 'match' },
-		primaryButton: { list: ['filled', 'outlined', 'shadow', 'tinted', 'gray', 'text'], rest: 'filled' }, secondaryButton: { list: ['gray', 'filled', 'tinted', 'outlined', 'shadow', 'text'], rest: 'gray' }, tertiaryButton: { list: ['text', 'filled', 'tinted', 'gray', 'outlined', 'shadow'], rest: 'text' },
-		tagsMatchButtons: { list: [false, true], rest: false }, currentItem: { list: ['gray', 'filled', 'outlined', 'bold'], rest: 'gray' },
+		buttonColour: { list: ['accent', 'text', 'own'], rest: 'accent' }, buttonShape: { list: ['match', 'pill'], rest: 'match' }, /* square and rounded 8 left (2026-12-08): square comes from Corners at none */
+		/* FOUR LOOKS (2026-12-08): shadow and gray left; gray stays on Other alone, where it is the theme's own rest */
+		primaryButton: { list: ['filled', 'tinted', 'outlined', 'text'], rest: 'filled' }, secondaryButton: { list: ['gray', 'filled', 'tinted', 'outlined', 'text'], rest: 'gray' }, tertiaryButton: { list: ['text', 'filled', 'tinted', 'outlined'], rest: 'text' },
+		currentItem: { list: ['gray', 'filled', 'outlined', 'bold'], rest: 'gray' },
 		/* THE PICTURES, ONE KEY PER ROW (Manuel, 2026-10-03, "ok do it. go"; lab/the-pictures.html), None first */
-		pictureFilter: { list: ['none', 'grayscale', 'sepia', 'tinted', 'duotone', 'grain', 'warm', 'hidden'], rest: 'none' }, colourOnHover: { list: [false, true], rest: false }, dimInDark: { list: [false, true], rest: false },
-		pictureFrame: { list: ['none', 'plain', 'dots', 'checker'], rest: 'plain' }, frameWidth: { list: ['4', '8', '12', '16', '24', '32'], rest: '8' }, pictureFade: { list: ['none', 'bottom', 'sides', 'all'], rest: 'none' },
-		pictureShadow: { list: ['none', 'soft'], rest: 'none' }, pictureCorners: { list: ['match', 'square'], rest: 'match' } };
+		pictureFilter: { list: ['none', 'grayscale', 'sepia', 'tinted', 'duotone', 'hidden'], rest: 'none' }, colourOnHover: { list: [false, true], rest: false }, dimInDark: { list: [false, true], rest: false },
+		pictureFrame: { list: ['none', 'plain'], rest: 'none' } /* the frame rests off (the owner, 2026-12-10); an older record keeps its frame (liftSlim) */, frameWidth: { list: ['4', '8', '12', '16', '24', '32'], rest: '8' } }; /* Fade first picture and Picture corners left, Picture shadow went into pictureEdge (2026-12-08) */
 	var FILTER_ENGINE = { none: 'plain', grayscale: 'bw', tinted: 'duo', duotone: 'accent' };
 	var RENAMED_PICK = { buttonstyle: 'primaryButton', buttonmedium: 'secondaryButton', buttonquiet: 'tertiaryButton', buttonshape: 'buttonShape', chosenitem: 'currentItem' }; /* the engine's pick, from its new name */
 	/* THE SURFACES IN ONE SET OF WORDS (2026-10-03): the saved word, and the engine's own it stamps */
 	var SURFACE_ENGINE = { cards: { filled: 'box', outlined: 'outline', raised: 'raised' }, quotes: { indented: 'indent', sideLine: 'line', plain: 'plain', filled: 'box' }, notes: { filled: 'flat', outlined: 'box', raised: 'raised' }, fields: { filled: 'flat', outlined: 'box', raised: 'raised' } };
 	function surfaceWord(key, v) { var m = SURFACE_ENGINE[key]; if (!m || m[v]) return v; var w = Object.keys(m).filter(function (k) { return m[k] === v; })[0]; return w || v; }
-	function layoutOwn(k) { var L = LAYOUT[k], s = byId(current), b = s && byId(baseOf(s)); if (s && L.list.indexOf(s[k]) !== -1) return s[k]; if (b && L.list.indexOf(b[k]) !== -1) return b[k]; return L.rest; }
-	function layoutOf(k) { var tw = readTweaks()[current]; return tw && LAYOUT[k].list.indexOf(tw[k]) !== -1 ? tw[k] : layoutOwn(k); }
+	/* EVERY CORNER STEP A REAL SIZE (2026-12-21, Manuel on Twenty Twenty-Five: the middle step was the roundest, a pill, with less
+	   on both sides; Codex). On another theme Medium was not a size but the theme's own corners (its pill buttons, its 4 px fields),
+	   so Small, the theme's pill and Very large stood in a row. The theme's own is `theme` now, where Original and a copy of it
+	   start; every step the owner picks is the size it says, Medium 10 px too, and the way back is to `theme`. Architrave has no
+	   other corners than its own steps: there `theme` reads as medium. Copies of Original came 2026-12-06, after 0.57.1, the last
+	   release, so no released record says medium for the theme's own. */
+	function radiusTheme(s) { return GUEST && (!s || s.id === 'host' || s.bare); }
+	function layoutOwn(k) {
+		var L = LAYOUT[k], s = byId(current), b = s && byId(baseOf(s));
+		if (k === 'radius' && radiusTheme(s)) return s && s.id !== 'host' && L.list.indexOf(s[k]) !== -1 ? s[k] : 'theme';
+		if (s && L.list.indexOf(s[k]) !== -1) return s[k]; if (b && L.list.indexOf(b[k]) !== -1) return b[k]; return L.rest;
+	}
+	function layoutOf(k) { var tw = readTweaks()[current], v = tw && LAYOUT[k].list.indexOf(tw[k]) !== -1 ? tw[k] : layoutOwn(k); return v === 'theme' && !radiusTheme(byId(current)) ? 'medium' : v; }
 	function inRecord(k) { return ENGINE_ONLY.indexOf(k) === -1; }
 	function colourKey(k) { return COLOUR_PUBLIC[k] || k; }
 	function engineSide(o) { var out = {}; Object.keys(o || {}).forEach(function (k) { if (o[k] !== undefined) out[COLOUR_ENGINE[k] || k] = o[k]; }); return out; }
@@ -930,6 +1098,44 @@
 	/* Original's own paper, text and ground, as measured on its two sides (2026-10-03); the one pair left */
 	function paperNow(side) { return side === 'dark' ? '#373737' : '#ffffff'; }
 	function inkOf(side) { return side === 'dark' ? '#dfdfdf' : '#232323'; }
+	/* THE THEME'S OWN BACKGROUND AND TEXT, READ FROM THE PAGE (2026-12-19, Manuel: "if I change one of them, all of them go
+	   back"): a style may hold one of the pair alone (Revert takes back a Text, the Background stays), and the pair is drawn
+	   only whole; the missing one is the theme's own, read once a side with the style's colours off, as Revert promises */
+	var THEME_HALF = {};
+	function themeHalf(side) {
+		var hadT = root.getAttribute('data-theme'), base = String(hadT || 'neutral-light').replace(/-(light|dark)$/, ''), key = base + '|' + side; /* each palette its own (Codex) */
+		if (THEME_HALF[key]) return THEME_HALF[key];
+		var out = { paper: paperNow(side), ink: inkOf(side) };
+		if (GUEST) { /* another theme: its own pair as measured (rec.colours of the host tile), the old numbers until it is */
+			var h = byId('host'), hc = h && h.colours && h.colours[side];
+			if (hc && /^#[0-9a-f]{6}$/i.test(hc.paper || '') && /^#[0-9a-f]{6}$/i.test(hc.ink || '')) { out = { paper: hc.paper.toLowerCase(), ink: hc.ink.toLowerCase() }; THEME_HALF[key] = out; }
+			return out;
+		}
+		var hadC = root.getAttribute('data-colours');
+		var px = function (v) {
+			v = String(v || '').trim();
+			if (!v || !(window.CSS && CSS.supports && CSS.supports('color', v))) return ''; /* nothing, or not a colour: the old number stays (Codex) */
+			if (/^#[0-9a-f]{6}$/i.test(v)) return v.toLowerCase();
+			try { var cv = document.createElement('canvas'); cv.width = cv.height = 1; var cx = cv.getContext('2d'); cx.fillStyle = v; cx.fillRect(0, 0, 1, 1); var d = cx.getImageData(0, 0, 1, 1).data; return d[3] < 128 ? '' : '#' + [d[0], d[1], d[2]].map(function (n) { return ('0' + n.toString(16)).slice(-2); }).join(''); } catch (e) { return ''; }
+		};
+		try {
+			root.removeAttribute('data-colours'); root.setAttribute('data-theme', base + '-' + side);
+			var cs = window.getComputedStyle(root), P = px(cs.getPropertyValue('--surface-base')), I = px(cs.getPropertyValue('--text-primary'));
+			if (P) out.paper = P; if (I) out.ink = I;
+		} catch (e) { /* the old numbers */ } finally {
+			if (hadT !== null) root.setAttribute('data-theme', hadT); else root.removeAttribute('data-theme');
+			if (hadC !== null) root.setAttribute('data-colours', hadC);
+		}
+		return (THEME_HALF[key] = out);
+	}
+	/* the text that comes back beside a background must read on it (4.5), as the window's own choice does: the theme's, else
+	   the theme's other side's, else black or white, whichever reads best */
+	function readableInk(paper, side) {
+		var first = themeHalf(side).ink; if (contrast(paper, first) >= 4.5) return first;
+		var best = function (l) { return l.sort(function (a, b) { return contrast(paper, b) - contrast(paper, a); })[0]; };
+		var two = best([first, themeHalf('light').ink, themeHalf('dark').ink]);
+		return contrast(paper, two) >= 4.5 ? two : best(['#000000', '#ffffff']);
+	}
 	function canvasOf(side) { return side === 'dark' ? '#2b2b2b' : '#ebebeb'; }
 	/* THE QUOTE'S SLANT RESTS WHERE THE THEME PUTS IT (2026-09-27, found by the new
 	   window's check): Architrave sets its quotes in italic, so its rest is italic and the
@@ -1340,21 +1546,24 @@
 		return false;
 	}
 	/* The seven as a record or a tweak carries them, known values only. */
-	function typeOf(src) {
+	/* GIVEN BACK TO THE THEME (review 6 #2): in a tweak, a role's dial set to null takes the style's own value away, so
+	   Undo or a version can give a dial the theme's own again over a saved record that sets it (Title capitals on, saved,
+	   Undo). Only a tweak says it (marks: typeOf(tweak, true)); the window shows no such choice. */
+	function typeOf(src, marks) {
 		var out = {}, R = src && src.roles;
 		if (!R || typeof R !== 'object') return out;
 		TYPE_ROLES.forEach(function (r) {
 			var o = R[r], k = {};
 			if (!o || typeof o !== 'object') return;
-			TYPE_DIALS[r].forEach(function (d) { if (typeOk(r, d, o[d])) k[d] = d === 'weight' ? WEIGHT_ALIAS[o[d]] || o[d] : d === 'size' || d === 'categorySize' ? String(o[d]) : o[d]; });
+			TYPE_DIALS[r].forEach(function (d) { if (marks && o[d] === null) k[d] = null; else if (typeOk(r, d, o[d])) k[d] = d === 'weight' ? WEIGHT_ALIAS[o[d]] || o[d] : d === 'size' || d === 'categorySize' ? String(o[d]) : o[d]; });
 			if (Object.keys(k).length) out[r] = k;
 		});
 		return out;
 	}
 	/* The style's seven with this browser's changes over them. */
 	function typeNow() {
-		var a = typeOf(byId(current)), b = typeOf(readTweaks()[current]);
-		Object.keys(b).forEach(function (r) { a[r] = a[r] || {}; Object.keys(b[r]).forEach(function (d) { a[r][d] = b[r][d]; }); });
+		var a = typeOf(byId(current)), b = typeOf(readTweaks()[current], true);
+		Object.keys(b).forEach(function (r) { a[r] = a[r] || {}; Object.keys(b[r]).forEach(function (d) { if (b[r][d] === null) delete a[r][d]; else a[r][d] = b[r][d]; }); if (!Object.keys(a[r]).length) delete a[r]; });
 		return a;
 	}
 	function engineValue(dial, v) {
@@ -1420,22 +1629,60 @@
 	function engineOf(src) { return engineFrom(typeOf(src), false); }
 	/* The names that ARE the theme's own: a value that says one of them is no value. */
 	var TYPE_REST = { size: '0', categorySize: 'same', lineHeight: 'normal', letterSpacing: 'normal', align: 'default' };
+	/* THE WEIGHT A TEXT RESTS ON (2026-12-15, the Type page): Reading text on regular. Headings on medium, as the theme draws its h2 (the
+	   window said Semi Bold); on semibold once the style sets the title's weight, the member's own rest is written then (engineFrom).
+	   Another theme's headings keep the old word. Slid back to its rest the dial is given back, not written, or the style said Edited
+	   with nothing changed. Only where the style names none. */
+	/* and its size: the list's, the theme's own h2 as it is drawn (22 x 1.8182 = 40; it said 36 until 2026-12-15); another theme's keeps the old number */
+	/* another theme's headings: their own size, measured as the weight is (2026-12-19: Twenty Twenty-Five's h2 is 32, the window said 36);
+	   read through the size the style puts on them, so the base stays the theme's own; no heading on the page: the old 36 */
+	var GUEST_HEAD_PX = 0, GUEST_HEAD_AT = 0;
+	function guestHeadPx() {
+		if (GUEST_HEAD_PX && GUEST_HEAD_AT === window.innerWidth) return GUEST_HEAD_PX; /* a fluid size moves with the window (Codex) */
+		GUEST_HEAD_AT = window.innerWidth;
+		var h = guestHeading(); if (!h) return 36;
+		var px = parseFloat(window.getComputedStyle(h).fontSize), f = typeFactor(String((typeNow().headings || {}).size || '0')) || 1;
+		return px ? (GUEST_HEAD_PX = Math.round(px / f)) : 36;
+	}
+	function typeBase(role) { return role === 'headings' && window.architravePanelGuest ? guestHeadPx() : TYPE_BASE[role] || 16; }
+	/* ANOTHER THEME'S HEADINGS REST ON THEIR OWN WEIGHT, AS DRAWN (2026-12-19, the full check on Twenty Twenty-Five: its
+	   headings are Regular, the window said Semi Bold, and putting the weight back wrote Semi Bold as a change). Read once from a
+	   heading on the page with the style's own weight lifted for that moment; none on the page: the old word. */
+	var GUEST_HEAD_W = null;
+	function guestHeading() { /* an h2 of the content first (the size the row names is an h2's), never the post's title; h3 only where there is none (Codex) */
+		var ok = function (e) { return !e.closest('.reading-panel, #ldp-window, .architrave-panel-opener, #wpadminbar, .wp-block-post-title') && !e.matches('.wp-block-post-title') && e.getClientRects().length; };
+		var tries = ['.wp-block-post-content h2', 'main h2.wp-block-heading', '.wp-block-post-content h3', 'main h3.wp-block-heading'];
+		for (var i = 0; i < tries.length; i++) { var h = [].filter.call(document.querySelectorAll(tries[i]), ok)[0]; if (h) return h; }
+		return null;
+	}
+	function guestHeadWeight() {
+		if (GUEST_HEAD_W) return GUEST_HEAD_W;
+		var h = guestHeading();
+		if (!h) return 'semibold';
+		var lifted = [].filter.call(root.attributes, function (a) { return /^data-head(-m-[\w-]+)?-weight$/.test(a.name); }).map(function (a) { return [a.name, a.value]; }), n; /* the headings' own and their members' */
+		try { lifted.forEach(function (a) { root.removeAttribute(a[0]); }); n = parseInt(window.getComputedStyle(h).fontWeight, 10); } finally { lifted.forEach(function (a) { root.setAttribute(a[0], a[1]); }); }
+		if (!n) return 'semibold';
+		var best = 'regular'; Object.keys(WEIGHT).forEach(function (k) { if (Math.abs(WEIGHT[k] - n) < Math.abs(WEIGHT[best] - n)) best = k; });
+		return (GUEST_HEAD_W = best);
+	}
+	function weightRest(role) { return role === 'body' ? 'regular' : role === 'headings' ? (window.architravePanelGuest ? guestHeadWeight() : (typeNow().title || {}).weight !== undefined ? 'semibold' : 'medium') : undefined; }
 	function typeRest(role, d) { return d === 'colour' ? typeColourRest(role) : TYPE_REST[d]; }
 	/* A style's seven with a tweak over them, as a record writes them: what is left out is the theme's own. */
 	function typeMerged(s, tw) {
-		var a = typeOf(s), b = typeOf(tw), out = {};
-		Object.keys(b).forEach(function (r) { a[r] = a[r] || {}; Object.keys(b[r]).forEach(function (d) { a[r][d] = b[r][d]; }); });
+		var a = typeOf(s), b = typeOf(tw, true), out = {};
+		Object.keys(b).forEach(function (r) { a[r] = a[r] || {}; Object.keys(b[r]).forEach(function (d) { if (b[r][d] === null) delete a[r][d]; else a[r][d] = b[r][d]; }); });
 		Object.keys(a).forEach(function (r) { var o = {}; Object.keys(a[r]).forEach(function (d) { if (typeRest(r, d) !== a[r][d]) o[d] = a[r][d]; }); if (Object.keys(o).length) out[r] = o; });
 		return out;
 	}
 	/* A tweak's seven: only what differs from the style's own (or, where the style names none, from the theme's). */
 	function typeTweak(e, s) {
-		var t = typeOf(e), own = typeOf(s), out = {};
+		var t = typeOf(e, true), own = typeOf(s), out = {};
 		Object.keys(t).forEach(function (r) {
 			var o = {};
 			Object.keys(t[r]).forEach(function (d) {
 				var mine = own[r] && own[r][d];
-				if (mine !== undefined ? t[r][d] !== mine : typeRest(r, d) !== t[r][d]) o[d] = t[r][d];
+				if (t[r][d] === null) { if (mine !== undefined) o[d] = null; } /* given back: only over a style that sets it */
+				else if (mine !== undefined ? t[r][d] !== mine : typeRest(r, d) !== t[r][d]) o[d] = t[r][d];
 			});
 			if (Object.keys(o).length) out[r] = o;
 		});
@@ -1523,7 +1770,8 @@
 	   the number they set, so the slider, the stylesheet and the saved style
 	   all say the same thing; the old names still resolve (TRACK_ALIAS). */
 	/* Four more at each end (Manuel, 2026-09-18: "a little bit more values"): the ladder runs -0.25em to 0.25em. */
-	var TRACK = { m25: '-0.25em', m22: '-0.225em', m20: '-0.2em', m17: '-0.175em', m15: '-0.15em', m12: '-0.125em', m10: '-0.1em', m7: '-0.075em', m5: '-0.05em', m2: '-0.025em', m1: '-0.0125em', 'default': '0', p1: '0.0125em', p2: '0.025em', p5: '0.05em', p7: '0.075em', p10: '0.1em', p12: '0.125em', p15: '0.15em', p17: '0.175em', p20: '0.2em', p22: '0.225em', p25: '0.25em' }; /* the half steps either side of normal joined 2026-09-26: the reference behind Instrument sets its 20-32px headings at -0.012em, halfway between the heading's tight rest and normal, which no whole step could reach. Letter spacing only; word spacing keeps its steps. */
+	/* the rest is 0em, not a bare 0: a step is added to a heading's own in calc(), and calc(0.01em + 0) is no length (Codex, 2026-12-20) */
+	var TRACK = { m25: '-0.25em', m22: '-0.225em', m20: '-0.2em', m17: '-0.175em', m15: '-0.15em', m12: '-0.125em', m10: '-0.1em', m7: '-0.075em', m5: '-0.05em', m2: '-0.025em', m1: '-0.0125em', 'default': '0em', p1: '0.0125em', p2: '0.025em', p5: '0.05em', p7: '0.075em', p10: '0.1em', p12: '0.125em', p15: '0.15em', p17: '0.175em', p20: '0.2em', p22: '0.225em', p25: '0.25em' }; /* the half steps either side of normal joined 2026-09-26: the reference behind Instrument sets its 20-32px headings at -0.012em, halfway between the heading's tight rest and normal, which no whole step could reach. Letter spacing only; word spacing keeps its steps. */
 	/* TRACK_ALIAS: the list's tables above (plugin/settings.json). */
 	/* WORDS_ALIAS: the list's tables above (plugin/settings.json). */
 	var TRACKING = Object.keys(TRACK);
@@ -1597,7 +1845,8 @@
 			var v = roleOf(role), p = '--' + role + '-', rest = ROLE_DEFAULT[role], s0 = byId(current);
 			/* what the reader set by hand under a guest's own look: stamped even when it equals our rest (see setRole) */
 			var hostTw = window.architravePanelGuest && !isLook(current) ? engineOf(readTweaks()[current] || {})[role] || {} : {};
-			var styleE = engineOf(s0)[role] || {};
+			/* the style's own: on a step that landed, the record as the save will write it (see A STEP THAT LANDED) */
+			var styleE = (s0 && s0.site && landedOn(current) ? engineFrom(typeMerged(s0, readTweaks()[current] || {}), false) : engineOf(s0))[role] || {};
 			/* A FOLLOWER'S FACE IS ALWAYS WRITTEN OUT (2026-09-22), the anchor's
 			   token or the pinned family, never left to a stylesheet fallback:
 			   the fallbacks say six different things (--font-reading here,
@@ -1635,8 +1884,9 @@
 					var own = (!m.lead && v.members && v.members[m.id]) || {}, any = false;
 					memberDialsOf(role, m.id).forEach(function (d) {
 						var tok = p + ({ caps: 'case', italic: 'style' }[d] || d) + '-' + m.id, attr = 'data-' + role + '-m-' + m.id + '-' + d, val = null, said = null;
-						if (d === 'size' && own.factor !== undefined) { val = String(own.factor); said = String(Math.round(m.rest * own.factor)); }
-						else if (own[d] !== undefined) {
+						if (d === 'size' && own.factor !== undefined && Math.abs(own.factor - 1) < 0.0001 && Math.abs((v.factor || 1) - 1) < 0.0001) { /* held at the rest of a role that rests: nothing to hold */ }
+						else if (d === 'size' && own.factor !== undefined) { val = String(own.factor); said = String(Math.round(m.rest * own.factor)); }
+						else if (own[d] !== undefined && !(d === 'align' && own.align === 'default' && (v.align === undefined || v.align === 'default'))) { /* a member held at the rest of a role that rests holds nothing (a step back from a centred title, review 5) */
 							if (d === 'size') val = String((+own.size || m.rest) / m.rest);
 							else if (d === 'weight') val = String(WEIGHT[fitWeight(own.face || v.face, own.weight)] || WEIGHT[own.weight] || 400);
 							else if (d === 'caps') val = own.caps ? 'uppercase' : 'none';
@@ -1645,7 +1895,7 @@
 							else if (d === 'italic') { val = own.italic && hasItalic(own.face || v.face) ? 'italic' : 'normal'; said = own.italic ? 'on' : 'off'; }
 							else if (d === 'leading') { val = String(LEAD[own.leading] || 1); said = own.leading; }
 							else if (d === 'colour') { val = own.colour === 'accent' ? 'var(--accent)' : own.colour === 'own' ? 'var(--headings-own-colour, var(--accent))' : own.colour === 'muted' ? 'var(--ldp-muted, var(--text-muted, color-mix(in oklab, currentColor 62%, transparent)))' : 'var(--text-primary)'; said = own.colour; }
-							else val = TRACK[own.tracking] || '0';
+							else val = TRACK[own.tracking] || '0em';
 						}
 						if (val === null) { st.removeProperty(tok); root.removeAttribute(attr); } else { any = true; st.setProperty(tok, val); root.setAttribute(attr, said !== null ? said : d === 'size' ? own.size : d === 'align' ? own.align : String(val)); }
 					});
@@ -1653,7 +1903,7 @@
 				});
 				if (free) root.setAttribute('data-' + role + '-members', String(free)); else root.removeAttribute('data-' + role + '-members');
 			} /* the buttons and the menus' rows scale only once a step is chosen (style.css, 2026-09-15); Kommentare the same, for the same reason (2026-09-17) */
-			if (v.tracking === rest.tracking && hostTw.tracking === undefined) st.removeProperty(p + 'tracking'); else st.setProperty(p + 'tracking', TRACK[v.tracking] || '0');
+			if (v.tracking === rest.tracking && hostTw.tracking === undefined) st.removeProperty(p + 'tracking'); else st.setProperty(p + 'tracking', TRACK[v.tracking] || '0em');
 			if (v.words === rest.words && hostTw.words === undefined) st.removeProperty(p + 'words'); else st.setProperty(p + 'words', WORDS[v.words] || 'normal');
 			st.setProperty(p + 'case', v.caps ? 'uppercase' : 'none');
 			if (rest.colour !== undefined) { if (v.colour === rest.colour) { st.removeProperty(p + 'colour'); root.removeAttribute('data-' + role + '-colour'); } else { st.setProperty(p + 'colour', v.colour === 'accent' ? 'var(--accent)' : v.colour === 'muted' ? 'var(--ldp-muted, var(--text-muted, color-mix(in oklab, currentColor 62%, transparent)))' : 'var(--' + role + '-own-colour, var(--accent))'); root.setAttribute('data-' + role + '-colour', v.colour); } }
@@ -1666,7 +1916,7 @@
 			else if (role === 'quote') st.setProperty(p + 'style', 'normal');
 			else st.removeProperty(p + 'style');
 			if (role !== 'read') { if (v.leading === rest.leading || !LEAD[v.leading]) { st.removeProperty(p + 'leading'); root.removeAttribute('data-' + role + '-leading'); } else { st.setProperty(p + 'leading', String(LEAD[v.leading])); root.setAttribute('data-' + role + '-leading', v.leading); } }
-			if (role === 'read') { st.setProperty('--reading-tracking', TRACK[v.tracking] || '0'); st.setProperty('--reading-word-gap', WORDS[v.words] || 'normal'); }
+			if (role === 'read') { st.setProperty('--reading-tracking', TRACK[v.tracking] || '0em'); st.setProperty('--reading-word-gap', WORDS[v.words] || 'normal'); }
 			/* WHAT A GUEST GATES ON (0.9.0). Four of the eight faces are written
 			   on the root even at rest (--head-face, --small-face,
 			   --comment-face, --title-face, measured on a stock theme), so the
@@ -1794,6 +2044,7 @@
 	   number. A dial of the style, stamped as data-dropcap-lines. */
 	/* CAP_LINES: the list's tables above (plugin/settings.json). */
 	function capLinesOf() {
+		var op = /^dropcap([234])$/.exec(layoutOf('opening')); return op ? op[1] : CAP_LINES[0]; /* opening since 2026-12-08 */
 		var s = byId(current), tw = readTweaks()[current];
 		if (tw && CAP_LINES.indexOf(tw.capLines) !== -1) return tw.capLines;
 		return (s && s.capLines) || CAP_LINES[0];
@@ -1892,7 +2143,7 @@
 	/* LINIENART (2026-09-19): solid, dashed or dotted, with Lines on. A dial of the style, record key `linestyle`, stamped as data-line-style off the rest; style.css carries the generated block. */
 	/* LINE_STYLE: the list's tables above (plugin/settings.json). */
 	function lineStyleOf() {
-		return layoutOf('borderStyle'); /* borderStyle since 2026-10-03 */
+		return LINE_STYLE[0]; /* Line style left the window (2026-12-08): every line is solid */
 		var s = byId(current), tw = readTweaks()[current];
 		if (tw && LINE_STYLE.indexOf(tw.linestyle) !== -1) return tw.linestyle;
 		return (s && LINE_STYLE.indexOf(s.linestyle) !== -1) ? s.linestyle : LINE_STYLE[0];
@@ -1900,7 +2151,7 @@
 	/* ECKENGRÖSSE (2026-09-20, lab/the-corner-steps.html): small, medium or large, with Rounded corners on. A dial of the style, record key `corners`, stamped as data-corners off the rest (medium). One step re-cuts the radius scale in style.css; every corner that is a sum of the control's follows, and no gap moves. */
 	/* CORNERS: the list's tables above (plugin/settings.json). */ /* xlarge, Very large, 2026-09-26: the soft sticker cards of Storybook's reference */ /* pill was the fourth step 2026-09-22 to 2026-09-26 and is the switch `pillbuttons` now, so it can ride on any size (liftCentre carries old records over) */
 	function cornersOf() {
-		var rv = layoutOf('radius'); return rv === 'none' ? CORNERS[0] : rv; /* radius since 2026-10-03 */
+		var rv = layoutOf('radius'); return rv === 'none' || rv === 'theme' ? CORNERS[0] : rv; /* radius since 2026-10-03; the theme's own cuts no step */
 		var s = byId(current), tw = readTweaks()[current];
 		if (tw && CORNERS.indexOf(tw.corners) !== -1) return tw.corners;
 		return (s && CORNERS.indexOf(s.corners) !== -1) ? s.corners : CORNERS[0];
@@ -1912,7 +2163,7 @@
 	   the rest. */
 	/* FADE_EDGES: the list's tables above (plugin/settings.json). */
 	function fadeEdgesOf() {
-		var fe = layoutOf('pictureFade'); return fe === 'none' ? FADE_EDGES[0] : fe; /* pictureFade since 2026-10-03 */
+		return FADE_EDGES[0]; /* Fade first picture left (2026-12-08) */
 		var s = byId(current), tw = readTweaks()[current];
 		if (tw && FADE_EDGES.indexOf(tw.fadeedges) !== -1) return tw.fadeedges;
 		return (s && FADE_EDGES.indexOf(s.fadeedges) !== -1) ? s.fadeedges : FADE_EDGES[0];
@@ -1928,7 +2179,7 @@
 	/* THE FRAME'S PATTERN (Manuel, 2026-09-25: the reference's checkerboard "is a distinctive style … maybe on the frame around the images"): what the mat around a picture shows, plain (the rest), the page's dot grid, or a checkerboard, the transparency grid of a design tool. Record key `framepattern`, data-frame-pattern off the rest. Only with Frame around pictures. */
 	/* FRAME_PATTERNS: the list's tables above (plugin/settings.json). */
 	function framePatternOf() {
-		var fp = layoutOf('pictureFrame'); return fp === 'none' ? FRAME_PATTERNS[0] : fp; /* pictureFrame since 2026-10-03 */
+		return FRAME_PATTERNS[0]; /* the frame is none or plain since 2026-12-08 */
 		var s = byId(current), tw = readTweaks()[current];
 		if (tw && FRAME_PATTERNS.indexOf(tw.framepattern) !== -1) return tw.framepattern;
 		return (s && FRAME_PATTERNS.indexOf(s.framepattern) !== -1) ? s.framepattern : FRAME_PATTERNS[0];
@@ -1946,8 +2197,9 @@
 	/* A PALETTE MAY NAME ITS BUTTON (2026-10-08, Slate): where the colours in force carry a button well, Accent
 	   means that well, not the link colour, as Apple fills a button with #0071e3 and writes a link in #0066cc.
 	   Text and Own stay what they say. */
+	function paletteButton() { if (layoutOwn('buttonColour') === 'own') return false; /* a style saved with Own: its well is that colour, not a palette's */ var s = byId(current), named = s && s.preset ? presetById(s.preset) : null, tw = readTweaks()[current] || {}; if (tw.preset !== undefined) named = tw.preset ? presetById(tw.preset) : null; return ['light', 'dark'].some(function (side) { return !!((named && named[side] && named[side].button) || (s && s.colours && s.colours[side] && s.colours[side].button)); }); }
 	function buttonOf() {
-		var bc = layoutOf('buttonColour'); if (bc === 'accent') { var cs = coloursOf(); if (cs.light.button || cs.dark.button) bc = 'own'; } return bc === 'text' ? 'ink' : bc; /* buttonColour since 2026-10-03 */
+		var bc = layoutOf('buttonColour'); if (bc === 'accent' && paletteButton()) bc = 'own'; /* only a well the style or its palette names: one set by hand belongs to Own, so Accent chosen after it means the accent (2026-12-18, Codex) */ return bc === 'text' ? 'ink' : bc; /* buttonColour since 2026-10-03 */
 		var s = byId(current), tw = readTweaks()[current];
 		if (tw && BUTTONS.indexOf(tw.button) !== -1) return tw.button;
 		return (s && BUTTONS.indexOf(s.button) !== -1) ? s.button : BUTTONS[0];
@@ -1975,10 +2227,15 @@
 	function pickRest(key) { return key === 'links' && optionOn('soft') ? 'underlined' : key === 'quotes' && !GUEST ? 'sideLine' : PICKS[key].list[0]; } /* QUOTES REST ON THE SIDE LINE (Manuel, 2026-10-07: "I don't like it if it's just indented by default. It's not obvious enough"): on Architrave a quote at rest wears the line; Indented is now the choice. Another theme keeps its own. */
 	function pickOf(key) {
 		if (key === 'fullpicture') return layoutOf('pictureWidth') === 'full' ? 'on' : 'off';
-		if (key === 'widefigures') return layoutOf('figureWidth') === 'wide' ? 'on' : 'off';
+		if (key === 'widefigures') return layoutOf('pictureWidth') !== 'content' ? 'on' : 'off'; /* the pictures in the text follow Picture width (2026-12-08) */
+		/* THE SLIMMER WINDOW (2026-12-08): the engine's picks worked out from the rows that hold them now */
+		if (key === 'hyphenate') return layoutOf('textEdge') === 'hyphens' ? 'any' : 'auto';
+		if (key === 'openingbig') return layoutOf('opening') === 'big' ? 'big' : 'off';
+		if (key === 'capface') return 'text';
+		if (key === 'fields') return pickOf('cards');
 		if (key === 'linewidth') { var bw = layoutOf('borderWidth'); return /^[0-9]$/.test(bw) ? bw : '1'; }
-		if (key === 'pictureshadow') return layoutOf('pictureShadow') === 'soft' ? 'soft' : 'off';
-		if (key === 'piccorners') return layoutOf('pictureCorners') === 'square' ? 'square' : 'cards';
+		if (key === 'pictureshadow') return pickOf('pictureEdge') === 'shadow' ? 'soft' : 'off'; /* Picture edge: none, line or shadow (2026-12-08) */
+		if (key === 'piccorners') return 'cards'; /* Picture corners left (2026-12-08): square pictures come from Corners at none */
 		if (RENAMED_PICK[key]) { var rv = layoutOf(RENAMED_PICK[key]); return key === 'buttonshape' && rv === 'match' ? 'cards' : rv; }
 		var d = PICKS[key], s = byId(current), tw = readTweaks()[current];
 		if (tw && d.list.indexOf(tw[key]) !== -1) return tw[key];
@@ -2244,7 +2501,7 @@
 	function markMoved() {
 		var s = byId(current), h = byId('host'), out = [];
 		if (GUEST && s && s.bare && h) {
-			if (['radius', 'buttonShape', 'pictureCorners'].some(function (k) { return layoutOf(k) !== (h[k] !== undefined ? h[k] : LAYOUT[k].rest); })) out.push('corners');
+			if (layoutOf('radius') !== 'theme' || layoutOf('buttonShape') !== (h.buttonShape !== undefined ? h.buttonShape : LAYOUT.buttonShape.rest)) out.push('corners'); /* any step picked is a real size (radiusTheme) */
 			var mine = coloursOf(current), theirs = coloursOf('host');
 			['accent', 'muted', 'paper', 'ink'].forEach(function (k) {
 				if (['light', 'dark'].some(function (sd) { return String(mine[sd][k] || '').toLowerCase() !== String(theirs[sd][k] || '').toLowerCase(); })) out.push(k);
@@ -2335,7 +2592,7 @@
 	   'standard' stands for the default only where Classic is not offered to this reader:
 	   stored before a default existed, it is not a choice among the site's styles. Where
 	   the owner shows Classic beside the default, pressing it is one, and it holds. */
-	var current = linked ? linked.id : (byId(stored) && !(stored === 'standard' && !GUEST && DEFAULT !== 'standard' && !offered(byId('standard'))) ? stored : DEFAULT); /* on a guest Standard is Classic, a style like any other, so a stored one is kept */
+	var current = linked ? linked.id : (byId(stored) && !(READER && !offered(byId(stored))) /* a style the owner stopped showing to readers gives way to the default (2026-12-21, Codex) */ && !(stored === 'standard' && !GUEST && DEFAULT !== 'standard' && !offered(byId('standard'))) ? stored : DEFAULT); /* on a guest Standard is Classic, a style like any other, so a stored one is kept */
 	function stamp(id) {
 		current = id;
 		if (id === 'standard' || id === 'host') root.removeAttribute(ATTR); /* Standard is the absence of the attribute; a site default wears its own id */
@@ -2358,10 +2615,11 @@
 	   are pressed once the page is in so their marks and their storage
 	   follow. Sites without a site default are untouched: Standard's rest
 	   is the dials' own rest already. */
+	var TWEAK_KEYS = DIALS.concat(OPTS, ['textEdge', 'opening', 'pictureFilter', 'colourOnHover', 'dimInDark', 'pictureFrame', 'frameWidth', 'buttonColour', 'buttonShape', 'primaryButton', 'secondaryButton', 'tertiaryButton', 'currentItem', 'lineLength', 'titleWidth', 'pictureWidth', 'radius', 'borderWidth', 'borderStrength', 'tint', 'sans', 'scope', 'roles', 'colours', 'pictures', 'capLines', 'line', 'fill', 'softlevel', 'quietlevel', 'smallsoft', 'measure', 'space', 'spaceInside', 'spaceItems', 'spaceSections', 'spaceTitle', 'framewidth', 'linestyle', 'corners', 'fadeedges', 'markercolour', 'framepattern', 'button', 'buttonshape', 'buttonstyle', 'buttonmedium', 'buttonquiet', 'tags', 'chosenitem', 'linewidth', 'cards', 'quotes', 'notes', 'fields', 'paragraphs', 'capface', 'hyphenate', 'piccorners', 'pictureshadow', 'pictureEdge', 'widefigures', 'fullpicture', 'categories', 'links', 'preset', 'was', 'effects']).filter(function (k) { return k === 'palette' || inRecord(k); });
 	var seeded = false;
 	if (linked || (current !== stored && current === DEFAULT && DEFAULT !== NONE)) {
-		var w0 = wanted(byId(current));
 		try {
+			var w0 = wanted(byId(current));
 			var sideNow = String(root.getAttribute('data-theme') || (Modes ? Modes.default : '')).split('-')[1] || 'light';
 			if (Modes && Modes.apply) Modes.apply(w0.palette, root, sideNow);
 			if (window.QuireReading && window.QuireReading.apply) window.QuireReading.apply(w0.reading, root);
@@ -2381,10 +2639,10 @@
 	   who moves Standard onto black has the Linien switch.) */
 	/* A SWITCH THAT RESTS ON (2026-09-23): every switch rests off where a style
 	   does not name it, which is right for a look added later. The picture
-	   frame is the other way round: every picture has worn it since before
-	   the switch, so a style, a saved style or a record that does not name it
-	   keeps it. */
-	var OPT_ON = { pictureframe: true };
+	   frame was the other way round until 2026-12-10, when the owner turned it
+	   off by default: it rests off too now (LAYOUT.pictureFrame), and an older
+	   record that does not name it keeps its frame (liftSlim). */
+	var OPT_ON = {};
 	function restOf(k) {
 		var s = byId(current);
 		if (s && typeof s[k] === 'boolean') return s[k];
@@ -2400,11 +2658,14 @@
 		if (k === 'lines') return layoutOf('borderWidth') !== 'none';
 		if (k === 'hairlines') return layoutOf('borderWidth') === 'hairline';
 		if (k === 'fills') return true; /* fills are on: a surface without one is outlined (2026-10-05) */
-		if (k === 'tagsfollow') return layoutOf('tagsMatchButtons') === true;
+		if (k === 'tagsfollow') return false; /* Tags match buttons left (2026-12-08) */
+		if (k === 'justify') return layoutOf('textEdge') === 'justified'; /* Text edge (2026-12-08) */
+		if (k === 'dropcap') return /^dropcap/.test(layoutOf('opening')); /* Opening paragraph (2026-12-08) */
+		if (k === 'alternates') return false; /* Alternate letters left (2026-12-08) */
 		if (k === 'picturehover') return layoutOf('colourOnHover') === true;
 		if (k === 'picturedim') return layoutOf('dimInDark') === true;
 		if (k === 'pictureframe') return layoutOf('pictureFrame') !== 'none';
-		if (k === 'picturefade') return layoutOf('pictureFade') !== 'none';
+		if (k === 'picturefade') return false; /* Fade first picture left (2026-12-08) */
 		if (k === 'widepicture') return layoutOf('pictureWidth') !== 'content';
 		var tw = readTweaks()[current];
 		if (tw && typeof tw[k] === 'boolean') return tw[k];
@@ -2451,8 +2712,18 @@
 	function accentOn() {
 		try { return localStorage.getItem(ACCENT_KEY) !== 'off'; } catch (e) { return true; }
 	}
+	/* AND A STYLE WITHOUT AN ACCENT RESTS ON IT (the owner, 2026-12-10: Original "super neutral, like the Anthropic page and
+	   Claude Code"). Where the style shown names no accent of its own (no colour, no colour set that brings one), the root
+	   says data-accent="off" as the reader's switch does: links, the main button and the switches in the ink. The theme's
+	   purple is an accent named (NAMED_PURPLE), so an older style that wore it keeps it. Not on a guest: its Original is
+	   its own theme's look, and that theme's links are its own. */
+	function accentRests() {
+		if (GUEST) return false;
+		var c = coloursOf(null, true);
+		return !c.light.accent && !c.dark.accent;
+	}
 	function applyAccent() {
-		if (accentOn()) root.removeAttribute('data-accent'); else root.setAttribute('data-accent', 'off');
+		if (accentOn() && !accentRests()) root.removeAttribute('data-accent'); else if (root.getAttribute('data-accent') !== 'off') root.setAttribute('data-accent', 'off');
 		try { localStorage.removeItem('architrave-links'); } catch (e) { /* 1.1.715's key */ }
 	}
 
@@ -2462,7 +2733,7 @@
 	   and this one no longer reads (bold, wide, hyphens, tracking at the top
 	   level) and unaliased role values stayed in a reader's record and kept a
 	   style "adjusted" with nothing to reset. Only what is read survives. */
-	var TWEAK_KEYS = DIALS.concat(OPTS, ['pictureFilter', 'colourOnHover', 'dimInDark', 'pictureFrame', 'frameWidth', 'pictureFade', 'pictureShadow', 'pictureCorners', 'buttonColour', 'buttonShape', 'primaryButton', 'secondaryButton', 'tertiaryButton', 'tagsMatchButtons', 'currentItem', 'lineLength', 'titleWidth', 'pictureWidth', 'figureWidth', 'radius', 'borderWidth', 'borderStyle', 'borderStrength', 'tint', 'sans', 'scope', 'roles', 'colours', 'pictures', 'capLines', 'line', 'fill', 'softlevel', 'quietlevel', 'smallsoft', 'measure', 'space', 'spaceInside', 'spaceItems', 'spaceSections', 'spaceTitle', 'framewidth', 'linestyle', 'corners', 'fadeedges', 'markercolour', 'framepattern', 'button', 'buttonshape', 'buttonstyle', 'buttonmedium', 'buttonquiet', 'tags', 'chosenitem', 'linewidth', 'cards', 'quotes', 'notes', 'fields', 'paragraphs', 'capface', 'hyphenate', 'piccorners', 'pictureshadow', 'pictureEdge', 'opening', 'widefigures', 'fullpicture', 'categories', 'links', 'preset', 'was', 'effects']).filter(function (k) { return k === 'palette' || inRecord(k); });
+	/* TWEAK_KEYS stands above THE FIRST VISIT ON A SITE DEFAULT: a first visit with stored tweaks and no stored style read them there, before this list existed, and the page threw before the API was on (review 6 #4) */
 	function cleanTweaks(all) {
 		var out = {};
 		Object.keys(all || {}).forEach(function (id) {
@@ -2500,7 +2771,7 @@
 			}
 			if (e.roles && typeof e.roles === 'object') {
 				var roles = typeTweak(e, s);
-				if (Object.keys(roles).length) { clean.roles = roles; clean.architrave = 3; }
+				if (Object.keys(roles).length) { clean.roles = roles; clean.architrave = 5; }
 			}
 			/* THE EXTRAS' DETAILS: known effects and details, values from their list, and
 			   only what differs from the style's own (or from the rest, where it names none). */
@@ -2563,13 +2834,13 @@
 		return cleanTweaks(all);
 	}
 	/* ONE STEP BACK, AND THE ONE BEFORE IT (Manuel, 2026-09-19, "what would Apple do … ok do it"): every change the panel makes to a style goes through writeTweaks, so what stood before each write is kept, with the side, and Rückgängig puts it back; one wrong press on Zurücksetzen had lost a whole evening's tuning. A drag writes at every stop, so writes that follow each other within 0.7s are one step and what is kept is what stood before the first. Kept for the page's life only, forty deep; changing tile is not a change to a style and is not in it. */
-	var HISTORY = [], FUTURE = [], lastPush = 0, undoing = false; /* FUTURE: what Undo took back, for Redo (2026-09-28, the lab's ⇧⌘Z) */
+	var HISTORY = [], FUTURE = [], lastPush = 0, lastPushStyle = null, undoing = false; /* FUTURE: what Undo took back, for Redo (2026-09-28, the lab's ⇧⌘Z) */
 	/* THE HISTORY OUTLIVES A RELOAD (1.4.94 / 0.56.36; Manuel, 2026-10-11, tuning a style in many small steps: "how many
 	   undo steps do we have and do they get lost"). Forty steps, kept in the browser's session store after every
 	   change, read back when the page loads: a reload keeps them, closing the tab still clears them. Not for readers,
 	   whose panel has no Undo. */
 	var UNDO_KEY = 'architrave-undo';
-	function keepHistory() { if (READER) return; try { sessionStorage.setItem(UNDO_KEY, JSON.stringify({ h: HISTORY, f: FUTURE })); } catch (e) { /* full or private: the history stays with the page */ } }
+	function keepHistory() { if (READER || window.architraveDockFrame) return; /* THE DOCK'S PREVIEW KEEPS NO HISTORY (2026-12-10, review 10 #1): the owner's page alone holds Undo */ try { sessionStorage.setItem(UNDO_KEY, JSON.stringify({ h: HISTORY, f: FUTURE })); } catch (e) { /* full or private: the history stays with the page */ } }
 	(function () {
 		if (READER) return;
 		try {
@@ -2577,6 +2848,51 @@
 			if (Array.isArray(o.h)) HISTORY = o.h.filter(ok).slice(-40);
 			if (Array.isArray(o.f)) FUTURE = o.f.filter(ok).slice(-40);
 		} catch (e) { /* nothing kept */ }
+	})();
+	/* OLD TWEAKS BECOME REAL VALUES, ONCE (2026-12-08, reviews 2 #2, 3 #8, 4; tools/check-lift-parity.mjs): a tweak written
+	   before the merge only reads right against the style's OLD words (justify, hyphenate, dropcap, capLines, opening), which a
+	   lifted record keeps out of sight (__slim) until its next save, rename or Undo step writes it without them. So the tweaks
+	   stored when this build first loads, and every Undo/Redo step kept by an older build, are lifted here, once, in the old
+	   meaning, and written back as Text edge and Opening paragraph. ONCE, BY A MARK: the tweaks by TWEAKS_LIFTED in storage,
+	   a step by `v: 2` (every step this build keeps carries it). Only an old tweak has the old meaning of "Big first paragraph
+	   on/off" alone over a drop cap: under it, the drop cap stayed and won the paragraph. */
+	var TWEAKS_LIFTED = 'architrave-style-tweaks-lifted';
+	var stepsNew = false; /* a step kept before the lift below has run (the page's first writes) still speaks the old tweaks: unmarked, it is lifted with the rest */
+	(function () {
+		var OLD = ['justify', 'hyphenate', 'dropcap', 'capLines'];
+		var slimOf = function (s) { return s && s.__slim ? s.__slim : {}; };
+		/* the four old keys only an old build writes are lifted whenever they are met; Big alone is old only before the mark */
+		var alone = function (t, s) { return t.dropcap === undefined && (t.opening === 'big' || t.opening === 'off') && slimOf(s).dropcap === true; };
+		/* and an old Picture edge None alone over the style's Soft shadow: the shadow was its own row and stayed */
+		var under = function (t, s) { return t.pictureEdge === 'none' && t.pictureShadow === undefined && t.pictureshadow === undefined && slimOf(s).pictureShadow === 'soft'; };
+		/* and every other old word a tweak reads over its style (a shadow turned off over a Medium edge, review 5 #8): lifted
+		   while the style still holds its old words, so a later save of the style in today's words cannot change what it says */
+		var moves = function (t, s) { var c = JSON.parse(JSON.stringify(t)); liftCentre(c, s); return JSON.stringify(c) !== JSON.stringify(t); };
+		var stale = function (t, s, old) { return !!t && typeof t === 'object' && (OLD.some(function (k) { return t[k] !== undefined; }) || (old && (alone(t, s) || under(t, s))) || moves(t, s)); };
+		var lift = function (t, s, old) {
+			if (old && alone(t, s)) t.dropcap = true; /* Big on or off under the old drop cap: the drop cap stays */
+			if (old && under(t, s)) delete t.pictureEdge; /* the line gone under the old shadow: the shadow stays */
+			liftCentre(t, s); OLD.forEach(function (k) { delete t[k]; });
+		};
+		try {
+			var marked = false; try { marked = localStorage.getItem(TWEAKS_LIFTED) === '1'; } catch (e) { marked = true; }
+			var all = storedTweaks(), moved = false;
+			Object.keys(all).forEach(function (id) { var s = byId(id); if (s && stale(all[id], s, !marked)) { lift(all[id], s, !marked); moved = true; } });
+			if (moved) persistTweaks(all);
+			if (!marked) try { localStorage.setItem(TWEAKS_LIFTED, '1'); } catch (e) { /* asked again next time */ }
+			var steps = false;
+			HISTORY.concat(FUTURE).forEach(function (h) {
+				var old = h.v !== 2;
+				if (old) { h.v = 2; steps = true; }
+				var t = parseTweaks(h.tweaks), e = t[h.style], now = byId(h.style); if (!now) return;
+				var st = now;
+				if (h.base) { try { st = baseFrom(h.base); } catch (x) { st = now; } } /* the step's own saved base with its own old words, never today's style or today's words (review 3 #8, review 5 #1) */
+				if (!stale(e, st, old)) return;
+				lift(e, st, old); h.tweaks = JSON.stringify(t); steps = true;
+			});
+			if (steps) keepHistory();
+		} catch (e) { /* left as stored: read as before */ }
+		stepsNew = true;
 	})();
 	function storedSide() { try { return localStorage.getItem('quire-side') || ''; } catch (e) { return ''; } } /* not `sideNow`: a variable of that name further down in this file shadowed the function, every save threw inside its own try, and nothing the panel changed was kept (caught by the undo test before it shipped) */
 	/* WHAT A STEP CHANGED, so Undo can say it (2026-09-23, Apple's "Undo Typing"):
@@ -2601,6 +2917,15 @@
 		}
 		return a && b && JSON.stringify(a) !== JSON.stringify(b) ? '' : 'reset';
 	}
+	/* A STEP THAT LANDED IS THE STYLE AS IT WILL BE SAVED (after review 6: live after Undo is loaded). On the owner's page
+	   a step lands as changes over the saved record, and the save folds them in; until it does, a guest's own sizes
+	   (size-mine, the reader's move over the style) would count them as the reader's and move the landing pages, and
+	   the page loaded after the save shows none. Kept for the tab, ended by the next change made by hand. */
+	var LANDED_KEY = 'architrave-style-landed';
+	function landedOn(id) { try { return !!JSON.parse(sessionStorage.getItem(LANDED_KEY) || '{}')[id]; } catch (e) { return false; } }
+	function setLanded(id, on) {
+		try { var o = JSON.parse(sessionStorage.getItem(LANDED_KEY) || '{}'); if (on) o[id] = 1; else if (o[id]) delete o[id]; else return; if (Object.keys(o).length) sessionStorage.setItem(LANDED_KEY, JSON.stringify(o)); else sessionStorage.removeItem(LANDED_KEY); } catch (e) { /* private mode: as before */ }
+	}
 	function writeTweaks(all) {
 		if (previewing) {
 			previewing.entry = all[previewing.id] || {};
@@ -2610,9 +2935,10 @@
 		try {
 			var was = tweaksText();
 			if (!undoing && was !== next) {
+				setLanded(current, false);
 				versionSoon(); FUTURE = []; /* a new change ends what Redo could bring back */
 				var nowMs = Date.now();
-				if (nowMs - lastPush > 700) { HISTORY.push({ tweaks: was, side: storedSide(), style: current, what: changedKey(was, next), base: siteBase(current) }); if (HISTORY.length > 40) HISTORY.shift(); }
+				if (nowMs - lastPush > 700 || lastPushStyle !== current) { lastPushStyle = current; /* a change on another style is its own step of Undo (2026-12-17, Codex) */ HISTORY.push({ tweaks: was, side: storedSide(), style: current, what: changedKey(was, next), base: siteBase(current), v: stepsNew ? 2 : 0 }); if (HISTORY.length > 40) HISTORY.shift(); }
 				lastPush = nowMs;
 				keepHistory();
 			}
@@ -2630,22 +2956,41 @@
 	var siteSaves = Object.create(null), siteSaving = null;
 	/* UNDO KEEPS WORKING: a change is held as tweaks over the saved record, and a save makes the changes the record.
 	   So each step of Undo and Redo also holds the record it stood on (base), and puts it back with its tweaks. */
-	function siteBase(id) { var o = byId(id); return o && o.site ? JSON.stringify(o) : null; }
-	function restoreBase(id, json) { var o = byId(id); if (!o || !o.site) return; try { STYLES[STYLES.indexOf(o)] = JSON.parse(json); } catch (e) { /* kept as it is */ } }
+	/* A STEP KEEPS ITS STYLE'S OLD WORDS (review 5 #1): a site style read from an old record holds them out of sight (__slim),
+	   and a step's base is written with them, so a tweak in the step is read over its own style's old words after a reload,
+	   never over today's style that happens to show the same rows */
+	/* __lifted: the record is in this build's words already. Lifting twice is not the same as once (liftLeading runs before
+	   liftType, so an old Reading font read into the body role became the page's font on the second pass: Undo gave a
+	   reader a font the style never showed, review 6), so a base this build wrote is taken as it is. */
+	function siteBase(id) { var o = byId(id); if (!o || !o.site) return null; return JSON.stringify(Object.assign({}, o, o.__slim ? { __slim: o.__slim } : {}, { __lifted: 1 })); }
+	function baseFrom(json) {
+		var r = JSON.parse(json), keep = r && r.__slim, done = r && r.__lifted; if (r) { delete r.__slim; delete r.__lifted; }
+		if (!done) r = liftCentre(r);
+		if (keep && typeof keep === 'object' && r && typeof r === 'object') try { Object.defineProperty(r, '__slim', { value: keep, enumerable: false, configurable: true, writable: true }); } catch (e) { /* kept without */ }
+		return r;
+	}
+	function restoreBase(id, json) { var o = byId(id); if (!o || !o.site) return; try { STYLES[STYLES.indexOf(o)] = baseFrom(json); } catch (e) { /* kept as it is */ } } /* a step kept before an upgrade holds the old record: lifted like every record (2026-12-08) */
 	/* An undo or redo step put on the page: see A STEP LANDS AS CHANGES OVER THE SITE AS IT IS NOW (the API's undo). */
 	function landStep(h) {
 		var s = byId(h.style) || byId(current);
-		if (s && s.site && h.base && h.style === current) {
-			var keep = siteBase(s.id), rec = null, mine = storedTweaks();
-			restoreBase(s.id, h.base);
-			persistTweaks(stepTweaks(h));
-			try { rec = lookOf(JSON.parse(window.ArchitraveStyles.exportStyle() || '{}')); } catch (e) { rec = null; }
-			restoreBase(s.id, keep);
-			if (rec) {
-				var all = mine, e = entryFromRecord(rec);
-				if (Object.keys(e).length) all[s.id] = e; else delete all[s.id];
-				persistTweaks(all);
-			}
+		/* WHICHEVER STYLE IS ON (review 9 #4): a step of a site style lands as changes over the site's record even while
+		   another style is on, so the save that follows sends it; restoring the record alone left nothing to send, the
+		   panel showed the step and the site kept the change. The step is read with its own style as the current one. */
+		if (s && s.site && h.base && s.id === h.style) {
+			var keep = siteBase(s.id), rec = null, mine = storedTweaks(), was = current;
+			current = s.id;
+			try {
+				restoreBase(s.id, h.base);
+				persistTweaks(stepTweaks(h));
+				try { rec = lookOf(JSON.parse(window.ArchitraveStyles.exportStyle() || '{}')); rec.architrave = 5; } catch (e) { rec = null; } /* this build's own words: no old role read into it (a lone Title stays the post title) */
+				restoreBase(s.id, keep);
+				if (!READER) setLanded(s.id, true);
+				if (rec) {
+					var all = mine, e = entryFromRecord(rec);
+					if (Object.keys(e).length) all[s.id] = e; else delete all[s.id];
+					persistTweaks(all);
+				}
+			} finally { current = was; }
 			return s;
 		}
 		persistTweaks(stepTweaks(h));
@@ -2663,6 +3008,7 @@
 	var siteFresh = 0, siteFreshing = null;
 	function takeFreshSite(state) {
 		if (!state || !Array.isArray(state.styles) || state.stamp < siteStamp) return false;
+		if (!state.revisions) return false; /* a reader's answer (no Drafts, no revisions) is never the owner's truth (review 7 #1) */
 		var was = {};
 		STYLES.forEach(function (o) { if (o.site) was[o.id] = siteBase(o.id); });
 		takeSite(state);
@@ -2681,7 +3027,11 @@
 		if (!PUBLISH || !PUBLISH.url || !window.fetch) return Promise.resolve(false);
 		if (siteFreshing) return siteFreshing;
 		if (!now && Date.now() - siteFresh < 3000) return Promise.resolve(false);
-		siteFreshing = fetch(PUBLISH.url + (PUBLISH.url.indexOf('?') === -1 ? '?' : '&') + 'now=' + Date.now(), { credentials: 'same-origin', cache: 'no-store' })
+		/* AN EXPIRED NONCE IS RENEWED HERE TOO (review 8 #4): a refusal of the sign-in asks for a fresh nonce the way a save
+		   does (siteSignIn), then asks once more; without it the page stopped seeing what other tabs saved */
+		var ask = function () { var halt = window.AbortController ? new AbortController() : null; if (halt) setTimeout(function () { halt.abort(); }, 15000); return fetch(PUBLISH.url + (PUBLISH.url.indexOf('?') === -1 ? '?' : '&') + 'now=' + Date.now(), { signal: halt ? halt.signal : undefined, credentials: 'same-origin', cache: 'no-store', headers: { 'X-WP-Nonce': PUBLISH.nonce } }); }; /* signed in, or the site answers as to a reader: without the Drafts (review 7 #1) */
+		siteFreshing = ask()
+			.then(function (r) { return r.status === 401 || r.status === 403 ? siteSignIn().then(function (ok) { return ok ? ask() : r; }) : r; })
 			.then(function (r) { return r.ok ? r.json() : null; })
 			.then(function (state) {
 				siteFresh = Date.now();
@@ -3028,6 +3378,10 @@
 	}
 	function coloursResolved(id) {
 		var out = coloursOf(id, true); out.derived = { light: [], dark: [] };
+		/* ONE OF THE PAIR ALONE IS COMPLETED FIRST (2026-12-19, Codex): with the theme's own beside it, so the other side follows
+		   from a whole pair and is fitted to read as any followed colour is */
+		out.filled = { light: [], dark: [] };
+		if (id !== 'host') ['light', 'dark'].forEach(function (side) { var v = out[side], w = out[side === 'light' ? 'dark' : 'light'] || {}; if (v && !v.paper !== !v.ink && !w[v.paper ? 'ink' : 'paper']) { /* only a half the other side cannot lend (Codex) */ if (!v.paper) { v.paper = themeHalf(side).paper; out.filled[side].push('paper'); } else { v.ink = readableInk(v.paper, side); out.filled[side].push('ink'); } } });
 		[['light', 'dark'], ['dark', 'light']].forEach(function (pair) {
 			var from = pair[0], to = pair[1];
 			['paper', 'ink', 'accent', 'button', 'ground', 'lift'].concat(ROLE_WELLS).forEach(function (k) {
@@ -3049,6 +3403,11 @@
 		   where the style sets none, read off the registry's swatch. */
 		['light', 'dark'].forEach(function (side) {
 			var paper = out[side].paper || paperOf(side);
+			/* WHAT FOLLOWS FROM THE OTHER SIDE MUST READ HERE (2026-12-14, the stricter check: a light paper chosen for the night
+			   kept the ink the day's ink became, 3.0 to 1). Only the followed colour moves, in lightness, never one set by hand:
+			   a followed ink until it reads 7 on this side's paper, a followed paper until this side's ink reads 7 on it. */
+			if (out.derived[side].indexOf('ink') !== -1 && out[side].ink && out[side].paper) out[side].ink = accentForPaper(out[side].ink, out[side].paper, 7);
+			else if (out.derived[side].indexOf('paper') !== -1 && out[side].ink && out[side].paper) { out[side].paper = accentForPaper(out[side].paper, out[side].ink, 7); paper = out[side].paper; }
 			if (out.derived[side].indexOf('accent') !== -1) out[side].accent = accentForPaper(out[side].accent, paper);
 			['button'].concat(ROLE_WELLS).forEach(function (k) { if (out.derived[side].indexOf(k) !== -1) out[side][k] = accentForPaper(out[side][k], paper); }); /* the button's and the roles' own colours follow to the other side as the accent does */
 			if (/^#pending:/.test(out[side].muted || '')) { var mp = out[side].muted.split(':'), ink = out[side].ink || inkOf(side), o = hexToOklch(mp[2]); var pp = out[side].paper || paperNow(side); o.L = hexToOklch(ink).L + (hexToOklch(pp).L - hexToOklch(ink).L) * +mp[1]; out[side].muted = oklchToHex(o); }
@@ -3126,12 +3485,20 @@
 		return oklchToHex(o);
 	}
 	/* THE GROUNDS SINK, THE FIELDS TURN OVER. A paper at black has nothing below
-	   it: the canvas, the plane and the rail simply stay black, which is what
-	   Terminal does, and a rail that is its own paper is a rail with no seam
-	   rather than a rail with a wrong one. A field is different — it has to be
+	   it, so there the grounds rise (groundUnder, 2026-12-16). A field is different — it has to be
 	   findable — so on a paper that cannot sink, a field rises by the same
 	   amount instead, as Terminal's own fields do. */
 	function sink(hex, d) { var o = hexToOklch(hex); return o.L <= 0.03 ? hex : shade(hex, -d); }
+	/* UNDER A PAPER NEAR BLACK THE GROUND RISES (2026-12-16, Manuel: "if I make the background completely black, there's no
+	   difference between paper and the background"). It used to stay as black as the paper, and the page lost its edge. From
+	   #0e0e0e down there is no shade below the eye can tell, so the ground stands ABOVE the paper, at one lightness whatever
+	   the black, so it holds still while the paper is dragged under it; the paper itself is never touched. part: how much of
+	   the step is taken. */
+	function nearBlack(hex) { return hexToOklch(hex).L < 0.165; }
+	function groundUnder(hex, d, part) {
+		if (!nearBlack(hex)) return sink(hex, d);
+		return shade(hex, ((d > 0.05 ? 0.215 : d < 0.05 ? 0.175 : 0.2) - hexToOklch(hex).L) * (part === undefined ? 1 : part));
+	}
 	/* HOW BIG A STEP HAS TO BE ON A DARK PAPER. Oklab's lightness is even to the
 	   eye, but the screen runs out of room at the black end: five hundredths
 	   above black is #020202, which is not a field, it is black. The rooms know
@@ -3162,38 +3529,89 @@
 		var G = c.ground && !groundFlip(c.ground, c.paper, c.ink) ? c.ground : '';
 		return { flat: !!window.architravePanelGuest, G: G, F: c.lift || '' };
 	}
+	/* EVERY GREY AND EVERY CODE COLOUR READS ON WHAT IT STANDS ON (2026-12-14, the Vibetiles round: tools/check-settings-together.mjs).
+	   The greys are fixed shares of the way from the ink to the paper, and the code's colours the colour mode's own; with an owner's
+	   tinted paper and a soft ink the muted grey fell to 4.0 on a badge and the code's punctuation to 3.5 in its box. A grey that
+	   reads (4.6 against each ground it meets) is written as before; one that does not takes the smallest share that does. A code
+	   colour keeps its hue and moves its lightness away from the box until it reads. */
+	function mixOk(a, b, t) {
+		var A = hexToOklch(a), B = hexToOklch(b), ab = function (o) { return [o.C * Math.cos(o.h), o.C * Math.sin(o.h)]; }, x = ab(A), y = ab(B);
+		var aa = x[0] + (y[0] - x[0]) * t, bb = x[1] + (y[1] - x[1]) * t;
+		return oklchToHex({ L: A.L + (B.L - A.L) * t, C: Math.sqrt(aa * aa + bb * bb), h: Math.atan2(bb, aa) });
+	}
+	function mixSrgb(a, b, t) { var ch = function (h, i) { return parseInt(h.replace('#', '').substr(i, 2), 16); }; return '#' + [0, 2, 4].map(function (i) { var v = Math.round(ch(a, i) + (ch(b, i) - ch(a, i)) * t).toString(16); return v.length < 2 ? '0' + v : v; }).join(''); }
+	/* HOW FAR A RUNG MAY STEP TOWARD THE INK AND STILL CARRY IT (2026-12-14, the stricter check: an owner's grey ink read 5.3
+	   on its paper and 3.7 on the current row's rung). The theme's rungs are the paper mixed with the ink (or its darker wash)
+	   by a step; the furthest step, in per cent, on which the ink still reads 4.6, counted against pure black or white so any
+	   wash is covered. 20 and more is every rung the theme has. */
+	function rungCap(P, I, dark) { var far = dark ? '#ffffff' : '#000000'; for (var p = 20; p > 0; p--) if (contrast(I, mixSrgb(P, far, p / 100)) >= 4.6) return p; return 0; }
+	function reads(hex, grounds) { return grounds.every(function (g) { return !g || contrast(hex, g) >= 4.6; }); }
+	function readableMix(I, P, pct, grounds, mix) {
+		if (reads(mixOk(I, P, pct / 100), grounds)) return mix(I, P, pct);
+		for (var p = pct - 1; p > 0; p--) { var h = mixOk(I, P, p / 100); if (reads(h, grounds)) return h; }
+		return I;
+	}
+	var CODE_INKS = { /* the colour mode's own (Neutral, quire.css), day and night */
+		comment: ['#656565', '#949494'], punctuation: ['#6a6a6a', '#9e9e9e'], added: ['#236938', '#99cda3'], removed: ['#8b3f38', '#edaaa2'],
+		keyword: ['#634a8b', '#c5b2eb'], string: ['#236938', '#99cda3'], number: ['#894228', '#ecad97'], 'function': ['#235c91', '#96c2f0'], type: ['#00666b', '#7cced2']
+	};
+	function codeInks(box, dark) {
+		var out = '', away = lum(box) > 0.18 ? -0.01 : 0.01;
+		Object.keys(CODE_INKS).forEach(function (k) {
+			var h = CODE_INKS[k][dark ? 1 : 0];
+			if (!reads(h, [box])) { var o = hexToOklch(h); for (var i = 0; i < 60 && !reads(h, [box]); i++) { o.L = Math.max(0, Math.min(1, o.L + away)); h = oklchToHex(o); } }
+			out += '--code-' + k + ':' + h + ';';
+		});
+		return out;
+	}
 	function pairBody(c, side) {
 		var P = c.paper, I = c.ink, Ig = I, dark = lum(P) < lum(I); /* Ig: the ink the greys are mixed from (the greys' tint left with Instrument, 2026-10-02) */
 		var mix = function (a, b, pct) { return 'color-mix(in oklab, ' + a + ', ' + b + ' ' + pct + '%)'; };
 		var k = pairLooks(c, side), flat = k.flat, G = k.G, F = k.F;
+		/* A FIELD THE ENGINE MAKES STEPS BACK TOWARD THE PAPER UNTIL THE INK READS ON IT (2026-12-14, the full run: a grey ink on a
+		   dark yellow paper read 4.6 on the paper and 4.2 on a card); a colour the owner gave (the Cards colour) is never moved */
+		var fitI = function (h) { if (!/^#[0-9a-f]{6}$/i.test(h) || contrast(I, P) < 4.5) return h; for (var n = 0; n < 8 && contrast(I, h) < 4.5; n++) h = mixSrgb(h, P, 0.3); return contrast(I, h) < 4.5 ? P : h; };
+		var SUB = F || fitI(field(P, 0.045, 0.20)), CODE = F && dark ? F : field(P, dark ? 0.06 : 0.04, 0.12); /* the field a badge stands on, the code's box */
+
+		/* A GROUND SINKS ONLY AS FAR AS THE INK STILL READS ON IT (2026-12-14, the stricter check: a grey ink chosen by the
+		   owner read 5.3 on the paper and 3.7 on the rail's ground): the step shrinks until the ink reads 4.5, never below none */
+		var sinkR = function (d) { if (dark && nearBlack(P)) { var u = groundUnder(P, d); for (var q = 1; q > 0 && contrast(I, u) < 4.5; ) { q = Math.max(0, q - 0.1); u = groundUnder(P, d, q); } return u; } var h = sink(P, d); for (var x = d; x > 0 && contrast(I, h) < 4.5; ) { x = Math.max(0, x - 0.005); h = x ? sink(P, x) : P; } return h; };
+		/* the rungs are counted from the ground the ink reads worst on (the rail's own rows step from the rail's ground) */
+		var WORST = [P, G || (flat ? P : sinkR(0.05)), G || sinkR(dark ? 0.08 : 0.035)].sort(function (x, y) { return contrast(I, x) - contrast(I, y); })[0];
+		var CAP = rungCap(WORST, I, dark), RAISED = dark ? fitI(shade(P, rise(P, 0.03, 0.24))) : P, SELECTED = mixSrgb(WORST, dark ? '#ffffff' : '#000000', Math.min(20, CAP) / 100); /* a card by night; the furthest rung the ink still reads on (a chosen row, a pressed button) */
 		return '' +
 			'color-scheme:' + (dark ? 'dark' : 'light') + ';' +
 			'--surface-base:' + P + ';--text-primary:' + I + ';' +
-			'--surface-canvas:' + (G || (flat ? P : sink(P, 0.05))) + ';' +
-			'--surface-plane:' + (G || (flat ? P : sink(P, 0.025))) + ';' +
-			'--surface-navigation:' + (G || sink(P, dark ? 0.08 : 0.035)) + ';' +
-			'--surface-subtle:' + (F || field(P, 0.045, 0.20)) + ';' +
+			/* two ranks of text, as the theme's own (design system rule 3): the third grey read 2.4 to 1 in the search (2026-12-16) */
+			(dark ? '--wash:initial;--wash-line:initial;--wash-box:initial;--wash-gain:initial;' : '') + /* the day's warm tone is for light papers: on a dark one the fills mix from the text, or they come out olive (2026-12-16) */
+			'--surface-canvas:' + (G || (flat ? P : sinkR(0.05))) + ';' +
+			'--surface-plane:' + (G || (flat ? P : sinkR(0.025))) + ';' +
+			'--surface-navigation:' + (G || sinkR(dark ? 0.08 : 0.035)) + ';' +
+			'--surface-subtle:' + SUB + ';' +
 			(F ? '--surface-floating:' + F + ';--ldp-lift:' + F + ';' : '') + /* --ldp-lift: the theme's own shaded boxes take the card colour on other themes (panel.php) */
 			/* A card is its paper by day and a step above it by night; the darker
 			   the night paper, the further the step, because on a black paper a
 			   card at three hundredths is no card at all (Terminal lifts its own
 			   by twenty-four). */
-			'--surface-raised:' + (dark ? shade(P, rise(P, 0.03, 0.24)) : P) + ';' +
+			'--surface-raised:' + RAISED + ';' +
 			/* THE HOVER RUNG TAKES THE GUARD THE BUTTONS HAVE (1.4.97 / 0.56.39; Manuel, 2026-10-11, Cloth with the Cards colour
 			   on the paper: "We lost the hover on the search results"). The Cards colour was the hover rung wherever a style had
 			   one; a Cards colour within 1.15:1 of the paper made the rung the ground itself, and every room that does not
 			   re-mix its rungs (the search palette) hovered in its own colour. liftRest's guard, since 2026-10-02 the buttons'
 			   and the cards', holds here too: such a colour steps into the paper instead. Measured live: row and room both
 			   #d4a27f before. */
-			'--surface-hover:' + liftRest(F, P, Ig, dark) + ';' +
+			'--surface-hover:' + (F ? liftRest(F, P, Ig, dark) : fitI(liftRest(F, P, Ig, dark))) + ';' +
 			'--surface-selected:color-mix(in srgb, ' + P + ', ' + Ig + ' var(--step-surface-selected, 10%));' +
 			'--surface-pressed:color-mix(in srgb, ' + P + ', ' + Ig + ' var(--step-surface-pressed, 16%));' +
 			'--surface-track:color-mix(in srgb, ' + P + ', ' + Ig + ' var(--step-surface-hover, 6%));' +
 			'--surface-track-selected:color-mix(in srgb, ' + P + ', ' + Ig + ' var(--step-track-selected, 12%));' +
 			(G ? '--ldp-ground:' + G + ';' : '') + /* another theme's second background (panel.php) */
-			'--text-secondary:' + mix(Ig, P, 15) + ';--text-muted:' + mix(Ig, P, 25) + ';--text-subtle:' + mix(Ig, P, 61) + ';--text-disabled:' + mix(Ig, P, 72) + ';' +
+			/* the steps shrink together when the ink is too weak for the theme's own (rungCap); an ink that carries them all writes nothing */
+			(CAP < 20 ? '--step-surface-hover:' + Math.min(10, Math.round(CAP * 0.5)) + '%;--step-surface-selected:' + Math.min(14, Math.round(CAP * 0.7)) + '%;--step-surface-pressed:' + CAP + '%;--step-track-selected:' + Math.min(12, Math.round(CAP * 0.6)) + '%;' : '') +
+			'--text-muted-on-field:' + readableMix(Ig, P, 22, [SUB, RAISED, SELECTED], mix) + ';' + /* soft words on a field or a chosen row (the theme's is 78% of the ink) */
+			'--text-secondary:' + readableMix(Ig, P, 15, [P, SUB, RAISED, SELECTED], mix) + ';--text-muted:' + readableMix(Ig, P, 25, [P, SUB, RAISED, SELECTED], mix) + ';--text-subtle:var(--text-muted);--text-disabled:' + mix(Ig, P, 72) + ';' +
 			'--border-subtle:' + mix(P, Ig, 7) + ';--border-default:' + mix(P, Ig, 14) + ';--border-strong:' + mix(P, Ig, 29) + ';--border-control:' + mix(P, Ig, 52) + ';' +
-			'--code-surface:' + (F && dark ? F : field(P, dark ? 0.06 : 0.04, 0.12)) + ';' + /* by night a set's own lift is the code's box too (2026-09-26, Gallery's black paper: the field came out #060606) */ '--code-plain:' + I + ';' +
+			'--code-surface:' + CODE + ';' + /* by night a set's own lift is the code's box too (2026-09-26, Gallery's black paper: the field came out #060606) */ '--code-plain:' + I + ';' + codeInks(CODE, dark) +
 			'--surface-inverse:' + I + ';--surface-inverse-subtle:' + mix(I, P, 10) + ';--text-inverse:' + P + ';--text-inverse-subtle:' + mix(P, I, 35) + ';--border-inverse:' + mix(I, P, 30) + ';' +
 			'--ink-alpha-weak:rgb(from ' + I + ' r g b / 0.06);--ink-alpha-soft:rgb(from ' + I + ' r g b / 0.12);--ink-alpha-medium:rgb(from ' + I + ' r g b / 0.24);--ink-alpha-strong:rgb(from ' + I + ' r g b / 0.48);' +
 			'--mode-swatch:' + P + ';' +
@@ -3208,7 +3626,7 @@
 			   card rests on. A set without a card says the theme's own, so the rules
 			   paint nothing the theme would not. */
 			'--lift-surface:' + (F || 'var(--surface-raised)') + ';' +
-			'--lift-rest:' + liftRest(F, P, I, dark) + ';' +
+			'--lift-rest:' + (F ? liftRest(F, P, I, dark) : fitI(liftRest(F, P, I, dark))) + ';' +
 			graySteps(P, dark);
 	}
 	/* THE GRAY BUTTON'S OWN STEPS (0.56.15). A Gray button is a rung of its ground, never the Cards colour (below, THE GRAY BUTTON LEAVES THE CARDS). The rung is the system's 6 %, and on a paper near black it climbs the way a card does (rise): 6 % of white on black is no button. Hover and press keep their distance above the rest. */
@@ -3237,6 +3655,10 @@
 			sideRule(side, '', ' .quire-segmented:not(:where(.reading-panel, .reading-panel *))', dark
 				? '--groove-page:color-mix(in srgb, var(--interaction-surface, var(--surface-canvas)), var(--text-primary) var(--step-surface-hover, 10%));--chip-page:color-mix(in srgb, var(--interaction-surface, var(--surface-canvas)), var(--text-primary) var(--step-surface-pressed, 24%));'
 				: '--groove-page:color-mix(in srgb, var(--interaction-surface, var(--surface-canvas)), var(--text-primary) var(--switch-groove, 10%));--chip-page:var(--surface-raised);');
+		/* THE CARDS' OWN STEPS SHRINK WITH A WEAK INK TOO (2026-12-14, the full run: grey on a dark yellow read 4.3 on a link card):
+		   the theme gives its cards wider steps by night (style.css, THE CARDS FOLLOW THE FILLS' STRENGTH), past the root's */
+		var capC = rungCap(P, I, dark);
+		if (capC < 20) css += sideRule(side, '', ' :is(.theme-card, .post-link-card, .rail-newsletter-door, .release-panel, .support-box, .release-archive-card)', '--step-surface-hover:' + Math.min(10, Math.round(capC * 0.5)) + '%;--step-surface-selected:' + Math.min(14, Math.round(capC * 0.7)) + '%;--step-surface-pressed:' + capC + '%;');
 		if (c.accent) css += accentCss(side, c.accent, P, I);
 		/* THE LIFT STANDS ON THE PAPER: the buttons and the filled boxes rest on
 		   it instead of on the paper's darker rung (hover, press, open and
@@ -3308,7 +3730,7 @@
 		if (F) css += sideRule(side, ':not([data-fills="off"])', ' .single-post-article .wp-block-post-content .code-block', '--interaction-surface:' + B + ';');
 		/* And the menus stand on it, as the reference's white bar stands on its
 		   green: their rows' hover, press and switches are mixed from it. */
-		if (F) css += sideRule(side, '', ' :is(.quire-menu, .rail-more-menu, .rail-more-sub, .paper-stack-menu, .quire-tooltip-bubble):not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener))', 'background-color:' + LS + ';--interaction-surface:' + LS + ';');
+		if (F) css += sideRule(side, '', ' :is(.quire-menu, .rail-more-menu, .rail-more-sub, .paper-stack-menu, .quire-tooltip-bubble):not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener))', 'background-color:' + LS + ';--interaction-surface:' + LS + ';--text-subtle:' + readableMix(I, F, 45, [F], mix) + ';--text-muted:' + readableMix(I, F, 25, [F], mix) + ';'); /* the menu's quiet words, its headings among them, mixed from the menu's own ground, not the rail's: from the rail they stood at about 3.5 to 1 on a menu with its own Cards colour, and held to 4.6 on it (2026-12-18, Codex) */
 		/* THE RAIL'S QUIET WORDS ARE MIXED FROM ITS OWN GROUND: mixed from the
 		   paper they came out sand-grey on the green. */
 		/* As tokens (2026-10-08): on an inverted rail the ground's own ink and ground, not the root side's. */
@@ -3329,7 +3751,17 @@
 		if (!(P && I)) return lum(X) > 0.35 ? '#111111' : '#ffffff';
 		var darkFill = lum(X) <= 0.35, lighter = lum(P) >= lum(I) ? P : I, darker = lighter === P ? I : P;
 		var want = darkFill ? lighter : darker, other = want === P ? I : P;
-		return contrast(X, want) >= 2.5 ? want : other;
+		var got = contrast(X, want) >= 2.5 ? want : other;
+		/* TOO WEAK, IT GOES TO PURE (2026-12-16, with Manuel's go): a cream paper's words on terracotta read 4.2, white 4.9. The
+		   same side, never across: white stays white on a bright blue, where only black would read better. */
+		if (contrast(X, got) < 4.5) { var pure = lum(got) >= lum(X) ? '#ffffff' : '#000000'; if (contrast(X, pure) > contrast(X, got)) got = pure; }
+		/* AND ACROSS ONLY WHEN THE SIDE CANNOT READ (2026-12-18, Manuel's yes, Codex's rule): still under 4.5, the other side is
+		   taken if it reads, the style's own colour first, pure after. A mid grey (#777) gets black, 4.7 against white's 4.5. */
+		if (contrast(X, got) < 4.5) {
+			var across = lum(got) >= lum(X) ? [lum(P) < lum(I) ? P : I, '#000000'] : [lum(P) >= lum(I) ? P : I, '#ffffff'];
+			for (var ai = 0; ai < across.length; ai++) if (contrast(X, across[ai]) >= 4.5) { got = across[ai]; break; }
+		}
+		return got;
 	}
 	/* THE WRITING ON A HOVERED LINK (2026-10-09, Manuel on his mono style's pink links, "the link, when
 	   hovered, should have the most contrast ... white on the pink"): the wash and bold link marks fill
@@ -3409,7 +3841,7 @@
 	var GROUND_NUDGED = { light: false, dark: false };
 	function groundSet(c, side) {
 		var other = side === 'light' ? 'dark' : 'light', o = c[other], G = c[side].ground;
-		var oCanvas = o.ground && !groundFlip(o.ground, o.paper || paperNow(other), o.ink) ? o.ground : o.paper ? sink(o.paper, 0.05) : canvasOf(other);
+		var oCanvas = o.ground && !groundFlip(o.ground, o.paper || paperNow(other), o.ink) ? o.ground : o.paper ? groundUnder(o.paper, 0.05) : canvasOf(other);
 		GROUND_NUDGED[side] = false;
 		if (String(G).toLowerCase() === String(oCanvas).toLowerCase() || String(G).toLowerCase() === String(o.paper || paperNow(other)).toLowerCase()) return null; /* the other side's own */
 		var inks = [o.ink || inkOf(other), c[side].paper || paperNow(side), '#ffffff', '#111111'];
@@ -3428,9 +3860,9 @@
 		var all = readTweaks(), entry = all[current] || {}, s = byId(current);
 		entry.colours = entry.colours || {};
 		['light', 'dark'].forEach(function (side) {
-			var c = entry.colours[side] = entry.colours[side] || {};
+			var c = entry.colours[side] = entry.colours[side] || {}, v = hex && typeof hex === 'object' ? hex[side] : hex; /* a pair: each side its own (the grey pen) */
 			delete c[COLOUR_ENGINE[key]];
-			if (hex) c[key] = hex.toLowerCase();
+			if (v) c[key] = v.toLowerCase();
 			else if (s && s.colours && s.colours[side] && (s.colours[side][key] || s.colours[side][COLOUR_ENGINE[key]])) c[key] = ''; /* masks the saved style's own */
 			else delete c[key];
 			if (!Object.keys(c).length) delete entry.colours[side];
@@ -3449,8 +3881,13 @@
 		put('data-marker', highlightNow() ? 'on' : 'off');
 		applyMarkerColour();
 	}
+	/* THE THEME'S PURPLE, NAMED (2026-12-10): an accent that is exactly the purple pair is the stylesheet's own (data-tint),
+	   drawn as it was before it had to be named, so no sheet of its own is written for it. */
+	function namedPurple(c) { return !!c && String(c.light.accent || '').toLowerCase() === NAMED_PURPLE.light && String(c.dark.accent || '').toLowerCase() === NAMED_PURPLE.dark; }
+	var groundOver = null, groundTimer = 0;
 	function applyColours() {
 		var c = coloursResolved(), css = '';
+		if (namedPurple(coloursOf(null, true))) { delete c.light.accent; delete c.dark.accent; }
 		/* A COPY OF ORIGINAL IS ORIGINAL UNTIL A WELL MOVES (#26, the bug hunt, 2026-12-06): the copy holds the
 		   theme's own colours as the Original tile measured them, and written back as a pair they repainted the
 		   whole page from those few (TT25's text #232323 to #111111, Ollie's tinted greys to neutral, Kadence's
@@ -3458,19 +3895,42 @@
 		   only what the owner moved is written, and a copy at rest writes no sheet at all. */
 		var sNow = byId(current), hostNow = byId('host');
 		if (GUEST && sNow && sNow.bare && hostNow) {
-			var hc = coloursResolved('host');
+			var hc = coloursResolved('host'), chosenInk = {};
+			['light', 'dark'].forEach(function (side) { var tw = ((readTweaks()[current] || {}).colours || {})[side] || {}; chosenInk[side] = !!(tw.ink || tw.text); }); /* picked by the owner now, even when it equals the theme's (Codex); one the copy holds and equal to the theme's is the theme's (#26) */
 			['light', 'dark'].forEach(function (side) {
 				Object.keys(c[side]).forEach(function (k) { if (hc[side][k] && String(c[side][k]).toLowerCase() === String(hc[side][k]).toLowerCase()) delete c[side][k]; });
 				/* a well that moved is written over the theme's own pair, never over the panel's default ink */
-				if (Object.keys(c[side]).length) ['paper', 'ink'].forEach(function (k) { if (!c[side][k] && hc[side][k]) c[side][k] = hc[side][k]; });
+				var inkFilled = false;
+				if (Object.keys(c[side]).length) ['paper', 'ink'].forEach(function (k) { if (!c[side][k] && hc[side][k]) { c[side][k] = hc[side][k]; if (k === 'ink') inkFilled = true; } });
+				/* the theme's text beside a background of the owner's must read on it (2026-12-19, Twenty Twenty-Five: Text reverted on a near
+				   black background came back #111111): the theme's other side's, else black or white, whichever reads best */
+				var v2 = c[side];
+				if (inkFilled && !chosenInk[side] && v2.paper && contrast(v2.paper, v2.ink) < 4.5) { /* only a text filled in here, never one the owner chose */
+					var pool = [v2.ink, hc.light.ink, hc.dark.ink].filter(Boolean), best = function (l) { return l.sort(function (a, b) { return contrast(v2.paper, b) - contrast(v2.paper, a); })[0]; };
+					v2.ink = best(pool); if (contrast(v2.paper, v2.ink) < 4.5) v2.ink = best(['#000000', '#ffffff']);
+				}
 			});
 		}
+		/* AN ACCENT PICKED ON A COPY OF A GUEST'S OWN LOOK (2026-12-20, Twenty Twenty-Five): it counts only once it differs from the theme's
+		   (what is left after the strip above, so a saved red set back to the theme's own no longer counts), and the side it was not picked
+		   on keeps the theme's accent, never the stylesheet's purple (Codex). */
+		var bareAccent = null, pickedSides = [];
+		if (GUEST && sNow && sNow.bare && hostNow) {
+			pickedSides = ['light', 'dark'].filter(function (side) { return !!c[side].accent; });
+			bareAccent = !!pickedSides.length;
+			if (bareAccent) { var hcB = coloursResolved('host'); ['light', 'dark'].forEach(function (side) { if (!c[side].accent && hcB[side].accent) c[side].accent = hcB[side].accent; }); }
+		}
+		/* THE FILL OF A BARE COPY (2026-12-20, Manuel with Codex): filled tags, outlined buttons and a filled current page take the accent
+		   the Accent field shows, the picked one or the theme's own; without it --ldp-fill was empty on a copy of Twenty Twenty-Five's own
+		   look and Filled tags drew nothing (panel-page.css). */
+		if (GUEST) { var hcF = sNow && sNow.bare && hostNow ? coloursResolved('host') : null; ['light', 'dark'].forEach(function (side) { var f = hcF ? (c[side].accent || hcF[side].accent || '') : ''; if (f) document.documentElement.style.setProperty('--ldp-bare-fill-' + side, f); else document.documentElement.style.removeProperty('--ldp-bare-fill-' + side); }); }
 		/* A GROUND OR A CARD ALONE STANDS ON THE PAIR'S OWN PAPER AND TEXT (2026-10-03: no Custom switch
 		   writes them first any more), which is what that switch wrote: the page's own. A dark ground
 		   alone needs no pair: it is worn around the paper. */
 		['light', 'dark'].forEach(function (side) {
 			var v = c[side];
-			if ((v.paper && v.ink) || !((v.ground && !groundFlip(v.ground, v.paper || paperNow(side), v.ink)) || v.lift)) return;
+			if (v.paper || v.ink) { if (!v.paper) v.paper = themeHalf(side).paper; if (!v.ink) v.ink = themeHalf(side).ink; return; } /* one of the pair alone: the theme's own beside it (2026-12-19) */
+			if (!((v.ground && !groundFlip(v.ground, v.paper || paperNow(side), v.ink)) || v.lift)) return;
 			if (!v.paper) v.paper = paperNow(side);
 			if (!v.ink) v.ink = inkOf(side);
 		});
@@ -3512,6 +3972,15 @@
 			if (v.marker && !penOf(v.marker)) css += sideRule(side, '[data-marker-colour="own"]', '', markerBody(v.marker)); /* a named pen is the stylesheet's own */
 			if (v.meta) css += sideRule(side, '', '', '--kicker-own-colour:' + v.meta + ';');
 		});
+		/* THE MAIN BUTTON TAKES THE ACCENT PICKED ON A COPY OF A GUEST'S OWN LOOK (2026-12-20, Twenty Twenty-Five: Colour said Accent, the
+		   accent was red and the button stayed the theme's own fill). Only on the side it was picked for, so a night accent leaves the day
+		   button the theme's (Codex); filled here, outlined, tinted and text through --ldp-fill. Colour at Text or Own (data-button) keeps
+		   its own rules. */
+		pickedSides.forEach(function (side) {
+			var x = ':not([data-chosen]):not([data-button])';
+			css += sideRule(side, x, '', '--ldp-fill:var(--accent);') +
+				sideRule(side, x + ':not([data-button-style])', ' [data-ldp-button="main"][data-ldp-button]:not(:where(.reading-panel, .reading-panel *, #ldp-window *, #wpadminbar *))', 'background-color:var(--accent)!important;color:var(--accent-contrast)!important;');
+		});
 		/* THE DARK GROUND'S OWN COLOURS: the night side on the ground, the day
 		   side given back to the paper (see THE DARK GROUND). */
 		if (c.light.paper && c.light.ink && c.dark.paper && c.dark.ink) {
@@ -3537,6 +4006,12 @@
 		if (c.dark.accent) css += 'html:root[data-colours="on"]:not([data-accent="off"]) .theme-neutral-dark:not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener)){' + accentBody(c.dark.accent, null, null) + '}';
 		var el = document.getElementById(COLOURS_STYLE);
 		if (!el && css) { el = document.createElement('style'); el.id = COLOURS_STYLE; (document.head || root).appendChild(el); }
+		/* THE GROUND CROSSES THE PAPER IN A FADE (2026-12-16, Manuel: "it flickers a little bit"): from below a paper near black to
+		   above it is one jump, and a colour dragged over that point jumped back and forth with everything on the ground. The
+		   mark lets the ground and what stands on it fade for that moment (style.css, THE GROUND CROSSES); the first paint has none. */
+		var sideNow = /-dark$/.test(root.getAttribute('data-theme') || '') ? 'dark' : 'light', was = groundOver; groundOver = {};
+		['light', 'dark'].forEach(function (side) { var v = c[side]; groundOver[side] = !!(v.paper && v.ink && !v.ground && !window.architravePanelGuest && nearBlack(v.paper) && lum(v.paper) < lum(v.ink)); }); /* both sides, so the first crossing after a change of side fades too */
+		if (was && was[sideNow] !== groundOver[sideNow]) { root.setAttribute('data-ground-crosses', ''); clearTimeout(groundTimer); groundTimer = setTimeout(function () { root.removeAttribute('data-ground-crosses'); }, 600); }
 		if (el && el.textContent !== css) el.textContent = css;
 		if (typeof markerInk === 'function' && document.readyState !== 'loading') markerInk(); /* your own paper may have changed under the pen */
 		if (css) { if (root.getAttribute('data-colours') !== 'on') root.setAttribute('data-colours', 'on'); }
@@ -3547,8 +4022,9 @@
 		   had nothing to show on). The guest sheet colours the article's links with it. */
 		/* The style's own accent counts as well as an unsaved one (2026-10-01, the panel audit): once saved or published the tweak was gone and the links went back to the text colour while the accent was still set. */
 		var tw = (readTweaks()[current] || {}).colours || {}, rec = (byId(current) || {}).colours || {};
-		var ownAccent = window.architravePanelGuest && ((tw.light && tw.light.accent) || (tw.dark && tw.dark.accent) || (rec.light && rec.light.accent) || (rec.dark && rec.dark.accent));
+		var ownAccent = window.architravePanelGuest && !namedPurple(coloursOf(null, true)) && (bareAccent !== null ? bareAccent : ((tw.light && tw.light.accent) || (tw.dark && tw.dark.accent) || (rec.light && rec.light.accent) || (rec.dark && rec.dark.accent)));
 		if (ownAccent) root.setAttribute('data-accent-own', ''); else root.removeAttribute('data-accent-own');
+		applyAccent(); /* a style with no accent rests on the switch (accentRests) */
 	}
 	/* THE DARK GROUND (Manuel, 2026-09-26, for Specimen: "yes" to the reference's
 	   black band at the foot, a light page ending on rounded corners over it).
@@ -3618,6 +4094,7 @@
 	var groundWorn = [];
 	function applyGround() {
 		var body = document.body;
+		if (window.architraveDockFrame) return; /* THE DOCK'S PREVIEW TAKES THE GROUND FROM THE OWNER'S PAGE (review 10 #2): its own state is a copy that does not follow edits; panel-window.js dockMirror copies the classes across */
 		groundWorn.forEach(function (w) { w.el.classList.remove(w.cls, w.scope); });
 		groundWorn = [];
 		if (!body || root.getAttribute('data-darkground') !== 'on') return;
@@ -3737,7 +4214,7 @@
 	   as it always did. */
 	function slowly(change) {
 		var quiet = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-		if (quiet || !document.startViewTransition) { change(); return; }
+		if (quiet || window.architraveDocked || !document.startViewTransition) { change(); return; } /* docked (panel-window.js THE DOCK) the page is under the preview: no photograph of it */
 		try {
 			var t = document.startViewTransition(change);
 			/* A transition the browser decides to skip rejects its promise; that is
@@ -3888,7 +4365,11 @@
 	function versionSoon() { if (previewing || READER) return; /* readers never see Versions, so their browsers keep none */ clearTimeout(versionTimer); versionFor = current; versionTimer = setTimeout(function () { versionTimer = 0; if (versionFor === current) keepVersion(); }, 60000); }
 	function versionNow() { if (!versionTimer) return; clearTimeout(versionTimer); versionTimer = 0; if (versionFor === current) keepVersion(); }
 	/* the record without the words that are not the look */
-	function lookOf(rec) { var o = {}; Object.keys(rec || {}).forEach(function (k) { if (k !== 'architrave' && k !== 'label' && k !== 'base' && k !== 'id') o[k] = rec[k]; }); return o; }
+	/* IT KEEPS ITS VERSION (2026-12-10): a version, the saved record a version is read against and a change carried over a
+	   save are whole records read by liftWhole, and a whole record without `architrave` is an old one, which keeps the
+	   purple where it names no accent (liftSlim). Versions kept before this say nothing, and were kept when the purple was
+	   the rest. The window's comparisons leave the key out (panel-window-wp.js `skip`). */
+	function lookOf(rec) { var o = {}; Object.keys(rec || {}).forEach(function (k) { if (k !== 'label' && k !== 'base' && k !== 'id') o[k] = rec[k]; }); return o; }
 	/* Export a style with a chosen set of tweaks, without applying it to the page. */
 	function exportSiteRecord(id, tweaks) {
 		var style = current, previous = exportTweaks;
@@ -3912,7 +4393,7 @@
 	   turn the one into the other. A key the record does not name stays as saved. */
 	function entryFromRecord(rec) {
 		var base = liftLeading(JSON.parse(JSON.stringify(savedRecord() || {})), true), e = {}, J = JSON.stringify;
-		rec = liftLeading(JSON.parse(JSON.stringify(rec || {})), true); /* the body's line spacing back onto its dial */
+		rec = liftLeading(liftWhole(JSON.parse(JSON.stringify(rec || {}))), true); /* THE WHOLE LIFT, as every record gets (2026-12-08, review 2 #3): centretitle, kickerabove, the old roles and colours, the slimmer window's keys; then the body's line spacing back onto its dial */
 		['spaceInside', 'spaceItems', 'spaceSections', 'spaceTitle'].forEach(function (k) { if (typeof rec[k] === 'number') rec[k] = String(rec[k]); }); /* the four jobs' sizes may come as numbers */
 		if (DIALS.some(function (d) { return rec[d] !== undefined && rec[d] !== base[d]; })) DIALS.forEach(function (d) { e[d] = rec[d] !== undefined ? rec[d] : base[d]; });
 		TWEAK_KEYS.forEach(function (k) { if (DIALS.indexOf(k) !== -1 || k === 'roles' || k === 'colours' || k === 'effects' || k === 'was') return; if (rec[k] !== undefined && J(rec[k]) !== J(base[k])) e[k] = rec[k]; });
@@ -3921,11 +4402,14 @@
 			var a = ra[role] || {}, b = rb[role] || {}, r = {};
 			TYPE_DIALS[role].forEach(function (d) {
 				var want = a[d] !== undefined ? a[d] : typeRest(role, d), was = b[d] !== undefined ? b[d] : typeRest(role, d);
-				if (J(want) !== J(was) && want !== undefined) r[d] = want;
+				/* a dial the record leaves out is the theme's own, given back (review 6 #2), never its rest spelled out: a rest
+				   written in a tweak holds the role's members where the theme's own does not (live after Redo is loaded) */
+				if (a[d] === undefined) { if (b[d] !== undefined) r[d] = null; }
+				else if (J(want) !== J(was)) r[d] = want;
 			});
 			if (Object.keys(r).length) roles[role] = r;
 		});
-		if (Object.keys(roles).length) { e.roles = roles; e.architrave = 3; }
+		if (Object.keys(roles).length) { e.roles = roles; e.architrave = 5; }
 		var fxs = {};
 		Object.keys(EFFECTS).forEach(function (fid) {
 			var a = (rec.effects || {})[fid] || {}, b = (base.effects || {})[fid] || {}, r = {};
@@ -4013,6 +4497,7 @@
 	function queueSiteWrite(write) {
 		var result = siteWrites.then(write);
 		siteWrites = result.then(function () {}, function (error) {
+			if (error && error.lost) return Promise.race([refreshSite(true), new Promise(function (go) { setTimeout(go, 10000); })]).then(function () {}, function () {}); /* what the site did is read before the next write, for at most 10 seconds */
 			if (!error || !error.siteState) return;
 			return new Promise(function (resolve) {
 				// Callers can undo their optimistic UI change before the queue sees the new state.
@@ -4033,13 +4518,25 @@
 	function postSite(body, revision) {
 		if (!PUBLISH || !PUBLISH.url || !window.fetch) return Promise.reject(new Error('cannot publish'));
 		if (revision) body.revision = revision;
-		else if (body.action !== 'publish') body.stamp = siteStamp;
+		else if (body.action !== 'publish' && body.action !== 'forget') body.stamp = siteStamp; /* both name their own: a stamp moved on is no conflict for them */
+		/* THE OLD WORDS TRAVEL (review 6 #1): a rename or a save writes the lifted record, and the old words a reader's
+		   unconverted tweak still needs would be gone from the server before that reader comes back. They go along as
+		   slimWas, which liftSlim turns back into the hidden __slim. */
+		if (body.action === 'update' && body.record && typeof body.record === 'object') {
+			var was = byId(body.id);
+			if (was && was.__slim && body.record.slimWas === undefined) { body.record = Object.assign({}, body.record); body.record.slimWas = was.__slim; }
+		}
+		/* AN ANSWER THAT NEVER COMES ENDS (2026-12-17, Codex): every later write waited behind it. What the site did is asked
+		   for afterwards (queueSiteWrite), and a style sent twice is kept once (the publish key). */
+		var stop = window.AbortController ? new AbortController() : null, limit = stop ? setTimeout(function () { stop.abort(); }, 20000) : 0;
 		return fetch(PUBLISH.url, {
+			signal: stop ? stop.signal : undefined,
 			method: 'POST', credentials: 'same-origin', keepalive: true, /* a save sent as the page is left still arrives (0.31.0) */
 			headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': PUBLISH.nonce },
 			body: JSON.stringify(body)
 		}).then(function (r) {
-			return r.json().catch(function () { var e = new Error(String(r.status)); e.auth = r.status === 401 || r.status === 403; throw e; }).then(function (state) {
+			return r.json().catch(function () { clearTimeout(limit); if (stop && stop.signal.aborted) throw lostAnswer(); var e = new Error(String(r.status)); e.auth = r.status === 401 || r.status === 403; throw e; }).then(function (state) {
+				clearTimeout(limit);
 				if (!r.ok) {
 					var e = new Error((state && state.message) || r.status);
 					e.auth = r.status === 401 || r.status === 403 || /nonce|not_logged|forbidden/i.test(state && state.code || ''); /* #12 */
@@ -4053,8 +4550,87 @@
 				if (state.stamp >= siteStamp) { takeSite(state); renderHosts(); }
 				return state;
 			});
-		});
+		}, function () { clearTimeout(limit); throw lostAnswer(); });
 	}
+	function lostAnswer() { var lost = new Error(t('The site did not answer. Please try again.')); lost.lost = true; lost.said = true; return lost; }
+
+	/* KEPT ON THE SITE FROM THE FIRST SAVE (2026-12-08, Manuel's approved change 1 of the usability walk-through): a style
+	   the owner saves, duplicates or pastes is a site style at once, hidden from readers (a Draft), so it is there in every
+	   browser he signs in from. It is made here first as one of his own, so the page changes without waiting, and then
+	   published quietly: the own copy leaves, the site's takes its place (and stays on if it was on). Readers and a visitor
+	   trying the window have no route, so their own styles stay in their browser as before. A refusal (the 24-style limit,
+	   a lost sign-in) leaves the own copy where it was; the next save or page load tries again. */
+	var keeping = {}, gone = {};
+	function keepOnSite(id) {
+		var s = byId(id); if (!s || !s.own || !PUBLISH || !PUBLISH.url || READER || !window.fetch) return Promise.resolve(null);
+		if (keeping[id]) return keeping[id];
+		var record = exportSiteRecord(id, cleanTweaks(storedTweaks())), name = s.label;
+		keeping[id] = sendSite({ action: 'publish', record: record, name: name, key: id }).then(function (state) {
+			delete keeping[id];
+			var landed = state && state.styles && state.styles[state.styles.length - 1], e = state && typeof state.published === 'string' ? byId(state.published) : landed && byId(landed.id), o = byId(id); /* '' when it was deleted before it arrived */
+			if (!e) return null;
+			/* DELETED WHILE IT WAS ON ITS WAY (2026-12-17, Codex): it came back once the site answered. It leaves the site too. */
+			if (gone[id]) { delete gone[id]; return forgetOnSite(id).then(function () { return null; }); }
+			/* WHAT WAS CHANGED WHILE THE SAVE WAS ON ITS WAY STAYS (2026-12-09, review 7 #2): the request carried the style
+			   as it stood when it left. A change made since (a row pressed, a rename) is read off the own copy before that
+			   copy leaves, laid over the site's record as its changes, and saved the usual way a moment later. */
+			var nowRec = o ? exportSiteRecord(id, cleanTweaks(storedTweaks())) : null, later = null;
+			if (nowRec) { /* against what the site kept, which a style sent again before is not what was sent now (Codex) */
+				var was = current; current = e.id;
+				try { later = entryFromRecord(lookOf(nowRec)); } catch (x) { later = null; }
+				current = was;
+			}
+			var renamed = o && o.label !== e.label ? o.label : ''; /* against the site's name: a style sent again carries the newer one (Codex) */
+			if (PENDING) { var k = PENDING.indexOf(id); if (k !== -1) PENDING[k] = e.id; }
+			var all = storedTweaks(), moved = false;
+			if (all[id]) { delete all[id]; moved = true; }
+			if (later && Object.keys(later).length) { all[e.id] = later; moved = true; }
+			if (moved) persistTweaks(all); /* not an undo step: the same look under the site's id */
+			/* UNDO FOLLOWS THE STYLE TO ITS SITE ID (review 8 #3): a step taken on the own copy holds that copy's tweaks under its
+			   old id and no saved record. Its tweaks move to the site id, and its base is the own copy's record as the site style
+			   it became, so Undo lands it over the site record the way every site step does (landStep). */
+			var ownBase = o ? (function () { var b = Object.assign({}, o, { id: e.id, site: true, label: e.label, __lifted: 1 }); delete b.own; return JSON.stringify(b); })() : null, stepsMoved = false;
+			HISTORY.concat(FUTURE).forEach(function (h) {
+				if (h.style !== id) return;
+				var t = parseTweaks(h.tweaks);
+				if (t[id] !== undefined) { t[e.id] = t[id]; delete t[id]; h.tweaks = JSON.stringify(t); }
+				h.style = e.id; if (!h.base && ownBase) h.base = ownBase; stepsMoved = true;
+			});
+			if (stepsMoved) keepHistory();
+			if (o) { STYLES.splice(STYLES.indexOf(o), 1); writeOwn(); }
+			renderHosts();
+			if (current === id) { current = e.id; applyNow(e, wanted(e)); } else mark();
+			if (later && Object.keys(later).length) siteSaveSoon(e.id);
+			if (renamed) window.ArchitraveStyles.rename(e.id, renamed).catch(function () { /* the old name stands; renamed again by hand */ });
+			return e.id;
+		}, function (err) { delete keeping[id]; if (gone[id]) { delete gone[id]; forgetOnSite(id); } throw err; });
+		return keeping[id];
+	}
+	/* THE ONES TO TAKE OFF, kept in this browser until the site has answered (2026-12-17, Codex): a lost answer or a refusal
+	   brought them back. Tried again when the page loads. */
+	function forgetKey() { return 'ldp-forget-' + ((PUBLISH && PUBLISH.user) || 0); }
+	function forgetLater(key, on) {
+		try {
+			var l = JSON.parse(localStorage.getItem(forgetKey()) || '[]'); if (!Array.isArray(l)) l = [];
+			l = l.filter(function (k) { return k !== key; }); if (on) l.push(key);
+			localStorage.setItem(forgetKey(), JSON.stringify(l.slice(-50)));
+		} catch (e) { /* private window: tried once */ }
+	}
+	function forgetOnSite(key) {
+		return sendSite({ action: 'forget', key: key }).then(function () { forgetLater(key, false); renderHosts(); }, function () { renderHosts(); });
+	}
+	function forgetAll() {
+		var l = []; try { l = JSON.parse(localStorage.getItem(forgetKey()) || '[]'); } catch (e) { /* none */ }
+		return (Array.isArray(l) ? l : []).reduce(function (p, k) { return p.then(function () { return forgetOnSite(k); }); }, Promise.resolve());
+	}
+	function keepAllOwn() {
+		if (!PUBLISH || READER) return Promise.resolve();
+		return STYLES.filter(function (x) { return x.own; }).map(function (x) { return x.id; }).reduce(function (p, id) {
+			return p.then(function () { return keepOnSite(id).catch(function () { /* kept in this browser; tried again later */ }); });
+		}, Promise.resolve());
+	}
+	/* STYLES SAVED IN THIS BROWSER BEFORE 2026-12-08 move to the site as Drafts, once the page has settled */
+	window.addEventListener('load', function () { if (PUBLISH && !READER) setTimeout(function () { forgetAll().then(function () { if (STYLES.some(function (x) { return x.own; })) keepAllOwn(); }); }, 2500); });
 
 	window.ArchitraveStyles = {
 		list: STYLES,
@@ -4115,7 +4691,7 @@
 			Object.keys(LIST.meaning).forEach(function (k) { meaning[k] = LIST.meaning[k]; });
 			var recipes = {};
 			STYLES.filter(function (x) { return !x.own && !x.site && SHOWN.indexOf(x.id) !== -1; }).forEach(function (x) {
-				var rec = { architrave: 3, label: x.label, base: x.id };
+				var rec = { architrave: 5, label: x.label, base: x.id };
 				Object.keys(x).forEach(function (k) { if (k !== 'id' && k !== 'label' && k !== 'bold' && k !== 'preset' && inRecord(k)) rec[k] = x[k]; });
 				var p = x.preset && presetById(x.preset);
 				if (p) rec.colours = { light: { background: p.light.paper, text: p.light.ink, accent: p.light.accent }, dark: { background: p.dark.paper, text: p.dark.ink, accent: p.dark.accent } };
@@ -4129,7 +4705,7 @@
 					'Colours: seven per side, named for their job. background is the page the text sits on (people see Paper); background2 the space around it and the rails, a second background a theme may have (Ground); card what stands on the page: menus, boxes, fields (Cards); text; mutedText the quiet text of dates and captions (Soft text); accent the brand colour of links and main buttons; highlight the highlighter, left out for none. Leave out what you do not need: the rest is worked out from background and text.',
 					'Contrast: text on background at 4.5:1 or better, accent on background at 3:1 or better, on both sides.',
 					'A background2 on the other side of the background (dark around a light page, or light around a dark one) is a dark ground: it is worn around the page on wide screens, with its own words, lines and links.',
-					'A detail shows only with its setting on: borderStyle and borderStrength need a borderWidth, frameWidth a pictureFrame, capLines and capface a dropcap, colourOnHover a pictureFilter.', /* the old line named retired keys (the sweep, 2026-10-06) */
+					'A detail shows only with its setting on: borderStrength needs a borderWidth, frameWidth a pictureFrame, colourOnHover a pictureFilter.', /* the old line named retired keys (the sweep, 2026-10-06) */
 					'Pick fonts from the listed ids only; the theme ships no others.',
 					'To try a record without publishing it, open the site at /#style= followed by the base64url of the record JSON.'
 				],
@@ -4157,15 +4733,16 @@
 			   the schema prints them, each answered by its table. What is not a table of the list
 			   is read where it lives: the styles, the colour pairs, the reading sizes, the faces. */
 			var from = {
-				architrave: 3,
+				architrave: 5,
 				label: 'string, at most ' + LIST.labelMax + ' characters',
 				base: STYLES.filter(function (x) { return !x.own && !x.site; }).map(function (x) { return x.id; }),
 				palette: Modes && Modes.palettes ? Modes.palettes.map(function (p) { return p.id; }) : [],
 				reading: window.QuireReading ? window.QuireReading.ids : [],
-				lineLength: LAYOUT.lineLength.list, titleWidth: LAYOUT.titleWidth.list, pictureWidth: LAYOUT.pictureWidth.list, figureWidth: LAYOUT.figureWidth.list,
-				pictureFilter: LAYOUT.pictureFilter.list, colourOnHover: 'boolean', dimInDark: 'boolean', pictureFrame: LAYOUT.pictureFrame.list, frameWidth: LAYOUT.frameWidth.list, pictureFade: LAYOUT.pictureFade.list, pictureShadow: LAYOUT.pictureShadow.list, pictureCorners: LAYOUT.pictureCorners.list,
-				buttonColour: LAYOUT.buttonColour.list, buttonShape: LAYOUT.buttonShape.list, primaryButton: LAYOUT.primaryButton.list, secondaryButton: LAYOUT.secondaryButton.list, tertiaryButton: LAYOUT.tertiaryButton.list, tagsMatchButtons: 'boolean', currentItem: LAYOUT.currentItem.list,
-				radius: LAYOUT.radius.list, borderWidth: LAYOUT.borderWidth.list, borderStyle: LAYOUT.borderStyle.list, borderStrength: LAYOUT.borderStrength.list,
+				textEdge: LAYOUT.textEdge.list, opening: LAYOUT.opening.list,
+				lineLength: LAYOUT.lineLength.list, titleWidth: LAYOUT.titleWidth.list, pictureWidth: LAYOUT.pictureWidth.list,
+				pictureFilter: LAYOUT.pictureFilter.list, colourOnHover: 'boolean', dimInDark: 'boolean', pictureFrame: LAYOUT.pictureFrame.list, frameWidth: LAYOUT.frameWidth.list,
+				buttonColour: LAYOUT.buttonColour.list, buttonShape: LAYOUT.buttonShape.list, primaryButton: LAYOUT.primaryButton.list, secondaryButton: LAYOUT.secondaryButton.list, tertiaryButton: LAYOUT.tertiaryButton.list, currentItem: LAYOUT.currentItem.list,
+				radius: LAYOUT.radius.list, borderWidth: LAYOUT.borderWidth.list, borderStrength: LAYOUT.borderStrength.list,
 				roles: roles,
 				effects: (function () { var o = {}; Object.keys(EFFECTS).forEach(function (fid) { o[fid] = {}; Object.keys(EFFECTS[fid]).forEach(function (d) { o[fid][d] = EFFECTS[fid][d].list; }); }); return o; })(),
 				colours: { light: side, dark: side }
@@ -4210,8 +4787,8 @@
 				if (def && order.indexOf(def) === -1) order = order.concat([def]);
 				var picks = order.filter(function (x) { return !isOriginal(x); }), wasReaders = SITE.readers;
 				SITE['default'] = def; SITE.readers = picks.slice(); takeSite(SITE); renderHosts();
-				return sendSite({ action: 'readers', ids: picks })
-					.then(function () { return def !== wasDefault ? sendSite({ action: 'default', id: def }) : null; })
+				/* ONE WRITE (2026-12-17, Codex): the list could land and the default fail, and the window put both back */
+				return sendSite({ action: 'readers', ids: picks, 'default': def })
 					.then(function () { mark(); return true; }, function (e) { SITE['default'] = wasDefault; SITE.readers = wasReaders; takeSite(SITE); renderHosts(); throw e; });
 			});
 		},
@@ -4253,7 +4830,8 @@
 		},
 		setSeen: function (id, on) {
 			if (!byId(id)) return Promise.reject(new Error('no style'));
-			if (!on && byId(id).site) { var self = this; return this.unpublishKeep(id).then(function () { return self.setVisible(self.visibleOrder()); }); }
+			/* HIDING KEEPS IT ON THE SITE (2026-12-08): a style taken from readers stays a site style, a Draft; it used to leave
+			   the site for this browser only (unpublishKeep), which is the local-only stage the owner asked to lose */
 			var order = this.visibleOrder().filter(function (x) { return x !== id; });
 			return this.setVisible(on ? order.concat([id]) : order);
 		},
@@ -4274,6 +4852,15 @@
 		},
 		publishOwn: function (id, makeDefault) {
 			var s = byId(id); if (!s || !s.own) return Promise.reject(new Error('not your style'));
+			/* KEPT ON THE SITE ONE WAY (2026-12-17, Codex): a copy still on its way there, then made default or shown, was
+			   published twice. Both go through keepOnSite, which sends it once and waits for that. */
+			if (PUBLISH && PUBLISH.url && !READER && window.fetch) {
+				var me = this;
+				return keepOnSite(id).then(function (nid) {
+					if (!nid) throw new Error('not kept');
+					return makeDefault ? me.makeDefault(nid).then(function () { return nid; }) : nid;
+				});
+			}
 			/* AT ONCE, NOT THROUGH THE DISSOLVE (2026-09-24): apply() waits for a view
 			   transition, so publish() read the style that was on before, and the own
 			   copy's removal then chose the first tile over the new one. The switch is
@@ -4336,11 +4923,12 @@
 			if (!SITE || !SITE.button) return Promise.reject(new Error('no button'));
 			var was = SITE.button, next = {};
 			Object.keys(was).forEach(function (k) { next[k] = was[k]; });
-			next[key] = value;
+			if (key && typeof key === 'object') { Object.keys(key).forEach(function (k) { next[k] = key[k]; }); key = Object.keys(key)[0]; } else next[key] = value; /* several at once, one write (2026-12-21: Own Colour and its colour together) */
 			if (key === 'place' && value !== 'auto') next.fixed = value; /* the map's last pick, for when Automatic is switched off again */
-			SITE.button = next;
+			SITE.button = next; BTN_SENDING++; var mine = ++BTN_SEQ;
 			window.dispatchEvent(new CustomEvent('architrave-button-settings', { detail: { settings: next, picked: key } }));
-			return sendSite({ action: 'button', settings: next }).then(function () { return true; }, function (e) {
+			return sendSite({ action: 'button', settings: next }).then(function () { BTN_SENDING--; return true; }, function (e) {
+				BTN_SENDING--; if (mine !== BTN_SEQ) throw e; /* a newer change stands: a refused older one takes nothing back (Codex) */
 				SITE.button = was;
 				window.dispatchEvent(new CustomEvent('architrave-button-settings', { detail: { settings: was } }));
 				throw e;
@@ -4388,8 +4976,7 @@
 				SITE.readers = picks.slice();
 				PENDING = null; takeSite(SITE); renderHosts(); /* the grid moves now */
 				/* one after the other: each answer is the whole state, and the second must not be overtaken by the first */
-				return sendSite({ action: 'readers', ids: picks })
-					.then(function () { return def !== null && def !== wasDefault ? sendSite({ action: 'default', id: def }) : null; })
+				return sendSite(def !== null && def !== wasDefault ? { action: 'readers', ids: picks, 'default': def } : { action: 'readers', ids: picks }) /* one write */
 					.then(function () { mark(); return true; }, function (e) { SITE['default'] = wasDefault; SITE.readers = wasReaders; takeSite(SITE); renderHosts(); throw e; });
 			}, function (e) { PENDING = null; renderHosts(); throw e; });
 		},
@@ -4409,12 +4996,12 @@
 		/* THE SEVEN COLOURS' OWN (2026-10-03): the highlighter on both sides, whether a ground was drawn a
 		   shade further so its words read, and the other side's ground for the Ground list's first row. */
 		highlight: highlightNow,
-		setHighlight: function (hex) { if (hex && !/^#[0-9a-f]{6}$/i.test(hex)) return; setBothSides('highlight', hex || ''); },
+		setHighlight: function (hex) { if (hex && !/^#[0-9a-f]{6}$/i.test(hex)) return; setBothSides('highlight', hex && penOf(hex) === NEUTRAL_PEN.pen ? NEUTRAL_PEN : hex || ''); }, /* the grey pen is written as its pair */
 		groundNudged: function (side) { return !!GROUND_NUDGED[side || ((root.getAttribute('data-theme') || '').split('-')[1] === 'dark' ? 'dark' : 'light')]; },
 		otherGround: function (side) {
 			side = side || ((root.getAttribute('data-theme') || '').split('-')[1] === 'dark' ? 'dark' : 'light');
 			var other = side === 'light' ? 'dark' : 'light', o = coloursResolved()[other];
-			return o.ground && !groundFlip(o.ground, o.paper || paperNow(other), o.ink) ? o.ground : o.paper ? sink(o.paper, 0.05) : canvasOf(other);
+			return o.ground && !groundFlip(o.ground, o.paper || paperNow(other), o.ink) ? o.ground : o.paper ? groundUnder(o.paper, 0.05) : canvasOf(other);
 		},
 		groundSides: function () { return groundSides(); },
 		/* THE PRESETS: fifteen pairs authored here, beside the five the design
@@ -4597,6 +5184,8 @@
 			all[current] = entry; writeTweaks(all);
 			applyColours(); mark();
 		},
+		/* a colour the owner set by hand on this side, not one the style, its preset or the other side brings (2026-12-20, Codex) */
+		handColour: function (side, key) { key = colourKey(key); var tw = readTweaks()[current] || {}, c = tw.colours && tw.colours[side]; return !!(c && (c[key] || c[COLOUR_ENGINE[key]])); },
 		clearColour: function (side, key) {
 			key = colourKey(key);
 			var all = readTweaks(), entry = all[current] || {}, s = byId(current);
@@ -4619,7 +5208,7 @@
 		   and a version on it so a paste can be told from any other text. */
 		exportStyle: function () {
 			var s = byId(current); if (!s) return '';
-			var tw = readTweaks()[current] || {}, w = wanted(s), out = { architrave: 3, label: s.label, base: baseOf(s) };
+			var tw = readTweaks()[current] || {}, w = wanted(s), out = { architrave: 5, label: s.label, base: baseOf(s) };
 			DIALS.forEach(function (d) { out[d] = w[d]; });
 			OPTS.forEach(function (k) { out[k] = optionOn(k); });
 			var loose = followers();
@@ -4644,10 +5233,11 @@
 		importStyle: function (text, name) {
 			var data;
 			try { data = JSON.parse(String(text || '').trim()); } catch (e) { return null; }
-			if (!data || [1, 2, 3].indexOf(data.architrave) === -1) return null;
+			if (!data || [1, 2, 3, 4, 5].indexOf(data.architrave) === -1) return null;
 			var entry = ownFromRecord(data, name);
 			renderHosts();
 			apply(entry, entry);
+			setTimeout(keepAllOwn, 0); /* a pasted style is saved to the site as a Draft (2026-12-08) */
 			return entry.id;
 		},
 		/* THE LINK (2026-09-18): the style that is on, as an address. A tile
@@ -4665,6 +5255,21 @@
 		},
 		/* A pasted link, from this site or another. Resolves to the id put on,
 		   or null when the text is no link the panel can read. */
+		/* THE STYLE A LINK CARRIES, READ BUT NOT ADDED (2026-12-19): the window shows its name and look before Add Style */
+		peekLink: function (text) {
+			var url;
+			try { url = new URL(String(text || '').trim()); } catch (e) { return Promise.resolve(null); }
+			var m = /^#style=(.+)$/.exec(url.hash), data = m && decodeRecord(m[1]);
+			if (data) return Promise.resolve([1, 2, 3, 4, 5].indexOf(data.architrave) !== -1 ? data : null);
+			var id = url.searchParams.get('style');
+			if (!id) return Promise.resolve(null);
+			if (url.origin === window.location.origin && byId(id)) { var p = byId(id); return Promise.resolve(exportSiteRecord(p.id, {})); }
+			if (!/^site-[a-z0-9]+$/.test(id) || !window.fetch) return Promise.resolve(null);
+			return fetch(url.origin + '/?rest_route=' + encodeURIComponent('/architrave/v1/site-styles/' + id), { mode: 'cors' })
+				.then(function (r) { return r.ok ? r.json() : null; })
+				.then(function (rec) { return rec && [1, 2, 3, 4, 5].indexOf(rec.architrave) !== -1 ? rec : null; })
+				.catch(function () { return null; });
+		},
 		importLink: function (text) {
 			var self = this, url;
 			try { url = new URL(String(text || '').trim()); } catch (e) { return Promise.resolve(null); }
@@ -4676,7 +5281,7 @@
 			if (!/^site-[a-z0-9]+$/.test(id) || !window.fetch) return Promise.resolve(null);
 			return fetch(url.origin + '/?rest_route=' + encodeURIComponent('/architrave/v1/site-styles/' + id), { mode: 'cors' })
 				.then(function (r) { return r.ok ? r.json() : null; })
-				.then(function (rec) { return rec && [1, 2, 3].indexOf(rec.architrave) !== -1 ? self.importStyle(JSON.stringify(rec)) : null; })
+				.then(function (rec) { return rec && [1, 2, 3, 4, 5].indexOf(rec.architrave) !== -1 ? self.importStyle(JSON.stringify(rec)) : null; })
 				.catch(function () { return null; });
 		},
 		/* DUPLICATE (Manuel, 2026-09-24): a copy of any style as one of your own, as it stands
@@ -4684,11 +5289,16 @@
 		   on and the one copied is untouched; the copy stands first in Only visible to you. */
 		duplicate: function (id) {
 			var s = byId(id); if (!s) return null;
-			var record, name = t('{name} copy').replace('{name}', s.site || s.own ? s.label : t(s.label));
+			var record, from = plainName(s.site || s.own ? s.label : t(s.label));
 			/* NUMBERED, AS FINDER NUMBERS COPIES (2026-09-25): two tiles both
-			   called "Original copy" say nothing apart. */
+			   called "Original copy" say nothing apart. A LONG NAME GIVES WAY, NOT THE NUMBER (2026-12-17, Codex): the name is
+			   kept to 40 letters, and the cut took "copy 2" with it. */
+			var named = function (n) {
+				var make = function (b) { return t('{name} copy').replace('{name}', b) + (n ? ' ' + n : ''); }, full = make(from), over = full.length - 40;
+				return over > 0 ? make(from.slice(0, Math.max(1, from.length - over - 1)).trim() + '…') : full;
+			};
 			var taken = function (l) { return STYLES.some(function (x) { return (x.site || x.own ? x.label : t(x.label)) === l; }); };
-			if (taken(name)) { var nth = 2; while (taken(name + ' ' + nth)) nth++; name = name + ' ' + nth; }
+			var name = named(0); if (taken(name)) { var nth = 2; while (taken(named(nth))) nth++; name = named(nth); }
 			if (id === current) record = JSON.parse(this.exportStyle());
 			else {
 				var tw = readTweaks()[id] || {}, w = wanted(s);
@@ -4698,7 +5308,7 @@
 				var fxDup = effectsOf(s, tw); if (Object.keys(fxDup).length) record.effects = fxDup; else delete record.effects;
 				DIALS.forEach(function (d) { record[d] = w[d]; });
 				record.roles = typeMerged(s, tw);
-				record.architrave = 3;
+				record.architrave = 5;
 				record.base = baseOf(s);
 				/* ITS COLOURS AS THEY STAND, its preset's six included (2026-10-01, the panel audit): the record named `preset`, which a copy does not carry, and the tweak's partial `colours` replaced the style's own, so Duplicate on Instrument while another style was on gave a copy without its colours. */
 				var cDup = coloursOf(id, true); record.colours = {};
@@ -4709,6 +5319,7 @@
 			var entry = ownFromRecord(record, name);
 			if (s.host || s.bare) { entry.bare = true; entry.hostFace = s.hostFace; if (!entry.colours) entry.colours = s.colours; writeOwn(); }
 			renderHosts();
+			setTimeout(keepAllOwn, 0); /* on the site as a Draft once the press has put it on (2026-12-08) */
 			return entry.id;
 		},
 		saveAs: function (name) {
@@ -4729,14 +5340,20 @@
 			entry.tint = tintOf(); entry.sans = sansOf(); entry.scope = scopeOf(); entry.pictures = picturesOf(); entry.capLines = capLinesOf(); entry.button = buttonOf(); Object.keys(PICKS).forEach(function (k) { entry[k] = pickOf(k); }); entry.line = levelOf('line'); entry.fill = levelOf('fill'); entry.softlevel = levelOf('softlevel'); entry.quietlevel = levelOf('quietlevel'); entry.smallsoft = levelOf('smallsoft'); entry.linestyle = lineStyleOf(); entry.corners = cornersOf(); entry.fadeedges = fadeEdgesOf(); entry.markercolour = markerColourOf(); entry.framepattern = framePatternOf(); entry.measure = levelOf('measure'); Object.keys(LAYOUT).forEach(function (k) { entry[k] = layoutOf(k); }); entry.space = levelOf('space'); ['spaceInside', 'spaceItems', 'spaceSections', 'spaceTitle'].forEach(function (k) { entry[k] = levelOf(k); }); entry.framewidth = levelOf('framewidth');
 			loose.forEach(function (k) { delete entry[k]; }); /* a row that only follows soft is not written, so it goes on following */
 			ENGINE_ONLY.forEach(function (k) { if (k !== 'palette') delete entry[k]; }); /* worked out from the colours (2026-10-03) */
-			entry.roles = typeMerged(s, tw); entry.architrave = 3;
+			entry.roles = typeMerged(s, tw); entry.architrave = 5;
 			var fxSave = effectsOf(s, tw); if (Object.keys(fxSave).length) entry.effects = fxSave;
 			writeColours(entry);
-			var all = readTweaks(); delete all[current]; writeTweaks(all);
+			/* A SITE STYLE KEEPS ITS CHANGES (2026-12-15): they save themselves, so they are its own, and the copy has them too.
+			   Dropped here within the seconds a save takes, they were lost from the style they were made in: the save that was
+			   waiting found nothing, the one under way was taken back. Every other style goes back to as it was, as before. */
+			if (!s.site) { var all = readTweaks(); delete all[current]; writeTweaks(all); }
 			STYLES.push(entry); writeOwn(); renderHosts();
 			apply(entry, entry);
-			return entry.id;
+			/* ON THE SITE AT ONCE (2026-12-08): the answer is the site style's id once it is there; where there is no route
+			   (a reader, the try mode) the own id, as before */
+			return PUBLISH && !READER ? keepOnSite(entry.id).then(function (sid) { return sid || entry.id; }) : entry.id;
 		},
+		keepOnSite: function (id) { return keepOnSite(id); },
 		/* STIL AKTUALISIEREN (Manuel, 2026-09-14: "I want to update that style,
 		   not create a new style"): the reader's changes fold into the saved
 		   style itself; nothing is copied. */
@@ -4749,7 +5366,7 @@
 			s.tint = tintOf(); s.sans = sansOf(); s.scope = scopeOf(); s.pictures = picturesOf(); s.capLines = capLinesOf(); s.button = buttonOf(); Object.keys(PICKS).forEach(function (k) { s[k] = pickOf(k); }); s.line = levelOf('line'); s.fill = levelOf('fill'); s.softlevel = levelOf('softlevel'); s.quietlevel = levelOf('quietlevel'); s.smallsoft = levelOf('smallsoft'); s.linestyle = lineStyleOf(); s.corners = cornersOf(); s.fadeedges = fadeEdgesOf(); s.markercolour = markerColourOf(); s.framepattern = framePatternOf(); s.measure = levelOf('measure'); Object.keys(LAYOUT).forEach(function (k) { s[k] = layoutOf(k); }); s.space = levelOf('space'); ['spaceInside', 'spaceItems', 'spaceSections', 'spaceTitle'].forEach(function (k) { s[k] = levelOf(k); }); s.framewidth = levelOf('framewidth');
 			loose.forEach(function (k) { delete s[k]; }); /* a row that only follows soft is not written, so it goes on following */
 			ENGINE_ONLY.forEach(function (k) { if (k !== 'palette') delete s[k]; }); /* worked out from the colours (2026-10-03) */
-			s.roles = typeMerged(s, tw); s.architrave = 3;
+			s.roles = typeMerged(s, tw); s.architrave = 5;
 			var fxUp = effectsOf(s, tw); if (Object.keys(fxUp).length) s.effects = fxUp; else delete s.effects;
 			writeColours(s);
 			var all = readTweaks(); delete all[current]; writeTweaks(all);
@@ -4758,6 +5375,7 @@
 		},
 		remove: function (id) {
 			var s = byId(id); if (!s || !s.own) return;
+			if (keeping[id]) { gone[id] = true; forgetLater(id, true); } /* on its way to the site: it is taken off there as soon as it lands */
 			var all = readTweaks(); delete all[id]; writeTweaks(all);
 			STYLES.splice(STYLES.indexOf(s), 1); writeOwn(); renderHosts();
 			if (current === id) apply(STYLES[0], wanted(STYLES[0]));
@@ -4775,17 +5393,19 @@
 			   Reading text in Soft text, the highlighter a pen on both sides, the dark ground the day's Ground. */
 			if (k === 'soft') { this.setType('body', 'colour', on ? 'mutedText' : 'text'); return; }
 			if (k === 'widehead') { this.setLayout('titleWidth', on ? 'wide' : 'content'); return; }
-			if (k === 'rounded') { this.setLayout('radius', on ? (layoutOf('radius') === 'none' ? 'medium' : layoutOf('radius')) : 'none'); return; }
+			if (k === 'rounded') { this.setLayout('radius', on ? (layoutOf('radius') === 'none' ? (radiusTheme(byId(current)) ? 'theme' : 'medium') : layoutOf('radius')) : 'none'); return; }
 			if (k === 'lines') { this.setLayout('borderWidth', on ? (layoutOf('borderWidth') === 'none' ? '1' : layoutOf('borderWidth')) : 'none'); return; }
 			if (k === 'hairlines') { if (layoutOf('borderWidth') !== 'none') this.setLayout('borderWidth', on ? 'hairline' : '1'); return; }
-			if (k === 'tagsfollow') { this.setLayout('tagsMatchButtons', !!on); return; }
+			if (k === 'tagsfollow' || k === 'alternates') return; /* left the window (2026-12-08) */
+			if (k === 'justify') { this.setLayout('textEdge', on ? 'justified' : 'ragged'); return; } /* Text edge (2026-12-08) */
+			if (k === 'dropcap') { var opn = layoutOf('opening'); if (on && !/^dropcap/.test(opn)) this.setLayout('opening', 'dropcap3'); else if (!on && /^dropcap/.test(opn)) this.setLayout('opening', 'off'); return; } /* Opening paragraph (2026-12-08) */
 			if (k === 'picturehover') { this.setLayout('colourOnHover', !!on); return; }
 			if (k === 'picturedim') { this.setLayout('dimInDark', !!on); return; }
 			if (k === 'pictureframe') { this.setLayout('pictureFrame', on ? (layoutOf('pictureFrame') === 'none' ? 'plain' : layoutOf('pictureFrame')) : 'none'); return; }
-			if (k === 'picturefade') { this.setLayout('pictureFade', on ? (layoutOf('pictureFade') === 'none' ? 'sides' : layoutOf('pictureFade')) : 'none'); return; }
+			if (k === 'picturefade') return; /* Fade first picture left (2026-12-08) */
 			if (k === 'fills') return; /* retired 2026-10-05 */
 			if (k === 'widepicture') { this.setLayout('pictureWidth', on ? (layoutOf('pictureWidth') === 'full' ? 'full' : 'wide') : 'content'); return; }
-			if (k === 'marker') { setBothSides('highlight', on ? (highlightNow() || PENS.yellow) : ''); return; }
+			if (k === 'marker') { setBothSides('highlight', on ? (highlightNow() || NEUTRAL_PEN) : ''); return; } /* turned on, the grey pen (2026-12-10; the yellow before) */
 			if (k === 'darkground') { var cr = coloursResolved(); if (on) this.setColour('light', 'background2', cr.dark.ground && !groundFlip(cr.dark.ground, cr.dark.paper || paperNow('dark')) ? cr.dark.ground : cr.dark.paper ? sink(cr.dark.paper, 0.05) : canvasOf('dark')); else if (groundSides(cr).light) this.clearColour('light', 'background2'); return; }
 			if (OPTS.indexOf(k) === -1) return;
 			/* Measured against the REST, not the recipe alone (Manuel, 2026-09-12:
@@ -4885,10 +5505,11 @@
 		   dial as a tweak, gone when it equals the style's own. The body's font and line
 		   spacing and the interface's font go through their own dials (face, leading, sans). */
 		typeRoles: TYPE_ROLES,
-		typeDials: function (role) { return TYPE_DIALS[role] ? (role === 'body' ? ['font', 'size', 'weight', 'lineHeight', 'letterSpacing', 'capitals', 'italic', 'colour'] : role === 'interface' ? ['font'].concat(TYPE_DIALS[role]) : TYPE_DIALS[role]).slice() : []; },
-		typeSizes: function (role, dial) { var base = dial === 'categorySize' ? ROLE_BASE.kicker : TYPE_BASE[role] || 16; return TYPE_SIZES.map(function (st) { return { id: st, px: Math.round(base * typeFactor(st)) }; }); },
+		typeDials: function (role) { return TYPE_DIALS[role] ? (role === 'body' ? ['font'].concat(TYPE_DIALS[role].slice(0, 2), 'lineHeight', TYPE_DIALS[role].slice(2)) : role === 'interface' ? ['font'].concat(TYPE_DIALS[role]) : TYPE_DIALS[role]).slice() : []; },
+		typeSizes: function (role, dial) { var base = dial === 'categorySize' ? ROLE_BASE.kicker : typeBase(role); return TYPE_SIZES.map(function (st) { return { id: st, px: Math.round(base * typeFactor(st)) }; }); },
 		typeLines: Object.keys(TYPE_LINE),
 		typeLetters: Object.keys(TYPE_LETTER),
+		weightRest: weightRest,
 		type: function (role) {
 			if (!TYPE_DIALS[role]) return {};
 			var P = typeNow()[role] || {}, lead = { title: 'head', headings: 'head', body: 'read', quote: 'quote', meta: 'small', 'interface': 'ui' }[role], e = lead ? roleOf(lead) : {};
@@ -4897,13 +5518,13 @@
 			var out = {
 				font: role === 'body' ? (root.getAttribute('data-face') || (window.architravePanelGuest ? 'host' : 'newsreader')) /* another theme's own font is `host`, as a saved style says it (0.27.0) */ : role === 'interface' ? sansOf() : P.font !== undefined ? P.font : role === 'code' ? '' : role === 'headings' ? back(ROLE_DEFAULT.head.face) : back(e.face),
 				size: P.size !== undefined ? P.size : '0',
-				weight: P.weight !== undefined ? P.weight : role === 'headings' ? 'semibold' : role === 'code' ? 'regular' : e.weight,
+				weight: P.weight !== undefined ? P.weight : role === 'headings' ? weightRest(role) : role === 'code' ? 'regular' : e.weight,
 				lineHeight: role === 'body' ? (LINE_BACK[root.getAttribute('data-leading') || 'default'] || 'normal') : P.lineHeight !== undefined ? P.lineHeight : 'normal',
 				letterSpacing: P.letterSpacing !== undefined ? P.letterSpacing : 'normal',
 				capitals: P.capitals !== undefined ? P.capitals : role === 'headings' || role === 'code' ? false : !!e.caps,
 				italic: P.italic !== undefined ? P.italic : role === 'headings' || role === 'code' ? false : !!e.italic
 			};
-			out.px = Math.round((TYPE_BASE[role] || 16) * typeFactor(out.size));
+			out.px = Math.round((typeBase(role)) * typeFactor(out.size));
 			if (TYPE_DIALS[role].indexOf('categorySize') !== -1) {
 				/* the stored value or `same`; the step it comes to (its own, else Small text's) and its px from the category's own 26 */
 				out.categorySize = P.categorySize !== undefined ? P.categorySize : 'same';
@@ -4915,7 +5536,7 @@
 			out.own = Object.keys(typeMerged(byId(current), readTweaks()[current])[role] || {}); /* the dials this style sets, for the changed marks */
 			return out;
 		},
-		setType: function (role, dial, v) {
+		setType: function (role, dial, v, also) { /* `also`: a second role taking the same value, in one write and one drawing (the title with the headings' font) */
 			if (!TYPE_DIALS[role]) return;
 			if (role === 'body' && dial === 'font') { press('[data-architrave-face] [data-face-choice="' + v + '"]'); return; }
 			if (role === 'interface' && dial === 'font') { this.setSans(v); return; }
@@ -4923,11 +5544,15 @@
 			if (dial === 'size' || dial === 'categorySize') v = String(v);
 			if (dial === 'weight') v = WEIGHT_ALIAS[v] || v;
 			if (!typeOk(role, dial, v)) return;
-			var s = byId(current), all = readTweaks(), entry = all[current] || {}, own = typeOf(s)[role] || {};
-			entry.roles = entry.roles || {}; entry.roles[role] = entry.roles[role] || {};
-			if (own[dial] !== undefined ? v === own[dial] : typeRest(role, dial) === v) delete entry.roles[role][dial]; else entry.roles[role][dial] = v;
+			var s = byId(current), all = readTweaks(), entry = all[current] || {};
+			entry.roles = entry.roles || {};
+			(also && typeOk(also, dial, v) ? [role, also] : [role]).forEach(function (role) {
+			var own = typeOf(s)[role] || {};
+			entry.roles[role] = entry.roles[role] || {};
+			if (own[dial] !== undefined ? v === own[dial] : typeRest(role, dial) === v || (dial === 'weight' && (!window.architravePanelGuest || (role === 'headings' && (weightRest(role), GUEST_HEAD_W))) /* measured, not the fallback word (Codex) */ /* another theme's own weight: known for the headings since 2026-12-19 (measured), not for the rest, where a chosen one is always written (Codex) */ && weightRest(role) === v)) delete entry.roles[role][dial]; else entry.roles[role][dial] = v;
 			if (!Object.keys(entry.roles[role]).length) delete entry.roles[role];
-			if (!Object.keys(entry.roles).length) delete entry.roles; else entry.architrave = 3;
+			});
+			if (!Object.keys(entry.roles).length) delete entry.roles; else entry.architrave = 5;
 			if (Object.keys(entry).length) all[current] = entry; else delete all[current];
 			writeTweaks(all);
 			applyRoles(); mark();
@@ -4952,6 +5577,7 @@
 		capLines: ['2', '3', '4'],
 		setCapLines: function (v) {
 			if (CAP_LINES.indexOf(v) === -1) return;
+			if (/^dropcap/.test(layoutOf('opening'))) this.setLayout('opening', 'dropcap' + v); return; /* the drop cap's height is part of Opening paragraph (2026-12-08) */
 			var s = byId(current), all = readTweaks(), entry = all[current] || {};
 			if (v === ((s && s.capLines) || CAP_LINES[0])) delete entry.capLines; else entry.capLines = v;
 			if (Object.keys(entry).length) all[current] = entry; else delete all[current];
@@ -5021,22 +5647,34 @@
 		},
 		layouts: LAYOUT,
 		layout: function (k) { return LAYOUT[k] ? layoutOf(k) : ''; },
+		layoutOwn: function (k) { return LAYOUT[k] ? layoutOwn(k) : ''; },
+		radiusTheme: function () { return radiusTheme(byId(current)); }, /* Original or a copy of it on another theme: its corners can go back to the theme's own (Codex) */ /* the style's own, under any tweak (the theme's own corners, radiusTheme) */
 		setLayout: function (k, v) {
 			if (!LAYOUT[k] || LAYOUT[k].list.indexOf(v) === -1) return;
 			var all = readTweaks(), entry = all[current] || {};
 			if (v === layoutOwn(k)) delete entry[k]; else entry[k] = v;
+			/* LEAVING OWN TAKES ITS WELL ALONG (2026-12-18, Codex): a button colour set by hand stays behind otherwise, and a style saved
+			   with it reads as a palette's button, so Accent came back as Own. One saved with Own has its well blanked for this style. */
+			if (k === 'buttonColour' && v === 'own') ['light', 'dark'].forEach(function (side) { var ec = entry.colours && entry.colours[side]; if (ec && ec.button === '') { delete ec.button; if (!Object.keys(ec).length) delete entry.colours[side]; } }); /* back to Own: the saved well comes back with it (Codex) */
+			if (entry.colours && !Object.keys(entry.colours).length) delete entry.colours;
+			if (k === 'buttonColour' && v !== 'own') { var sv = byId(current), mineOwn = layoutOwn(k) === 'own'; ['light', 'dark'].forEach(function (side) { var ec = entry.colours && entry.colours[side]; if (ec && ec.button) delete ec.button; if (mineOwn && sv && sv.colours && sv.colours[side] && sv.colours[side].button) { entry.colours = entry.colours || {}; entry.colours[side] = entry.colours[side] || {}; entry.colours[side].button = ''; } }); }
 			if (Object.keys(entry).length) all[current] = entry; else delete all[current];
 			writeTweaks(all);
-			applyOptions(); applyPicks(); applyLevels(); applyCorners(); applyLineStyle(); applyButton(); applyPictures(); applyFramePattern(); applyFadeEdges(); mark();
+			if (k === 'buttonColour') applyColours();
+			applyOptions(); applyPicks(); applyCapLines(); applyLevels(); applyCorners(); applyLineStyle(); applyButton(); applyPictures(); applyFramePattern(); applyFadeEdges(); mark();
 		},
 		setPick: function (key, v) {
+			/* the slimmer window (2026-12-08): an old engine pick pressed by name goes to the row that holds it now */
+			if (key === 'hyphenate') { if (layoutOf('textEdge') !== 'justified') this.setLayout('textEdge', v === 'any' || v === 'few' ? 'hyphens' : 'ragged'); return; }
+			if (key === 'fields') { this.setPick('cards', v); return; }
+			if (key === 'capface' || key === 'openingbig') return;
 			/* the two that are widths now (2026-10-03), pressed by the old window */
 			if (key === 'fullpicture') { if (v === 'on') this.setLayout('pictureWidth', 'full'); else if (layoutOf('pictureWidth') === 'full') this.setLayout('pictureWidth', 'wide'); return; }
-			if (key === 'widefigures') { this.setLayout('figureWidth', v === 'on' ? 'wide' : 'content'); return; }
+			if (key === 'widefigures') { if (v === 'on' && layoutOf('pictureWidth') === 'content') this.setLayout('pictureWidth', 'wide'); else if (v !== 'on') this.setLayout('pictureWidth', 'content'); return; }
 			if (key === 'linewidth') { if (layoutOf('borderWidth') !== 'none') this.setLayout('borderWidth', v === '1' && layoutOf('borderWidth') === 'hairline' ? 'hairline' : String(v)); return; }
 			if (SURFACE_ENGINE[key]) v = surfaceWord(key, v); /* the engine's old word, from the old window */
-			if (key === 'pictureshadow') { this.setLayout('pictureShadow', v === 'soft' ? 'soft' : 'none'); return; }
-			if (key === 'piccorners') { this.setLayout('pictureCorners', v === 'square' ? 'square' : 'match'); return; }
+			if (key === 'pictureshadow') { if (v === 'soft') this.setPick('pictureEdge', 'shadow'); else if (pickOf('pictureEdge') === 'shadow') this.setPick('pictureEdge', 'none'); return; }
+			if (key === 'piccorners') return;
 			if (RENAMED_PICK[key]) { this.setLayout(RENAMED_PICK[key], key === 'buttonshape' && v === 'cards' ? 'match' : v); return; }
 			var d = PICKS[key]; if (!d || d.list.indexOf(v) === -1) return;
 			var s = byId(current), all = readTweaks(), entry = all[current] || {};
@@ -5060,7 +5698,7 @@
 		markerColour: markerColourOf,
 		setMarkerColour: function (v) {
 			if (MARKERS.indexOf(v) === -1) return;
-			if (v !== 'own') { setBothSides('highlight', PENS[v] || PENS.yellow); return; } /* the pen is the highlight's colour (2026-10-03); own keeps the colour set by hand */
+			if (v !== 'own') { setBothSides('highlight', PENS[v] && v !== NEUTRAL_PEN.pen ? PENS[v] : NEUTRAL_PEN); return; } /* like the text or the date: the grey pen (2026-12-10; the yellow before) */ /* the pen is the highlight's colour (2026-10-03); own keeps the colour set by hand */
 			if (highlightNow()) return;
 			var s = byId(current), all = readTweaks(), entry = all[current] || {};
 			if (v === ((s && MARKERS.indexOf(s.markercolour) !== -1) ? s.markercolour : MARKERS[0])) delete entry.markercolour; else entry.markercolour = v;
@@ -5072,7 +5710,7 @@
 		fadeEdges: fadeEdgesOf,
 		setFadeEdges: function (v) {
 			if (FADE_EDGES.indexOf(v) === -1) return;
-			if (layoutOf('pictureFade') !== 'none') this.setLayout('pictureFade', v); return; /* pictureFade since 2026-10-03 */
+			return; /* Fade first picture left (2026-12-08) */
 			var s = byId(current), all = readTweaks(), entry = all[current] || {};
 			if (v === ((s && FADE_EDGES.indexOf(s.fadeedges) !== -1) ? s.fadeedges : FADE_EDGES[0])) delete entry.fadeedges; else entry.fadeedges = v;
 			if (Object.keys(entry).length) all[current] = entry; else delete all[current];
@@ -5147,24 +5785,26 @@
 		redo: function () {
 			var h = FUTURE.pop(); if (!h) return false;
 			var was = tweaksText();
-			HISTORY.push({ tweaks: was, side: storedSide(), style: current, what: h.what, base: siteBase(current) });
+			var at = byId(h.style) ? h.style : current;
+			HISTORY.push({ tweaks: was, side: storedSide(), style: at, what: h.what, base: siteBase(at), v: stepsNew ? 2 : 0 });
 			undoing = true;
 			var s = landStep(h);
 			if (s) { apply(s, wanted(s)); applyRoles(); }
 			if (h.side && h.side !== storedSide()) press('[data-quire-modes="palette"] [data-side="' + h.side + '"]');
-			undoing = false; lastPush = 0; keepHistory(); siteSaveSoon();
+			undoing = false; lastPush = 0; keepHistory(); siteSaveSoon(s && s.site ? s.id : current); /* the step's style by name: apply() puts it on inside a view transition, a moment after this line (review 9 #4) */
 			mark();
 			return true;
 		},
 		undo: function () {
 			var h = HISTORY.pop(); if (!h) return false;
 			var now = tweaksText();
-			FUTURE.push({ tweaks: now, side: storedSide(), style: current, what: h.what, base: siteBase(current) }); /* what stands now, for Redo */
+			var at = byId(h.style) ? h.style : current; /* the step's own style, whichever is on (review 9 #4): Redo brings back what this Undo takes */
+			FUTURE.push({ tweaks: now, side: storedSide(), style: at, what: h.what, base: siteBase(at), v: stepsNew ? 2 : 0 }); /* what stands now, for Redo */
 			undoing = true;
 			var s = landStep(h);
 			if (s) { apply(s, wanted(s)); applyRoles(); }
 			if (h.side && h.side !== storedSide()) press('[data-quire-modes="palette"] [data-side="' + h.side + '"]');
-			undoing = false; lastPush = 0; keepHistory(); siteSaveSoon();
+			undoing = false; lastPush = 0; keepHistory(); siteSaveSoon(s && s.site ? s.id : current); /* the step's style by name: apply() puts it on inside a view transition, a moment after this line (review 9 #4) */
 			mark();
 			return true;
 		},
@@ -5184,6 +5824,7 @@
 		resetPaths: function (paths) {
 			var s = byId(current), all = readTweaks(), entry = all[current];
 			if (!s || !entry) return;
+			if (paths.indexOf('buttonColour') !== -1) ['light', 'dark'].forEach(function (side) { if (entry.colours && entry.colours[side] && entry.colours[side].button === '') paths = paths.concat(['colours.' + side + '.button']); }); /* Button colour goes back with its blanked well (Codex) */
 			paths.forEach(function (path) {
 				var p = path.split('.'), trail = [entry];
 				for (var i = 0; i < p.length - 1; i++) { var nx = trail[i][p[i]]; if (!nx || typeof nx !== 'object') return; trail.push(nx); }
@@ -5205,6 +5846,9 @@
 		   (null ends it); and one brought back, which Undo takes back. */
 		versions: function () { var s = byId(current); if (!s || s.host) return []; var l = readVersions()[s.id]; return Array.isArray(l) ? l.slice() : []; },
 		savedRecord: function () { var s = byId(current); return s && !s.host ? savedRecord() : null; },
+		/* a record as this build reads it (2026-12-08): the window compares versions and a style's start after this, so a key
+		   that merged into a new row is a difference only where the look differs */
+		liftRecord: function (rec) { try { return liftWhole(JSON.parse(JSON.stringify(rec || {}))); } catch (e) { return rec; } }, /* the whole lift (review 2 #3), not the layout's alone; fonts and line spacing stay in the roles, as nowRecord says them */
 		nowRecord: function () {
 			var s = byId(current);
 			return s && !s.host ? lookOf(exportSiteRecord(s.id, cleanTweaks(storedTweaks()))) : null;

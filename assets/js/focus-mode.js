@@ -79,18 +79,16 @@
 			var b = e.target.closest('[data-focus-toggle]');
 			if (b) { e.preventDefault(); window.ArchitraveFocus.set(!focusOn()); }
 		});
+		document.addEventListener('keydown', function (e) {
+			if (!e.altKey || e.metaKey || e.ctrlKey || e.shiftKey || e.code !== 'KeyF') return;
+			var el = document.activeElement;
+			if (el && el.closest('input, textarea, select, [contenteditable]')) return;
+			var eye = Array.prototype.some.call(document.querySelectorAll('[data-focus-toggle]'), function (b) { return b.getClientRects().length > 0; });
+			if (!eye) return;
+			e.preventDefault();
+			window.ArchitraveFocus.set(!focusOn());
+		});
 	});
 	
-	var idleTimer = 0;
-	function awake() {
-		if (root.hasAttribute('data-focus-idle')) root.removeAttribute('data-focus-idle');
-		clearTimeout(idleTimer);
-		if (!root.hasAttribute('data-focus-on')) return;
-		idleTimer = setTimeout(function () {
-			var busy = document.querySelector('.paper-stack-focus:hover, .paper-stack-focus:has(:focus-visible), .architrave-panel-opener:hover, .architrave-panel-opener:focus-visible, .architrave-panel-opener[aria-expanded="true"]');
-			if (root.hasAttribute('data-focus-on') && !busy) root.setAttribute('data-focus-idle', '');
-		}, 3000);
-	}
-	['pointermove', 'pointerdown', 'keydown', 'touchstart'].forEach(function (t) { document.addEventListener(t, awake, { passive: true }); });
-	new MutationObserver(awake).observe(root, { attributes: true, attributeFilter: ['data-focus-on'] });
+	root.removeAttribute('data-focus-idle');
 })();

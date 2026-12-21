@@ -26,6 +26,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import zipfile
 from pathlib import Path
 
@@ -90,6 +91,140 @@ CSS, and this folder's tools are exactly what produced them.
 `tools/font-library.py` from a one-line-per-face list, with every download
 address pinned to an exact version.
 """
+
+
+OWNER_START = "/* >>> OWNER ONLY"
+OWNER_END = "/* <<< OWNER ONLY */"
+
+
+def _top_names(region: str) -> tuple[list[str], list[str]]:
+    """The functions and variables a fenced region declares at its own top level.
+
+    A small scanner, enough for the window's own code: it skips comments,
+    strings, template text and regular expressions, counts brackets, and reads
+    `function NAME` and every declarator of `var` where the brackets are level."""
+    funcs: list[str] = []
+    vars_: list[str] = []
+    i, n, depth = 0, len(region), 0
+    last = ""  # the last significant character, to tell a regex from a division
+    ident = re.compile(r"[A-Za-z_$][\w$]*")
+    in_var = False
+    while i < n:
+        c = region[i]
+        if region.startswith("/*", i):
+            i = region.index("*/", i) + 2
+            continue
+        if region.startswith("//", i):
+            j = region.find("\n", i)
+            i = n if j < 0 else j
+            continue
+        if c in "'\"`":
+            j = i + 1
+            while j < n and region[j] != c:
+                j += 2 if region[j] == "\\" else 1
+            i = j + 1
+            last = c
+            continue
+        if c == "/" and (last == "" or last in "(,=:[!&|?{};+-*%<>~^" or region[max(0, i - 7):i].rstrip().endswith("return")):
+            j, cls = i + 1, False
+            while j < n:
+                if region[j] == "\\":
+                    j += 2
+                    continue
+                if region[j] == "[":
+                    cls = True
+                elif region[j] == "]":
+                    cls = False
+                elif region[j] == "/" and not cls:
+                    break
+                j += 1
+            i = j + 1
+            while i < n and region[i].isalpha():
+                i += 1
+            last = "/"
+            continue
+        if c in "([{":
+            depth += 1
+        elif c in ")]}":
+            depth -= 1
+        if depth == 0:
+            m = ident.match(region, i) if (c.isalpha() or c in "_$") and (i == 0 or not (region[i - 1].isalnum() or region[i - 1] in "_$")) else None
+            if m:
+                word = m.group(0)
+                after = m.end()
+                while after < n and region[after].isspace():
+                    after += 1
+                k = ident.match(region, after)
+                if word == "function" and k:
+                    funcs.append(k.group(0))
+                elif word == "var":
+                    in_var = True
+                    if k:
+                        vars_.append(k.group(0))
+                i = m.end()
+                last = word[-1]
+                continue
+            if c == "," and in_var:
+                after = i + 1
+                while after < n and region[after].isspace():
+                    after += 1
+                k = ident.match(region, after)
+                if k:
+                    vars_.append(k.group(0))
+            elif c == ";":
+                in_var = False
+        if not c.isspace():
+            last = c
+        i += 1
+    return funcs, vars_
+
+
+def readers_build(src: str) -> str:
+    """THE READERS' WINDOW WITHOUT THE OWNER'S (2026-12-08, approved change 4). panel-window.js draws both; what
+    only the owner's window uses stands between OWNER ONLY fences. The readers' copy keeps an empty function or
+    an empty variable for each name declared there, so a shared path that names one stays quiet, and drops the
+    rest. A reader never downloads the owner's pages, menus, search, sorting or colour editor."""
+    out, pos = [], 0
+    while True:
+        a = src.find(OWNER_START, pos)
+        if a < 0:
+            out.append(src[pos:])
+            break
+        b = src.index(OWNER_END, a)
+        funcs, vars_ = _top_names(src[src.index("*/", a) + 2:b])
+        out.append(src[pos:a])
+        stand = [f"function {f}() {{}}" for f in dict.fromkeys(funcs)]
+        if vars_:
+            stand.append("var " + ", ".join(dict.fromkeys(vars_)) + ";")
+        out.append("\t" + " ".join(stand) + "\n")
+        pos = b + len(OWNER_END)
+    return "".join(out)
+
+
+def reader_ok(js: bytes, whole: int) -> None:
+    """THE READERS' BUILD OR NO ZIP (2026-12-09, review 7): window.php serves panel-reader.js to readers and falls back
+    to the whole window only in a source checkout. A zip whose readers' file is missing, still carries the owner's
+    fences, has lost the window's entry point, does not parse, or is no smaller than the whole is not made at all."""
+    text = js.decode()
+    why = ""
+    if OWNER_START in text or OWNER_END in text:
+        why = "an OWNER ONLY fence is left in it"
+    elif "window.LiveDesignWindow" not in text:
+        why = "it no longer defines window.LiveDesignWindow"
+    elif len(js) >= whole:
+        why = "it is no smaller than panel-window.js: no owner's part was cut"
+    else:
+        node = shutil.which("node") or next((n for n in ("/opt/homebrew/opt/node@24/bin/node", "/usr/local/bin/node") if Path(n).is_file()), None)
+        if node:
+            with tempfile.NamedTemporaryFile("wb", suffix=".js", delete=False) as f:
+                f.write(js)
+            run = subprocess.run([node, "--check", f.name], capture_output=True, text=True)
+            Path(f.name).unlink()
+            if run.returncode:
+                why = "it does not parse: " + (run.stderr.strip().splitlines() or ["?"])[-1]
+    if why:
+        print(f"panel-reader.js (the readers' window): {why}")
+        raise SystemExit(1)
 
 
 def keyframes(names):
@@ -488,6 +623,11 @@ def main() -> int:
     for p, rel in files:  # every box shut, or no zip and the old one untouched (2026-10-11)
         if p.suffix == ".css":
             split_style.check_balanced(p.read_text(), rel)
+    window_src = [p for p, rel in files if rel == "assets/js/panel-window.js"]  # the readers' build checked before any zip is opened
+    if not window_src:
+        print("panel-reader.js (the readers' window) cannot be made: panel-window.js is not among the plugin's files")
+        raise SystemExit(1)
+    reader_ok(strip(window_src[0], readers_build(window_src[0].read_text()).encode()), len(strip(window_src[0], window_src[0].read_bytes())))
     with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as z:
         for p, rel in files:
             data = php_stripped(p) if p.suffix == ".php" else strip(p, p.read_bytes())
@@ -498,6 +638,10 @@ def main() -> int:
             elif rel == f"{SLUG}.php":
                 data = data.replace(b"'ARCHITRAVE_PANEL_VERSION', '0.0.0'", b"'ARCHITRAVE_PANEL_VERSION', '" + version.encode() + b"'")
             z.writestr(f"{SLUG}/{rel}", data)
+            if rel == "assets/js/panel-window.js":
+                reader_js = strip(p, readers_build(p.read_text()).encode())
+                z.writestr(f"{SLUG}/assets/js/panel-reader.js", reader_js)
+                print(f"  {len(reader_js):>8}  {SLUG}/assets/js/panel-reader.js (panel-window.js without the owner's parts)")
         z.writestr(f"{SLUG}/assets/css/panel.css", panel_css)
         z.writestr(f"{SLUG}/assets/css/panel-guest.css", guest_css)
         z.writestr(f"{SLUG}/assets/css/panel-tokens.css", tokens_css)

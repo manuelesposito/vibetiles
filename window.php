@@ -57,17 +57,17 @@ function live_design_window_reader() {
 }
 
 function live_design_window_page( $setting ) {
-	$buttons = array( 'button', 'buttonshape', 'tagsfollow', 'buttonstyle', 'buttonmedium', 'buttonquiet', 'tags', 'chosenitem', 'links', 'buttonColour', 'buttonShape', 'tagsMatchButtons', 'primaryButton', 'secondaryButton', 'tertiaryButton', 'currentItem' );
+	$buttons = array( 'button', 'buttonshape', 'tagsfollow', 'buttonstyle', 'buttonmedium', 'buttonquiet', 'tags', 'chosenitem', 'links', 'buttonColour', 'primaryButton', 'secondaryButton', 'tertiaryButton', 'currentItem' );
 	if ( ! empty( $setting['key'] ) && in_array( $setting['key'], $buttons, true ) ) {
 		return 'Buttons';
 	}
-	if ( ! empty( $setting['key'] ) && in_array( $setting['key'], array( 'radius', 'borderWidth', 'borderStyle', 'borderStrength' ), true ) ) {
+	if ( ! empty( $setting['key'] ) && in_array( $setting['key'], array( 'radius', 'buttonShape', 'borderWidth', 'borderStrength' ), true ) ) {
 		return 'Corners and lines';
 	}
-	if ( ! empty( $setting['key'] ) && in_array( $setting['key'], array( 'lineLength', 'titleWidth', 'pictureWidth', 'figureWidth' ), true ) ) {
+	if ( ! empty( $setting['key'] ) && in_array( $setting['key'], array( 'lineLength', 'titleWidth', 'pictureWidth' ), true ) ) {
 		return 'Layout';
 	}
-	if ( ! empty( $setting['key'] ) && in_array( $setting['key'], array( 'pictureFilter', 'colourOnHover', 'dimInDark', 'pictureFrame', 'frameWidth', 'pictureFade', 'pictureShadow', 'pictureEdge', 'pictureCorners' ), true ) ) {
+	if ( ! empty( $setting['key'] ) && in_array( $setting['key'], array( 'pictureFilter', 'colourOnHover', 'dimInDark', 'pictureFrame', 'frameWidth', 'pictureEdge' ), true ) ) {
 		return 'Pictures';
 	}
 	if ( ! empty( $setting['key'] ) && in_array( $setting['key'], array( 'picturefade', 'fadeedges' ), true ) ) {
@@ -123,6 +123,10 @@ function live_design_window_settings() {
 			if ( isset( $setting[ $field ] ) && is_array( $setting[ $field ] ) ) {
 				$row[ $field ] = array_values( $setting[ $field ] );
 			}
+		}
+
+		if ( isset( $setting['shown'] ) && ( true === $setting['shown'] || is_array( $setting['shown'] ) ) ) {
+			$row['shown'] = $setting['shown'];
 		}
 		$out[] = $row;
 	}
@@ -202,6 +206,9 @@ function live_design_window_enqueue() {
 	if ( ! architrave_panel_runs() || ! wp_script_is( 'architrave-reading-panel', 'enqueued' ) ) {
 		return;
 	}
+	if ( function_exists( 'architrave_panel_dock_frame' ) && architrave_panel_dock_frame() ) {
+		return;
+	}
 	$reader = live_design_window_reader();
 	wp_add_inline_script(
 		'architrave-reading-panel',
@@ -218,8 +225,19 @@ function live_design_window_enqueue() {
 		'before'
 	);
 	$base = plugin_dir_url( ARCHITRAVE_PANEL_FILE );
-	wp_enqueue_style( 'live-design-window', $base . 'assets/css/panel-window.css', array(), architrave_panel_asset_version( 'assets/css/panel-window.css' ) );
-	wp_enqueue_script( 'live-design-window', $base . 'assets/js/panel-window.js', array(), architrave_panel_asset_version( 'assets/js/panel-window.js' ), live_design_window_script_args() );
+	$ver  = static function ( $rel ) use ( $base ) {
+		return add_query_arg( 'ver', architrave_panel_asset_version( $rel ), $base . $rel );
+	};
+
+	$reader_js = is_readable( plugin_dir_path( ARCHITRAVE_PANEL_FILE ) . 'assets/js/panel-reader.js' ) ? 'assets/js/panel-reader.js' : 'assets/js/panel-window.js';
+	$files     = array(
+		'css'    => $reader ? $ver( 'assets/css/panel-window.css' ) : array( $ver( 'assets/css/panel-window.css' ), $ver( 'assets/css/panel-window-owner.css' ) ),
+		'js'     => $reader ? array( $ver( $reader_js ), $ver( 'assets/js/panel-window-wp.js' ) ) : array( $ver( 'assets/js/panel-window.js' ) ),
+		'reader' => $reader,
+		'who'    => $reader ? '' : get_current_blog_id() . '-' . get_current_user_id(),
+	);
+	wp_enqueue_script( 'live-design-window', $base . 'assets/js/panel-window-loader.js', array(), architrave_panel_asset_version( 'assets/js/panel-window-loader.js' ), live_design_window_script_args() );
+	wp_add_inline_script( 'live-design-window', 'window.LiveDesignWindowFiles = ' . wp_json_encode( $files ) . ';', 'before' );
 
 	$aa = plugin_dir_path( ARCHITRAVE_PANEL_FILE ) . 'assets/fonts/aa/faces.json';
 	if ( is_readable( $aa ) ) {
@@ -232,12 +250,21 @@ function live_design_window_enqueue() {
 	$theme_inter = 'assets/fonts/webfonts/inter-latin-opsz-normal.woff2';
 	$own_inter   = plugin_dir_path( ARCHITRAVE_PANEL_FILE ) . 'fonts/inter-latin-opsz-normal.woff2';
 	if ( is_readable( get_theme_file_path( $theme_inter ) ) && is_readable( $own_inter ) && filesize( get_theme_file_path( $theme_inter ) ) === filesize( $own_inter ) ) {
-		wp_add_inline_style( 'live-design-window', '@font-face { font-family: "LDP Inter"; font-style: normal; font-weight: 100 900; font-display: swap; src: url("' . esc_url( get_theme_file_uri( $theme_inter ) ) . '") format("woff2"); }' );
+
+		wp_register_style( 'live-design-window-inter', false, array(), architrave_panel_asset_version( 'assets/js/panel-window-loader.js' ) );
+		wp_enqueue_style( 'live-design-window-inter' );
+		wp_add_inline_style( 'live-design-window-inter', '@font-face { font-family: "LDP Inter"; font-style: normal; font-weight: 100 900; font-display: swap; src: url("' . esc_url( get_theme_file_uri( $theme_inter ) ) . '") format("woff2"); }' );
+	}
+	$boot = $reader ? array( 'words' => live_design_window_reader_words() ) : live_design_window_boot();
+	unset( $boot['css'], $boot['js'] );
+	if ( $reader ) {
+		wp_add_inline_script( 'live-design-window', 'window.LiveDesignWindowBoot = ' . wp_json_encode( $boot ) . ';', 'before' );
+		return;
 	}
 	wp_enqueue_script( 'live-design-window-wp', $base . 'assets/js/panel-window-wp.js', array( 'live-design-window', 'architrave-reading-panel' ), architrave_panel_asset_version( 'assets/js/panel-window-wp.js' ), live_design_window_script_args() );
-	$boot = $reader ? array( 'words' => live_design_window_words() ) : live_design_window_boot();
-	unset( $boot['css'], $boot['js'] );
 	wp_add_inline_script( 'live-design-window-wp', 'window.LiveDesignWindowBoot = ' . wp_json_encode( $boot ) . ';', 'before' );
+
+	wp_enqueue_script( 'live-design-window-owner', $base . 'assets/js/panel-window-owner.js', array( 'live-design-window-wp' ), architrave_panel_asset_version( 'assets/js/panel-window-owner.js' ), live_design_window_script_args() );
 }
 add_action( 'wp_enqueue_scripts', 'live_design_window_enqueue', 13 );
 

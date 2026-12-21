@@ -57,6 +57,10 @@
 		var v = [0, 2, 4].map(function (i) { var x = parseInt(c.substr(i, 2), 16) / 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); });
 		return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
 	}
+	var WRITTEN = [ORIGINAL.light[1], ORIGINAL.dark[1], '#1f1e1d', '#000000', '#ffffff']; 
+	var WHO = 'architrave-text-chosen', byHand = {}, partner = {};
+	try { var who0 = JSON.parse(localStorage.getItem(WHO) || '{}') || {}; byHand = who0.hand || {}; partner = who0.auto || {}; } catch (e) {  }
+	function whoKeep() { try { localStorage.setItem(WHO, JSON.stringify({ hand: byHand, auto: partner })); } catch (e) {  } }
 	function isHex(v) { return /^#[0-9a-f]{6}$/i.test(v || ''); }
 	function side() { var m = String(root.getAttribute('data-theme') || (Modes() ? Modes().default : 'neutral-light')); return m.split('-')[1] === 'dark' ? 'dark' : 'light'; }
 	function palette() { return String(root.getAttribute('data-theme') || (Modes() ? Modes().default : 'neutral-light')).split('-')[0]; }
@@ -80,6 +84,8 @@
 			return !!id;
 		},
 		
+		layoutOwn: function (key) { var s = S(); return s && s.layoutOwn ? s.layoutOwn(key) : ''; },
+		radiusTheme: function () { var s = S(); return !!(s && s.radiusTheme && s.radiusTheme()); },
 		get: function (key) {
 			var s = S(); if (!s) return null;
 			if (/^effects\./.test(key)) { var fx = key.split('.'); return s.effect ? s.effect(fx[1])[fx[2]] : null; } 
@@ -110,6 +116,7 @@
 		
 		custom: function () { var s = S(); return !!(s && s.custom && s.custom()); },
 		setCustom: function (on) { var s = S(); if (s && s.setCustom) s.setCustom(!!on, on ? { paper: cssHex(TOKEN.background), ink: cssHex(TOKEN.text), accent: cssHex(TOKEN.accent) } : null); },
+		presetSide: function (id, sd) { var s = S(), p = s && s.presets ? s.presets().filter(function (q) { return q.id === id; })[0] : null; return p && p[sd] ? { paper: p[sd].paper, ink: p[sd].ink, accent: p[sd].accent } : null; }, 
 		presets: function () {
 			var s = S(); if (!s) return [];
 			var sd = side(), c = currentStyle(), now = s.preset ? s.preset() : '';
@@ -136,10 +143,12 @@
 		colour: function (key) {
 			var c = ownColours(); key = PUBLIC[key] || key;
 			if (isHex(c[key])) return c[key].toLowerCase();
-			if (key === 'highlight') { var h = S() && S().highlight ? S().highlight() : ''; return isHex(h) ? h : '#fff347'; }
+			if (key === 'highlight') { var h = S() && S().highlight ? S().highlight() : ''; return isHex(h) ? h : '#5e5d59'; } 
 			return cssHex(TOKEN[key] || '--accent', key === 'mutedText' ? document.body : null, key === 'mutedText' ? cssHex('--surface-base') : '') || '#000000'; 
 		},
 		own: function (key) { return isHex(ownColours()[PUBLIC[key] || key]); },
+		handColour: function (key) { var s = S(); return !!(s && s.handColour && s.handColour(side(), PUBLIC[key] || key)); },
+		clearColour: function (key) { var s = S(); if (s && s.clearColour) s.clearColour(side(), PUBLIC[key] || key); }, 
 		highlight: function () { var s = S(); return s && s.highlight ? s.highlight() : ''; },
 		setHighlight: function (hex) { var s = S(); if (s && s.setHighlight) s.setHighlight(hex); },
 		groundNudged: function () { var s = S(); return !!(s && s.groundNudged && s.groundNudged(side())); },
@@ -150,8 +159,21 @@
 			key = PUBLIC[key] || key;
 			if (key === 'highlight') { if (s.setHighlight) s.setHighlight(hex.toLowerCase()); return; }
 			if (key === 'background' || key === 'text') {
-				var other = key === 'background' ? 'text' : 'background', otherHex = cssHex(TOKEN[other]);
-				if (!isHex(ownColours()[other]) && isHex(otherHex)) s.setColour(sd, other, otherHex);
+				var other = key === 'background' ? 'text' : 'background', mine = ownColours()[other], slot = s.current() + '|' + sd, was = partner[slot];
+				if (key === 'text') { delete partner[slot]; byHand[slot] = hex.toLowerCase(); whoKeep(); } 
+				var back = other === 'text' && was && isHex(mine) && mine.toLowerCase() === was.to;
+				if (!back && other === 'text' && isHex(mine) && mine.toLowerCase() !== byHand[slot] && WRITTEN.indexOf(mine.toLowerCase()) !== -1 && s.contrast && s.contrast(hex.toLowerCase(), mine) < 4.5) { back = true; was = { from: mine, to: mine.toLowerCase() }; }
+				var otherHex = back ? was.from : isHex(mine) ? '' : cssHex(TOKEN[other]); 
+				if (isHex(otherHex)) {
+					var first = otherHex;
+					if (other === 'text' && s.contrast && s.contrast(hex.toLowerCase(), otherHex) < 4.5) {
+						var best = function (list) { return list.sort(function (a, b) { return s.contrast(hex.toLowerCase(), b) - s.contrast(hex.toLowerCase(), a); })[0]; };
+						otherHex = best([first, ORIGINAL.light[1], ORIGINAL.dark[1]]);
+						if (s.contrast(hex.toLowerCase(), otherHex) < 4.5) otherHex = best(['#000000', '#ffffff']); 
+					}
+					if (other === 'text') partner[slot] = { from: first.toLowerCase(), to: otherHex.toLowerCase() }, whoKeep();
+					if (!isHex(mine) || mine.toLowerCase() !== otherHex.toLowerCase()) s.setColour(sd, other, otherHex);
+				}
 			}
 			s.setColour(sd, key, hex.toLowerCase());
 			if (key === 'accent' && s.setAccent && s.accent && !s.accent()) s.setAccent(true);
@@ -168,9 +190,15 @@
 		writingOn: function (x, p, i) { var s = S(); return s && s.writingOn && isHex(x) && isHex(p) && isHex(i) ? s.writingOn(x, p, i) : null; },
 		
 		type: function (id) { var s = S(); return s && s.type ? s.type(id) : {}; },
-		setType: function (id, dial, v) { var s = S(); if (s && s.setType) s.setType(id, dial, v); },
+		setType: function (id, dial, v) {
+			var s = S(); if (!s || !s.setType) return;
+			var with0 = id === 'headings' && dial === 'font' && s.type && s.type('title').font === s.type('headings').font;
+			s.setType(id, dial, v, with0 ? 'title' : undefined); 
+		},
+		weightRest: function (id) { var s = S(); return (s && s.weightRest && s.weightRest(id)) || 'regular'; }, 
 		typeDials: function (id) { var s = S(); return s && s.typeDials ? s.typeDials(id) : []; },
-		typeSizes: function (id, dial) { var s = S(); return s && s.typeSizes ? s.typeSizes(id, dial) : []; }, 
+		typeSizes: function (id, dial) { var s = S(); return s && s.typeSizes ? s.typeSizes(id, dial) : []; },
+		sizesShown: function (id) { var all = this.typeSizes(id), top = { body: 28, headings: 51 }[id], now = String(this.type(id).size), at = -1; all.forEach(function (x, i) { if (x.id === now) at = i; }); return top ? all.filter(function (x, i) { return x.px <= top || i <= at; }) : all; }, 
 		typeLines: ['tight', 'snug', 'normal', 'relaxed', 'loose'],
 		typeLetters: ['tighter', 'tight', 'normal', 'wide', 'wider', 'widest'],
 		weights: function (face) { var s = S(); return s ? s.weightsFor(face) : []; },
@@ -193,7 +221,7 @@
 			var ids = all.filter(function (x) { return !x.host && x.id !== orig; }).map(function (x) { return x.id; });
 			return { original: orig, shown: seen.filter(function (id) { return ids.indexOf(id) !== -1; }), hidden: ids.filter(function (id) { return seen.indexOf(id) === -1; }) };
 		},
-		restoreStarters: function () { var s = S(); return s && s.restoreStarters ? s.restoreStarters() : Promise.reject(new Error('cannot publish')); },
+		
 		tile: function (id) {
 			var s = S(), x = s ? s.list.filter(function (y) { return y.id === id; })[0] : null; if (!x) return null;
 			var sd = side(), c = (s.colours ? s.colours(id)[sd] : null) || {}, w = s.wanted ? s.wanted(id) : {};
@@ -236,17 +264,7 @@
 		},
 		visibleOrder: function () { var s = S(); return s && s.visibleOrder ? s.visibleOrder().slice() : []; }, 
 		choose: function (id) { press('[data-architrave-presets] [data-preset="' + id + '"]'); },
-		duplicate: function (id) { var s = S(), nid = s && s.duplicate ? s.duplicate(id) : null; if (nid) press('[data-architrave-presets] [data-preset="' + nid + '"]'); return nid; },
-		revert: function (id) { var s = S(); if (s && s.resetChanges) s.resetChanges(id); },
-		remove: function (id) { var s = S(); if (s && s.remove) s.remove(id); },
-		rename: function (id, name) { var s = S(); return s ? s.rename(id, name) : Promise.reject(new Error('no styles')); },
-		makeDefault: function (id) { var s = S(); return s ? s.makeDefault(id) : Promise.reject(new Error('no styles')); },
-		setSeen: function (id, on) { var s = S(); return s ? s.setSeen(id, on) : Promise.reject(new Error('no styles')); },
-		setVisible: function (ids) { var s = S(); return s ? s.setVisible(ids) : Promise.reject(new Error('no styles')); },
-		unpublish: function (id) { var s = S(); return s ? s.unpublishKeep(id) : Promise.reject(new Error('no styles')); }, 
-		saveAs: function (name) { var s = S(); return s ? s.saveAs(name) : null; },
-		canPublish: function () { var s = S(); return !!(s && s.canPublish && s.canPublish()); },
-		publish: function () { var s = S(); return s ? s.updateSite() : Promise.reject(new Error('no styles')); },
+		
 		
 		button: function () { var s = S(); return s && s.button ? s.button() : null; },
 		setButton: function (key, v) {
@@ -258,14 +276,13 @@
 		buttonInMenu: function () { return !!document.querySelector('.architrave-panel-opener[data-docked="menu"][data-match="true"]'); },
 		buttonWordInMenu: function () { var b = this.button() || {}; return this.buttonInMenu() && (!!String(b.label || '').trim() || b.icon === false || !!document.querySelector('.architrave-panel-opener[data-docked="menu"][data-folded]')); },
 		readersCopy: function () { var s = S(); return !!(s && s.readersCopy && s.readersCopy()); },
-		setReadersCopy: function (on) { var s = S(); return s ? s.setReadersCopy(on) : Promise.reject(new Error('no styles')); },
 		
 		changes: function () {
 			var s = S(), out = []; if (!s || !s.changes) return out;
 			(function walk(o, p) {
 				Object.keys(o).forEach(function (k) {
 					var v = o[k], q = p ? p + '.' + k : k;
-					if (v && typeof v === 'object' && !Array.isArray(v)) walk(v, q); else out.push({ path: q, value: v });
+					if (v && typeof v === 'object' && !Array.isArray(v)) walk(v, q); else if (!(v === '' && /^colours\.(light|dark)\.button$/.test(q))) out.push({ path: q, value: v }); 
 				});
 			}(s.changes(), ''));
 			return out;
@@ -279,24 +296,30 @@
 		stopPreview: function (id) { return ask('DELETE', styles.replace(/\/site-styles(\?|$)/, '/site-styles/previews/' + id + '$1')); },
 		previewURL: function (id) { return window.location.origin + window.location.pathname + '?ldp-preview=' + id; },
 		shareLink: function () { var s = S(); return s && s.shareLink ? s.shareLink(true) : ''; },
+		peekLink: function (text) {
+			var s = S(); if (!s) return Promise.resolve(null);
+			var txt = String(text || '').trim();
+			if (/^\{/.test(txt)) { try { var d = JSON.parse(txt); return Promise.resolve(d && [1, 2, 3, 4, 5].indexOf(d.architrave) !== -1 ? d : null); } catch (e) { return Promise.resolve(null); } }
+			return s.peekLink ? s.peekLink(txt) : Promise.resolve(null);
+		},
 		importLink: function (text) {
 			var s = S(); if (!s) return Promise.resolve(null);
 			var txt = String(text || '').trim();
 			if (/^\{/.test(txt) && s.importStyle) { try { return Promise.resolve(s.importStyle(txt)); } catch (e) { return Promise.resolve(null); } }
 			return s.importLink ? s.importLink(txt) : Promise.resolve(null);
 		},
-		revertAll: function () { var s = S(); if (s && s.resetChanges) s.resetChanges(s.current()); },
 		
 		versions: function () {
 			var s = S(); if (!s || !s.versions) return null;
 			var id = s.current(), x = s.list.filter(function (y) { return y.id === id; })[0]; if (!x || x.host) return null;
-			var list = s.versions().map(function (v) { return { key: 'w' + v.t, t: v.t, record: v.record, published: false }; });
-			((versionsHeld && versionsHeld.styles && versionsHeld.styles[id]) || []).forEach(function (v) { list.push({ key: 'p' + v.t, t: v.t * 1000, record: v.record, published: true }); });
+			var lift = function (r) { return r && s.liftRecord ? s.liftRecord(r) : r; };
+			var list = s.versions().map(function (v) { return { key: 'w' + v.t, t: v.t, record: lift(v.record), published: false }; });
+			((versionsHeld && versionsHeld.styles && versionsHeld.styles[id]) || []).forEach(function (v) { list.push({ key: 'p' + v.t, t: v.t * 1000, record: lift(v.record), published: true }); });
 			return { now: s.nowRecord(), saved: s.savedRecord(), savedAt: x.site && versionsHeld && versionsHeld.at ? (versionsHeld.at[id] || 0) * 1000 : 0, list: list, site: !!x.site, own: !!x.own };
 		},
 		loadVersions: function () {
 			var s = S(); if (!s || !s.canPublish || !s.canPublish()) return Promise.resolve();
-			return ask('GET', styles.replace(/\/site-styles(\?|$)/, '/site-styles/versions$1')).then(function (v) { versionsHeld = v; }, function () {  });
+			return ask('GET', styles.replace(/\/site-styles(\?|$)/, '/site-styles/versions$1')).then(function (v) { versionsHeld = v; return true; }, function () { return false;  });
 		},
 		versionDiff: function (a, b) {
 			var out = [], skip = { architrave: 1, label: 1, base: 1, id: 1 };
@@ -322,7 +345,8 @@
 		startRecord: function (id) {
 			var s = S(); if (!s) return null;
 			id = id || s.current(); var x = s.list.filter(function (y) { return y.id === id; })[0];
-			return x && x.site && versionsHeld && versionsHeld.start && versionsHeld.start[id] || null;
+			var st = x && x.site && versionsHeld && versionsHeld.start && versionsHeld.start[id] || null;
+			return st && s.liftRecord ? s.liftRecord(st) : st; 
 		},
 		startDiffers: function (rec, id) {
 			var s = S(); if (!s || !rec) return false;
@@ -338,7 +362,8 @@
 				delete o.face; delete o.sans; delete o.leading;
 				return o;
 			};
-			var a = tidy(form(now), true), b = tidy(form(rec), true);
+			var lift = function (o) { return s.liftRecord ? s.liftRecord(o) : o; }; 
+			var a = tidy(form(lift(now)), true), b = tidy(form(lift(rec)), true);
 			return !!(style.versionDiff(a, b).length || style.versionDiff(b, a).length);
 		},
 		
@@ -367,9 +392,11 @@
 		
 		tryMode: !!W.try,
 		reader: W.reader ? {
-			preview: /[?&]ldp-as-reader=/.test(window.location.search), 
+			preview: !!window.architraveAsReader,  
 			sizes: function () { var R = window.QuireReading; return R ? R.ids : []; },
 			size: function () { var R = window.QuireReading; return R ? (root.getAttribute(R.attribute) || 'default') : 'default'; },
+			sizeName: function (id) { var R = window.QuireReading, x = R && R.steps ? R.steps.filter(function (y) { return y.id === id; })[0] : null; return x ? x.label : ''; }, 
+			sizeRest: function () { var R = window.QuireReading; if (!R) return ''; var own = root.getAttribute('data-reading-base'); return own && R.ids.indexOf(own) !== -1 ? own : R.ids.indexOf('default') !== -1 ? 'default' : R.default; }, 
 			setSize: function (id) { press('[data-quire-reading] [data-reading-step="' + id + '"]'); },
 			side: function () { var b = document.querySelector(PALETTE + '[data-side][aria-pressed="true"]'); return b ? b.getAttribute('data-side') : 'auto'; },
 			setSide: function (v) { press(PALETTE + '[data-side="' + v + '"]'); },

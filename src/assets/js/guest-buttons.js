@@ -40,7 +40,7 @@
 		};
 	}()));
 	var SEL = '.wp-block-button__link, .wp-element-button, .wp-block-search__button, input[type="submit"], button[type="submit"]';
-	var SKIP = '.reading-panel, .reading-panel *, .architrave-panel-opener, .architrave-panel-opener *, #wpadminbar, #wpadminbar *';
+	var SKIP = '#ldp-window, #ldp-window *, #ldp-dock, #ldp-dock *, #ldp-compare, #ldp-compare *, #ldp-aim, #ldp-aim *, .ldp-mark, .ldp-mark *, .ldp-dock-menu, .ldp-dock-menu *, #ldp-boot, #ldp-boot *, [data-ldp-own], [data-ldp-own] *, .live-design-menu-item, .live-design-menu-item *, .architrave-door-ghosts, .architrave-door-ghosts *, .reading-panel-scrim, .reading-panel-scrim *, .reading-panel, .reading-panel *, .architrave-panel-opener, .architrave-panel-opener *, #wpadminbar, #wpadminbar *';
 
 	/* ANY COLOUR, AS RED, GREEN AND BLUE (2026-09-25: a look's pastels are written
 	   in oklch, and read as three plain numbers "oklch(0.82 0.05 104)" was a
@@ -162,7 +162,7 @@
 	var ROWS = '.wp-block-navigation__container, .wp-block-query-pagination, .wp-block-query-pagination-numbers, .wp-block-comments-pagination, .wp-block-comments-pagination-numbers';
 	function room() {
 		Array.prototype.forEach.call(document.querySelectorAll(ROWS), function (row) {
-			if (row.closest('.reading-panel, #wpadminbar, .wp-block-navigation__responsive-container.is-menu-open')) return;
+			if (row.closest('#ldp-window, #ldp-dock, .reading-panel, #wpadminbar, .wp-block-navigation__responsive-container.is-menu-open')) return;
 			var kids = Array.prototype.filter.call(row.children, function (k) { var r = k.getBoundingClientRect(); return r.width && r.height; });
 			if (!kids.length) return;
 			var word = kids[0].querySelector('.wp-block-navigation-item__content') || kids[0];

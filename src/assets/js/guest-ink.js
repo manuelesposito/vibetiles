@@ -41,7 +41,7 @@
 			}
 		};
 	}()));
-	var SKIP = '.reading-panel, .reading-panel *, .reading-panel-scrim, .architrave-panel-opener, .architrave-panel-opener *, .live-design-menu-item, #wpadminbar, #wpadminbar *, script, style, noscript, template, svg *';
+	var SKIP = '#ldp-window, #ldp-window *, #ldp-dock, #ldp-dock *, #ldp-compare, #ldp-compare *, #ldp-aim, #ldp-aim *, .ldp-mark, .ldp-mark *, .ldp-dock-menu, .ldp-dock-menu *, [data-ldp-own], [data-ldp-own] *, .architrave-door-ghosts, .architrave-door-ghosts *, .reading-panel, .reading-panel *, .reading-panel-scrim, .architrave-panel-opener, .architrave-panel-opener *, .live-design-menu-item, #wpadminbar, #wpadminbar *, script, style, noscript, template, svg *';
 	var marked = [];
 
 	/* ANY COLOUR, AS RED, GREEN AND BLUE (2026-09-25: a look's pastels are written
@@ -344,15 +344,22 @@
 	}
 	/* Only a change that stays wakes this file: the side it switches for a reading,
 	   and switches back at once, is not one. */
-	function sig() { return ['data-theme', 'data-chosen', 'data-colours', 'data-style', 'style'].map(function (a) { return root.getAttribute(a); }).join('|'); }
+	/* AND WHAT REPAINTS A BUTTON OR MOVES A COLOUR (2026-12-20, Twenty Twenty-Five: Text set green wrote white on the green button, and
+	   that white stayed on an outlined or tinted button, a new accent or a button colour, none of which this file heard: the colours
+	   sheet changes its words, not the root's data-colours, and a button's look is its own attribute). */
+	var WATCH = ['data-theme', 'data-chosen', 'data-colours', 'data-style', 'style', 'data-button', 'data-button-style', 'data-button-medium', 'data-accent-own', 'data-accent', 'data-links', 'data-tags', 'data-chosen-item', 'data-cards', 'data-fills'];
+	function sheetText() { var s = document.getElementById('architrave-own-colours'); return s ? s.textContent : ''; }
+	function sig() { return JSON.stringify(WATCH.map(function (a) { return root.getAttribute(a); })) + sheetText(); /* null and "" told apart (Codex) */ }
 	var seen = '';
-	new MutationObserver(function () {
+	function check() {
 		var now = sig();
 		if (now === seen) return;
 		seen = now;
 		giveBack(); /* the last look's fixes go at once; the new look's come when its colours have landed */
 		soon();
-	}).observe(root, { attributes: true, attributeFilter: ['data-theme', 'data-chosen', 'data-colours', 'data-style', 'style'] });
+	}
+	new MutationObserver(check).observe(root, { attributes: true, attributeFilter: WATCH });
+	if (document.head) new MutationObserver(function (list) { for (var i = 0; i < list.length; i++) { var n = list[i].target; if ((n.id || (n.parentNode && n.parentNode.id)) === 'architrave-own-colours' || [].some.call(list[i].addedNodes, function (x) { return x.id === 'architrave-own-colours'; })) { check(); return; } } }).observe(document.head, { childList: true, subtree: true, characterData: true });
 	function start() { readPictures(); seen = sig(); soon(); }
 	if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 }());

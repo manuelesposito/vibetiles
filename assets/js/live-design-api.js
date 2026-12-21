@@ -47,6 +47,7 @@
 		if (allowed === 'hex') { var h = String(want).trim().toLowerCase(); if (/^#[0-9a-f]{3}$/.test(h)) h = '#' + h[1] + h[1] + h[2] + h[2] + h[3] + h[3]; return /^#[0-9a-f]{6}$/.test(h) ? { value: h } : { error: '"' + want + '" is not a colour for ' + path + '. Write it as #rrggbb.' }; }
 		if (!Array.isArray(allowed)) return { value: want };
 		var vals = allowed.map(String);
+		if (rel && vals.indexOf('theme') !== -1) { vals = vals.filter(function (v) { return v !== 'theme'; }); allowed = allowed.filter(function (v) { return v !== 'theme'; }); if (cur === 'theme') cur = 'medium'; } 
 		if (rel) { var at = vals.indexOf(String(cur)); if (at === -1) return { error: 'Cannot move ' + path + ' a step: its value now is not known. Give a value: ' + vals.join(', ') }; return { value: allowed[Math.max(0, Math.min(vals.length - 1, at + rel))] }; }
 		var i = vals.indexOf(String(want).toLowerCase());
 		if (i === -1) i = vals.indexOf(String(want));
@@ -130,6 +131,7 @@
 			var cur = at(rec, path); if (cur === undefined) cur = liveValue(path); 
 			var r = settle(path, want, cur, a.allowed);
 			if (r.error) return problems.push({ key: path, problem: r.error });
+			if (window.architravePanelGuest && path === 'opening' && r.value === 'big') return problems.push({ key: path, problem: 'Big first paragraph does nothing on this theme: only Architrave\'s own page draws it. Choose off or a drop cap (dropcap2, dropcap3, dropcap4).' });
 			if (JSON.stringify(cur) === JSON.stringify(r.value)) {
 				if (path.indexOf('colours.') === 0 && at(rec, path) === undefined) { put(rec, path, r.value); done.push({ key: path, from: cur, to: r.value, says: 'Kept as it shows, so it stays when other colours move.' }); }
 				else unchanged.push({ key: path, says: 'already ' + (typeof r.value === 'string' ? r.value : JSON.stringify(r.value)) }); 
@@ -211,7 +213,7 @@
 	
 	var PAGE = { colour: 'Colour', type: 'Type', layout: 'Layout', 'corners-and-lines': 'Corners & Lines', buttons: 'Buttons', pictures: 'Pictures' };
 	var WELL_MEANS = { background: 'The page the text sits on (Paper).', background2: 'The space around the page and the rails, a second background a theme may have (Ground).', card: 'What stands on the page: menus, boxes, fields (Cards).', text: 'The text.', mutedText: 'The quiet text of dates and captions (Soft text).', accent: 'The brand colour of links and main buttons.', highlight: 'The highlighter: marked words and selected text. Left out: none.', button: 'The buttons\' own colour, used when buttonColour is own.' };
-	var ARCHITRAVE_ONLY = ['titleWidth', 'pictureWidth', 'figureWidth', 'tertiaryButton', 'pictureFade', 'pictureShadow', 'pictureEdge', 'pictureCorners', 'opening'];
+	var ARCHITRAVE_ONLY = ['titleWidth', 'pictureWidth', 'tertiaryButton', 'pictureEdge']; 
 	function hereOn(key) { return !(window.architravePanelGuest && ARCHITRAVE_ONLY.indexOf(key) !== -1); }
 	function meansOf(key, mean) {
 		if (mean[key]) return mean[key];
@@ -231,7 +233,7 @@
 				style: { id: s.current(), name: s.name(), editable: s.editable(), note: s.editable() ? undefined : 'This is the theme\'s own look; your first change makes a copy of it.' },
 				settings: list().filter(function (x) { return x.key !== 'scope'; }) .map(function (x) {
 					var a = x.key in sc ? sc[x.key] : (x.choices || x.steps);
-					var o = { key: x.key, section: x.section, where: PAGE[x.section] || undefined, name: x.label || undefined, means: meansOf(x.key, mean), kind: x.kind, now: x.key in rec ? rec[x.key] : s.get(x.key), default: x.def, values: a };
+					var o = { key: x.key, section: x.section, where: PAGE[x.section] || undefined, name: x.label || undefined, means: meansOf(x.key, mean), kind: x.kind, now: x.key in rec ? rec[x.key] : s.get(x.key), default: x.key === 'radius' && s.radiusTheme && s.radiusTheme() ? 'theme' : x.def, values: a }; 
 					if (!hereOn(x.key)) { o.here = false; o.means = (o.means ? o.means + ' ' : '') + 'Does nothing on this theme.'; }
 					return o;
 				}),
@@ -239,7 +241,7 @@
 				type: {
 					roles: roleList().map(function (r) { return { id: r.id, name: r.label, where: r.where, now: s.type(r.id), dials: dialsOf((sc.roles || {})[r.id], r.id) }; }),
 					fonts: s.faces().map(function (f) { return f.id + ' (' + f.group + ')'; }),
-					note: 'Every role is roles.<role>.<dial>, e.g. roles.headings.font, roles.body.lineHeight. font takes a font id from fonts; the roles but body and interface may also say body or interface to follow those. size is a step from the role\'s own size, -4 to +6. roles.meta.categorySize gives the category line under the title its own step from 26 px (same: it follows meta\'s size), so it can shrink while the dates stay. A dial left out is the theme\'s own.'
+					note: 'Every role is roles.<role>.<dial>, e.g. roles.headings.font, roles.body.lineHeight. font takes a font id from fonts; the roles but body and interface may also say body or interface to follow those. size is a step from the role\'s own size, -4 to +6. A dial left out is the theme\'s own.'
 				},
 				presets: s.presets().map(function (x) { return { id: x.id, name: x.label, group: x.group || '' }; }),
 				styles: styleList(),
@@ -286,7 +288,7 @@
 			if (!rec || typeof rec !== 'object') return { problems: [{ problem: 'Not a style. Pass what style() returns, or its record.' }] };
 			return editableRecord().then(function (ed) {
 				if (ed.error) return { problems: [{ problem: ed.error }] };
-				var base = clone(rec); delete base.id; base.label = ed.record.label; base.base = ed.record.base; base.architrave = 3;
+				var base = clone(rec); delete base.id; base.label = ed.record.label; base.base = ed.record.base; base.architrave = [1, 2, 3, 4, 5].indexOf(rec.architrave) !== -1 ? rec.architrave : 5; 
 				S().restoreVersion(base); after([{ key: 'style' }], why || 'loaded a style');
 				return { now: explain(), check: check() };
 			});

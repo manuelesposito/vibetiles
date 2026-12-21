@@ -575,7 +575,7 @@ SITE_CLASSES = (
     "rail-newsletter", "rail-promo", "nl-confetti", "about-numbers", "about-people", "page-faces",
     "post-origin-note", "rail-more-language", "rail-language", "mobile-panel-language",
     "readers-note", "related-list", "related-row", "release-archive", "release-checked",
-    "support-box", "mailpoet", "falling-light", "site-search",
+    "support-box", "mailpoet", "falling-light", "site-search", "comment-translated",
 )
 SITE_ATTRS = ("data-newsletter-done", "data-ground")
 SITE_NAME = re.compile(r"\.(" + "|".join(re.escape(c) for c in SITE_CLASSES) + r")(?![a-z0-9_])|\.(" + "|".join(re.escape(c) for c in SITE_CLASSES) + r")[-_]|\[\s*(" + "|".join(SITE_ATTRS) + r")\b")

@@ -2,9 +2,9 @@
 Contributors: manuelesposito
 Tags: style sharing, typography, fonts, dark mode, styles
 Requires at least: 6.6
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.58.16
+Stable tag: 0.59.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -107,6 +107,19 @@ The bundled fonts are under the SIL Open Font License 1.1; each one's licence is
 6. On a phone the panel is a sheet from below.
 
 == Changelog ==
+
+= 0.59.0 =
+
+* A simpler window. It opens on one Design page with the settings used most, in five groups: Colour, Type, Space and Shape, Pictures, and Links and Buttons. The settings that left the window stay in your saved styles.
+* Changed look: the Original style is now neutral. Without an accent colour of your own, links and buttons take the text colour, and pictures have no frame. Pick an accent, or turn Frame on, to have them back. Styles you saved before keep their look.
+* Design beside a live preview of your site, at desktop, tablet or phone width, light or dark.
+* On a phone the window opens on a short list of pages, with larger buttons.
+* Sliders can be dragged in Safari, and the knob follows your finger or pointer.
+* Save As, Drafts, Undo and Versions are easier to follow. A style is kept on your site from its first save, and drafts are never sent to readers.
+* Search the settings with Cmd+K or Ctrl+K, and use the whole window with the keyboard.
+* A new Settings window for readers, with text size on a slider.
+* Readers no longer download the owner's window with the page.
+* Many fixes for other block themes, Twenty Twenty-Five among them.
 
 = 0.58.16 =
 

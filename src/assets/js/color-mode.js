@@ -245,8 +245,13 @@
 			var setOpen = function (open) {
 				if (open) menu.setAttribute('data-open', '');
 				else menu.removeAttribute('data-open');
+				/* The body says so too: what the open menu covers fades by this
+				   (style.css, THE BODY SAYS THE MENU IS OPEN). */
+				if (document.body) document.body.toggleAttribute('data-more-open', !!open);
 				trigger.setAttribute('aria-expanded', open ? 'true' : 'false');
 			};
+			/* The name the reading panel shuts this menu by (one at a time). */
+			window.ArchitraveMoreMenu = { close: function () { if (isOpen()) { setOpen(false); setBranch(false); } } };
 			// TWO BRANCHES NOW (Mode and Language, 2026-08-03), so the wiring
 			// is per-branch: each button's flyout is its next sibling in the
 			// markup, and opening one closes the other — a cascade shows one
@@ -339,10 +344,56 @@
 				h.addEventListener('mouseenter', function () { setBranch(false); });
 				h.addEventListener('click', function () { setBranch(false); });
 			});
+			/* ON HOVER IN THE SIDEBARS TOO (Manuel, 2026-12-10: "but then it's
+			   inconsistent"): as the bars' More (nav-top.js, which owns it
+			   there), it opens after a short rest of the pointer, shuts on
+			   leaving, and a press on a More the pointer just opened keeps it
+			   open. Desktop sidebars with a mouse only; the phone has its
+			   own panel. The press-only rule of 2026-09-14 came from a menu
+			   that opened on hover and never shut. */
+			var byHover = false;
+			var sideHover = document.body.classList.contains('has-frame') &&
+				!document.body.classList.contains('nav-top') &&
+				!document.body.classList.contains('nav-bottom');
+			var mouseDesk = window.matchMedia('(min-width: 1010px) and (hover: hover) and (pointer: fine)');
+			if (sideHover) {
+				var enterT = 0;
+				var leaveT = 0;
+				[trigger, menu].forEach(function (el) {
+					el.addEventListener('pointerenter', function (e) {
+						if (e.pointerType !== 'mouse' || !mouseDesk.matches) return;
+						window.clearTimeout(leaveT);
+						if (el !== trigger || isOpen()) return;
+						window.clearTimeout(enterT);
+						enterT = window.setTimeout(function () {
+							if (isOpen()) return;
+							if (window.ArchitraveReadingPanel) window.ArchitraveReadingPanel.close(true);
+							setOpen(true);
+							byHover = true;
+						}, 100);
+					});
+					el.addEventListener('pointerleave', function (e) {
+						if (e.pointerType !== 'mouse' || !mouseDesk.matches) return;
+						window.clearTimeout(enterT);
+						window.clearTimeout(leaveT);
+						leaveT = window.setTimeout(function () {
+							if (!trigger.matches(':hover') && !menu.matches(':hover') && !menu.contains(document.activeElement)) {
+								byHover = false;
+								setOpen(false);
+								setBranch(false);
+							}
+						}, 200);
+					});
+				});
+			}
 			trigger.addEventListener('click', function (e) {
 				e.stopPropagation();
 				cancelDwell();
+				if (byHover && isOpen()) { byHover = false; return; }
+				byHover = false;
 				var open = !isOpen();
+				/* One at a time: More's menu shuts the reading panel (2026-12-08). */
+				if (open && window.ArchitraveReadingPanel) window.ArchitraveReadingPanel.close(true);
 				setOpen(open);
 				if (!open) setBranch(false);
 			});
@@ -558,7 +609,8 @@
 			document.querySelectorAll('[data-sides]').forEach(function (track) {
 				var chip = track.querySelector('.chip');
 				var on = track.querySelector('button.is-active');
-				if (!chip || !on || !on.offsetWidth) return;
+				/* in a hidden menu there is nothing to measure; the watcher seats it on opening (2026-12-12, speed) */
+				if (!chip || !on || track.closest('[hidden]') || !on.offsetWidth) return;
 				var box = on.getBoundingClientRect();
 				var frame = track.getBoundingClientRect();
 				var edge = getComputedStyle(track);
@@ -722,7 +774,7 @@
 			/* ONE FADE FOR A CHANGE OF LOOK (2026-10-02): a style that is put on presses the palette from inside its own
 			   cross-fade (presets.js, apply), and a second transition started there cancelled the first and photographed
 			   the page again. The look's fade carries the colours; the swap simply happens inside it. */
-			if (document.startViewTransition && document.visibilityState === 'visible' && !window.architraveRestyling) {
+			if (document.startViewTransition && document.visibilityState === 'visible' && !window.architraveRestyling && !window.architraveDocked) { /* docked (Vibetiles): the page is under the preview */
 				/* a transition a newer one replaces is skipped, which is no fault: its promises are caught (2026-09-27, Versions shows two looks in quick turn) */
 				try { var vt = document.startViewTransition(swap); [vt.ready, vt.finished, vt.updateCallbackDone].forEach(function (p) { if (p && p.catch) p.catch(function () {}); }); } catch (e) { swap(); }
 			} else swap();

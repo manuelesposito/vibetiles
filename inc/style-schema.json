@@ -1,5 +1,5 @@
 {
-  "architrave": 3,
+  "architrave": 5,
   "label": "string, at most 40 characters",
   "base": [
     "standard"
@@ -13,14 +13,18 @@
     "large",
     "huge"
   ],
-  "justify": "boolean",
-  "dropcap": "boolean",
+  "textEdge": [
+    "ragged",
+    "hyphens",
+    "justified"
+  ],
   "radius": [
     "none",
     "small",
     "medium",
     "large",
-    "xlarge"
+    "xlarge",
+    "theme"
   ],
   "borderWidth": [
     "none",
@@ -36,17 +40,9 @@
   ],
   "colourOnHover": "boolean",
   "dimInDark": "boolean",
-  "pictureFade": [
-    "none",
-    "bottom",
-    "sides",
-    "all"
-  ],
   "pictureFrame": [
     "none",
-    "plain",
-    "dots",
-    "checker"
+    "plain"
   ],
   "pictureWidth": [
     "content",
@@ -58,26 +54,13 @@
     "above",
     "hidden"
   ],
-  "tagsMatchButtons": "boolean",
-  "alternates": "boolean",
-  "scope": [
-    "article",
-    "all"
-  ],
   "pictureFilter": [
     "none",
     "grayscale",
     "sepia",
     "tinted",
     "duotone",
-    "grain",
-    "warm",
     "hidden"
-  ],
-  "capLines": [
-    "2",
-    "3",
-    "4"
   ],
   "borderStrength": [
     "10",
@@ -151,11 +134,6 @@
     "24",
     "32"
   ],
-  "borderStyle": [
-    "solid",
-    "dashed",
-    "dotted"
-  ],
   "buttonColour": [
     "accent",
     "text",
@@ -163,16 +141,12 @@
   ],
   "buttonShape": [
     "match",
-    "square",
-    "rounded",
     "pill"
   ],
   "primaryButton": [
     "filled",
-    "outlined",
-    "shadow",
     "tinted",
-    "gray",
+    "outlined",
     "text"
   ],
   "secondaryButton": [
@@ -180,22 +154,18 @@
     "filled",
     "tinted",
     "outlined",
-    "shadow",
     "text"
   ],
   "tertiaryButton": [
     "text",
     "filled",
     "tinted",
-    "gray",
-    "outlined",
-    "shadow"
+    "outlined"
   ],
   "tags": [
     "text",
     "filled",
     "tinted",
-    "gray",
     "outlined"
   ],
   "currentItem": [
@@ -215,48 +185,21 @@
     "sideLine",
     "filled"
   ],
-  "fields": [
-    "filled",
-    "outlined",
-    "raised"
-  ],
   "paragraphs": [
     "spaced",
     "indented"
   ],
-  "capface": [
-    "text",
-    "bold",
-    "fraunces",
-    "title"
-  ],
-  "hyphenate": [
-    "auto",
-    "few",
-    "any",
-    "off"
-  ],
-  "pictureCorners": [
-    "match",
-    "square"
-  ],
-  "pictureShadow": [
-    "none",
-    "soft"
-  ],
   "pictureEdge": [
     "none",
-    "faint",
-    "medium",
-    "strong"
+    "line",
+    "shadow"
   ],
   "opening": [
     "off",
+    "dropcap2",
+    "dropcap3",
+    "dropcap4",
     "big"
-  ],
-  "figureWidth": [
-    "content",
-    "wide"
   ],
   "effects": {},
   "roles": {
@@ -701,14 +644,6 @@
         "wide",
         "wider",
         "widest"
-      ],
-      "capitals": "boolean",
-      "italic": "boolean",
-      "colour": [
-        "text",
-        "mutedText",
-        "accent",
-        "own"
       ]
     },
     "quote": {
@@ -850,14 +785,7 @@
         "wider",
         "widest"
       ],
-      "capitals": "boolean",
-      "italic": "boolean",
-      "colour": [
-        "text",
-        "mutedText",
-        "accent",
-        "own"
-      ]
+      "italic": "boolean"
     },
     "meta": {
       "font": [
@@ -960,20 +888,6 @@
         "routed-gothic-wide"
       ],
       "size": [
-        "-4",
-        "-3",
-        "-2",
-        "-1",
-        "0",
-        "+1",
-        "+2",
-        "+3",
-        "+4",
-        "+5",
-        "+6"
-      ],
-      "categorySize": [
-        "same",
         "-4",
         "-3",
         "-2",
@@ -1157,14 +1071,7 @@
         "wider",
         "widest"
       ],
-      "capitals": "boolean",
-      "italic": "boolean",
-      "colour": [
-        "text",
-        "mutedText",
-        "accent",
-        "own"
-      ]
+      "capitals": "boolean"
     },
     "code": {
       "font": [
@@ -1302,14 +1209,6 @@
         "wide",
         "wider",
         "widest"
-      ],
-      "capitals": "boolean",
-      "italic": "boolean",
-      "colour": [
-        "text",
-        "mutedText",
-        "accent",
-        "own"
       ]
     }
   },
@@ -1325,11 +1224,7 @@
       "button": "hex",
       "title": "hex",
       "headings": "hex",
-      "body": "hex",
-      "quote": "hex",
-      "meta": "hex",
-      "interface": "hex",
-      "code": "hex"
+      "meta": "hex"
     },
     "dark": {
       "background": "hex",
@@ -1342,11 +1237,7 @@
       "button": "hex",
       "title": "hex",
       "headings": "hex",
-      "body": "hex",
-      "quote": "hex",
-      "meta": "hex",
-      "interface": "hex",
-      "code": "hex"
+      "meta": "hex"
     }
   }
 }

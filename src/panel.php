@@ -99,6 +99,29 @@ function architrave_panel_try() {
 }
 
 /**
+ * THE DOCK'S PREVIEW FRAME (2026-12-10, a try-out): on a desktop the owner's window can stand as a
+ * column at the right while the page is shown beside it, scaled down, in a frame of the same address
+ * with `?ldp-dock=1`. That load is the owner's page without the owner's tools: no toolbar, no window,
+ * nothing published from it, and a copy of the browser's storage in memory (inc/site-styles.php,
+ * architrave_dock_head), so the frame paints what the owner's page paints and keeps nothing. The
+ * window in the owner's page copies every change of look onto the frame (panel-window.js, THE DOCK).
+ *
+ * @return bool
+ */
+function architrave_panel_dock_frame() {
+	// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- a view of the page; it saves nothing.
+	return isset( $_GET['ldp-dock'] ) && is_user_logged_in() && current_user_can( 'edit_theme_options' );
+}
+add_action(
+	'init',
+	static function () {
+		if ( architrave_panel_dock_frame() ) {
+			add_filter( 'show_admin_bar', '__return_false', 99 ); /* the toolbar and its 32 px offset stay in the owner's page */
+		}
+	}
+);
+
+/**
  * STAND BACK FROM A THEME THAT IS TOO OLD. The theme asks
  * `architrave_panel_active()` and would hand the panel over on the constant
  * alone; where this version cannot work with it, the answer is no, and the

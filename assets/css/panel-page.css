@@ -84,6 +84,26 @@
 :root:is([data-leading], [data-chosen]) :is(.wp-block-post-content, .entry-content, .wp-block-post-excerpt) {
 	line-height: var(--text-reading-body-line-height) !important;
 }
+/* THE FIVE STEPS MOVE FROM THE THEME'S OWN (2026-12-20, Manuel with Codex: "not the mess from before"). They were Architrave's
+   numbers, 1.3 to 2.0, so on Twenty Twenty-Five (its own 1.4) Snug at 1.45 stood looser than Normal. Now each is the theme's own
+   line spacing (--ldp-host-leading, guest-size.js, read with every look lifted) moved as on Architrave: Relaxed +0.2, Loose +0.4,
+   Tight -0.3 but never under 1.2 (a theme already that close keeps 0.1 below its own), Snug halfway to it. On Architrave's 1.6
+   that is its own 1.3 / 1.45 / 1.6 / 1.8 / 2.0. A chosen style that names no line spacing is Normal: the theme's own too (Codex). */
+:root[data-chosen]:not([data-leading]) :is(.wp-block-post-content, .entry-content, .wp-block-post-excerpt), :root[data-leading="default"] :is(.wp-block-post-content, .entry-content, .wp-block-post-excerpt) {
+	line-height: var(--ldp-host-leading, var(--text-reading-body-line-height)) !important;
+}
+:root[data-leading="dense"] :is(.wp-block-post-content, .entry-content, .wp-block-post-excerpt) {
+	line-height: max(min(1.2, calc(var(--ldp-host-leading, 1.6) - .1)), calc(var(--ldp-host-leading, 1.6) - .3)) !important;
+}
+:root[data-leading="tight"] :is(.wp-block-post-content, .entry-content, .wp-block-post-excerpt) {
+	line-height: calc((var(--ldp-host-leading, 1.6) + max(min(1.2, calc(var(--ldp-host-leading, 1.6) - .1)), calc(var(--ldp-host-leading, 1.6) - .3))) / 2) !important;
+}
+:root[data-leading="airy"] :is(.wp-block-post-content, .entry-content, .wp-block-post-excerpt) {
+	line-height: calc(var(--ldp-host-leading, 1.6) + .2) !important;
+}
+:root[data-leading="wide"] :is(.wp-block-post-content, .entry-content, .wp-block-post-excerpt) {
+	line-height: calc(var(--ldp-host-leading, 1.6) + .4) !important;
+}
 :root[data-read-caps] :is(.wp-block-post-content, .entry-content) :is(p, li) {
 	text-transform: var(--read-case) !important;
 }
@@ -153,8 +173,11 @@
 :root[data-head-caps] :is(.wp-block-post-title, .entry-title, .wp-block-heading, .wp-block-query-title, .wp-block-post-content :is(h1, h2, h3, h4, h5, h6), .entry-content :is(h1, h2, h3, h4, h5, h6), .wp-block-site-title, .wp-block-site-title a, .wp-block-comments-title, .comment-reply-title):not([data-ldp-designed]) {
 	text-transform: var(--head-case) !important;
 }
-:root[data-head-tracking] :is(.wp-block-post-title, .entry-title, .wp-block-heading, .wp-block-query-title, .wp-block-post-content :is(h1, h2, h3, h4, h5, h6), .entry-content :is(h1, h2, h3, h4, h5, h6), .wp-block-site-title, .wp-block-site-title a, .wp-block-comments-title, .comment-reply-title):not([data-ldp-designed]) {
-	letter-spacing: var(--head-tracking) !important;
+/* HEADINGS' LETTER SPACING, FROM EACH HEADING'S OWN (2026-12-20, Manuel with Codex): a step is added to what the theme gave
+   that heading (--ldp-own-track, guest-size.js), as on Architrave, never written over it; and it reaches the headings in the
+   text only, as on Architrave: the post title and the site's name keep theirs. */
+:root[data-head-tracking] :is(.wp-block-heading, .wp-block-query-title, .wp-block-post-content :is(h1, h2, h3, h4, h5, h6), .entry-content :is(h1, h2, h3, h4, h5, h6), .wp-block-comments-title, .comment-reply-title):not([data-ldp-designed], .wp-block-post-title, .entry-title, .wp-block-site-title) {
+	letter-spacing: calc(var(--ldp-own-track, 0em) + var(--head-tracking)) !important;
 }
 :root[data-head-words] :is(.wp-block-post-title, .entry-title, .wp-block-heading, .wp-block-query-title, .wp-block-post-content :is(h1, h2, h3, h4, h5, h6), .entry-content :is(h1, h2, h3, h4, h5, h6), .wp-block-site-title, .wp-block-site-title a, .wp-block-comments-title, .comment-reply-title):not([data-ldp-designed]) {
 	word-spacing: var(--head-words) !important;
@@ -221,7 +244,7 @@
 :root[data-head-m-sub-face][data-head-m-sub-face] :is(.wp-block-heading, .wp-block-query-title, .wp-block-post-content :is(h1, h2, h3, h4, h5, h6), .entry-content :is(h1, h2, h3, h4, h5, h6), .wp-block-site-title, .wp-block-site-title a, .wp-block-comments-title, .comment-reply-title) { font-family: var(--head-face-sub) !important; }
 :root[data-head-m-sub-weight][data-head-m-sub-weight] :is(.wp-block-heading, .wp-block-query-title, .wp-block-post-content :is(h1, h2, h3, h4, h5, h6), .entry-content :is(h1, h2, h3, h4, h5, h6), .wp-block-site-title, .wp-block-site-title a, .wp-block-comments-title, .comment-reply-title):not([data-ldp-designed], [data-ldp-designed] *) { font-weight: var(--head-weight-sub) !important; }
 :root[data-head-m-sub-caps][data-head-m-sub-caps] :is(.wp-block-heading, .wp-block-query-title, .wp-block-post-content :is(h1, h2, h3, h4, h5, h6), .entry-content :is(h1, h2, h3, h4, h5, h6), .wp-block-site-title, .wp-block-site-title a, .wp-block-comments-title, .comment-reply-title):not([data-ldp-designed]) { text-transform: var(--head-case-sub) !important; }
-:root[data-head-m-sub-tracking][data-head-m-sub-tracking] :is(.wp-block-heading, .wp-block-query-title, .wp-block-post-content :is(h1, h2, h3, h4, h5, h6), .entry-content :is(h1, h2, h3, h4, h5, h6), .wp-block-site-title, .wp-block-site-title a, .wp-block-comments-title, .comment-reply-title):not([data-ldp-designed]) { letter-spacing: var(--head-tracking-sub) !important; }
+:root[data-head-m-sub-tracking][data-head-m-sub-tracking] :is(.wp-block-heading, .wp-block-query-title, .wp-block-post-content :is(h1, h2, h3, h4, h5, h6), .entry-content :is(h1, h2, h3, h4, h5, h6), .wp-block-comments-title, .comment-reply-title):not([data-ldp-designed], .wp-block-post-title, .entry-title, .wp-block-site-title) { letter-spacing: calc(var(--ldp-own-track, 0em) + var(--head-tracking-sub)) !important; } /* the site's name and the post title keep theirs (2026-12-20) */
 :root[data-head-m-sub-italic][data-head-m-sub-italic] :is(.wp-block-heading, .wp-block-query-title, .wp-block-post-content :is(h1, h2, h3, h4, h5, h6), .entry-content :is(h1, h2, h3, h4, h5, h6), .wp-block-site-title, .wp-block-site-title a, .wp-block-comments-title, .comment-reply-title):not([data-ldp-designed]) { font-style: var(--head-style-sub) !important; }
 :root[data-head-m-sub-leading][data-head-m-sub-leading] :is(.wp-block-heading, .wp-block-query-title, .wp-block-post-content :is(h1, h2, h3, h4, h5, h6), .entry-content :is(h1, h2, h3, h4, h5, h6)):not([data-ldp-designed]) { line-height: calc(var(--line-height-article-heading, 1.25) * var(--head-leading-sub, 1)) !important; }
 /* SMALL TEXT'S COLOUR reaches its dates and captions as well as the category line */
@@ -801,13 +824,14 @@
 /* THE LINES' WIDTH REACHES ANOTHER THEME (Manuel, 2026-10-03, lab/the-corners-and-lines.html: a row that
    shows should do something). The width of every line drawn all round, a box or a field, follows the
    panel's Lines step: a hairline is half a pixel, 2, 3 or 5 px as chosen; 1 px is the theme's own. A line
-   on one side only (a rule) keeps its own width, so no new sides appear. */
+   on one side only (a rule) keeps its own width, so no new sides appear. A FIELD FOLLOWS IT ONLY UNDER OUTLINED (2026-12-19, the full
+   check on Twenty Twenty-Five: the comment box took 3 px under Filled): a Filled field keeps the theme's own line, as on Architrave. */
 :root[data-line-width="2"] { --ldp-line-w: 2px; }
 :root[data-line-width="3"] { --ldp-line-w: 3px; }
 :root[data-line-width="5"] { --ldp-line-w: 5px; }
 :root[data-hairlines="on"]:not([data-line-width]) { --ldp-line-w: 0.5px; }
-:root[data-chosen][data-lines="on"]:is([data-line-width], [data-hairlines="on"]) :is([data-ldp-line="box"], .wp-block-search__input, .comment-form textarea, .comment-form input:not([type="submit"]):not([type="checkbox"]):not([type="radio"])):not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener, .architrave-panel-opener *, #wpadminbar *)),
-:root:not([data-chosen])[data-lines="on"]:is([data-line-width], [data-hairlines="on"]) :is([data-ldp-line="box"], .wp-block-search__input, .comment-form textarea, .comment-form input:not([type="submit"]):not([type="checkbox"]):not([type="radio"])):not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener, .architrave-panel-opener *, #wpadminbar *)) {
+:root[data-chosen][data-lines="on"]:is([data-line-width], [data-hairlines="on"]) :is([data-ldp-line="box"]), :root[data-chosen][data-cards="outline"][data-lines="on"]:is([data-line-width], [data-hairlines="on"]) :is(.wp-block-search__input, .comment-form textarea, .comment-form input:not([type="submit"]):not([type="checkbox"]):not([type="radio"])):not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener, .architrave-panel-opener *, #wpadminbar *)),
+:root:not([data-chosen])[data-lines="on"]:is([data-line-width], [data-hairlines="on"]) :is([data-ldp-line="box"]), :root:not([data-chosen])[data-cards="outline"][data-lines="on"]:is([data-line-width], [data-hairlines="on"]) :is(.wp-block-search__input, .comment-form textarea, .comment-form input:not([type="submit"]):not([type="checkbox"]):not([type="radio"])):not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener, .architrave-panel-opener *, #wpadminbar *)) {
 	border-width: var(--ldp-line-w) !important;
 }
 /* WHAT A LINE IS FOR (Manuel, 2026-09-25, lab/the-lines-a-page-is-built-with.html).
@@ -838,7 +862,8 @@
    look; the theme's own look keeps its pictures exactly. `border-box`, since
    a theme often gives a post's picture a fixed height, and the mat has to
    fit inside it rather than push the picture out. */
-:root[data-chosen]:not([data-pictureframe="off"]):not([data-pictures="hidden"]) :is(:is(.wp-block-post-featured-image, .post-thumbnail) img, :is(.wp-block-post-content, .entry-content) .wp-block-image:not(.alignfull) img, :is(.wp-block-post-content, .entry-content) > :is(figure, p):not(.alignfull) img):not(.emoji, .wp-smiley):not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener, .architrave-panel-opener *, .wp-block-cover *, .wp-block-gallery *)) {
+:root[data-chosen]:not([data-pictureframe="off"]):not([data-pictures="hidden"]) :is(:is(.wp-block-post-featured-image, .post-thumbnail) img, :is(.wp-block-post-content, .entry-content) .wp-block-image:not(.alignfull) img, :is(.wp-block-post-content, .entry-content) > :is(figure, p):not(.alignfull) img):not(.emoji, .wp-smiley):not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener, .architrave-panel-opener *, .wp-block-cover *, .wp-block-gallery *)),
+:root:not([data-chosen])[data-pictureframe="on"]:not([data-pictures="hidden"]) :is(:is(.wp-block-post-featured-image, .post-thumbnail) img, :is(.wp-block-post-content, .entry-content) .wp-block-image:not(.alignfull) img, :is(.wp-block-post-content, .entry-content) > :is(figure, p):not(.alignfull) img):not(.emoji, .wp-smiley):not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener, .architrave-panel-opener *, .wp-block-cover *, .wp-block-gallery *)) { /* and on a copy of a theme's Original, where the switch is the reader's own (2026-12-20, Codex: Frame did nothing there) */
 	box-sizing: border-box !important;
 	border: var(--picture-frame) solid var(--surface-hover) !important;
 	/* the look's picture corner (Pictures take the look's corner, below): a
@@ -855,6 +880,12 @@
 	border: var(--border-width-default, 1px) solid var(--line) !important;
 	padding: var(--picture-frame) !important;
 	background-color: transparent !important;
+}
+/* DIM IN DARK on another theme (2026-12-20, Codex: the dimming lived in
+   Architrave's style.css alone, so the switch did nothing here). The post's
+   pictures a little darker on the dark side, as on Architrave (.85). */
+:root[data-picturedim="on"][data-theme$="-dark"]:not([data-pictures="hidden"]) :is(:is(.wp-block-post-featured-image, .post-thumbnail) img, :is(.wp-block-post-content, .entry-content) :is(.wp-block-image, .wp-block-cover, .wp-block-media-text, .wp-block-gallery) img, :is(.wp-block-post-content, .entry-content) > :is(figure, p) img):not(.emoji, .wp-smiley):not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener, #ldp-window *, [data-ldp-own], [data-ldp-own] *)) {
+	filter: var(--picture-filter, ) brightness(.85); /* over a picture look, not in place of it (Codex) */
 }
 /* The pattern in the mat: the dot grid or the checkerboard. */
 :root[data-chosen][data-frame-pattern="dots"]:not([data-pictureframe="off"]):not([data-pictures="hidden"]) :is(:is(.wp-block-post-featured-image, .post-thumbnail) img, :is(.wp-block-post-content, .entry-content) .wp-block-image:not(.alignfull) img, :is(.wp-block-post-content, .entry-content) > :is(figure, p):not(.alignfull) img):not(.emoji, .wp-smiley):not(:where(.reading-panel, .reading-panel *, .architrave-panel-opener, .architrave-panel-opener *, .wp-block-cover *, .wp-block-gallery *)),
@@ -1256,16 +1287,19 @@
 /* THE BUTTON'S OWN COLOUR (2026-09-26): the two tokens presets.js writes on the root. */
 :root[data-chosen][data-button="own"] [data-ldp-button="main"][data-ldp-button]:not(:where(.reading-panel, .reading-panel *, #ldp-window *, #wpadminbar *)),
 :root:not([data-chosen])[data-button="own"] [data-ldp-button="main"][data-ldp-button]:not(:where(.reading-panel, .reading-panel *, #ldp-window *, #wpadminbar *)) {
-	background-color: var(--button-colour) !important;
-	color: var(--button-contrast) !important;
+	background-color: var(--button-colour, var(--ldp-fill, var(--accent))) !important;
+	color: var(--button-contrast, var(--accent-contrast)) !important; /* an Own saved with no colour is never empty (2026-12-20, Codex) */
 }
 /* THE BUTTON'S STYLE ON ANOTHER THEME (2026-09-26): the fill the colour rules
    above give, as the edge and the words. */
 :root[data-chosen] { --ldp-fill: var(--accent); }
+/* a bare copy: the accent its Accent field shows (presets.js, 2026-12-20); before the ink and own rules below, which weigh the same */
+:root:not([data-chosen]) { --ldp-fill: var(--ldp-bare-fill-light, var(--accent)); }
+:root:not([data-chosen])[data-theme$="-dark"] { --ldp-fill: var(--ldp-bare-fill-dark, var(--accent)); }
 :root[data-chosen][data-button="ink"],
 :root:not([data-chosen])[data-button="ink"] { --ldp-fill: var(--text-primary); }
 :root[data-chosen][data-button="own"],
-:root:not([data-chosen])[data-button="own"] { --ldp-fill: var(--button-colour); }
+:root:not([data-chosen])[data-button="own"] { --ldp-fill: var(--button-colour, var(--accent)); } /* an Own with no colour yet is never empty (2026-12-20) */
 :root[data-chosen]:is([data-button-style="outlined"], [data-button-style="shadow"]) [data-ldp-button="main"][data-ldp-button][data-ldp-button]:not(:where(.reading-panel, .reading-panel *, #ldp-window *, #wpadminbar *)),
 :root:not([data-chosen]):is([data-button-style="outlined"], [data-button-style="shadow"]) [data-ldp-button="main"][data-ldp-button][data-ldp-button]:not(:where(.reading-panel, .reading-panel *, #ldp-window *, #wpadminbar *)) {
 	background-color: transparent !important;
@@ -1336,7 +1370,7 @@
 :root[data-chosen][data-button="ink"]:is([data-button-style], [data-button-medium]),
 :root:not([data-chosen])[data-button="ink"]:is([data-button-style], [data-button-medium]) { --lv-on: var(--surface-base); }
 :root[data-chosen][data-button="own"]:is([data-button-style], [data-button-medium]),
-:root:not([data-chosen])[data-button="own"]:is([data-button-style], [data-button-medium]) { --lv-on: var(--button-contrast); }
+:root:not([data-chosen])[data-button="own"]:is([data-button-style], [data-button-medium]) { --lv-on: var(--button-contrast, var(--accent-contrast)); }
 :root[data-chosen][data-button-style="tinted"] :is(#ldp-lv, [data-ldp-button="main"])[data-ldp-button="main"]:not([data-ldp-photo]):not(:where(.reading-panel, .reading-panel *, #ldp-window *, #wpadminbar *)),
 :root:not([data-chosen])[data-button-style="tinted"] :is(#ldp-lv, [data-ldp-button="main"])[data-ldp-button="main"]:not([data-ldp-photo]):not(:where(.reading-panel, .reading-panel *, #ldp-window *, #wpadminbar *)) { background-color: color-mix(in oklab, var(--lv-fill) 16%, var(--surface-base)) !important; color: color-mix(in oklab, var(--lv-fill) 70%, var(--text-primary)) !important; border-color: transparent !important; box-shadow: none !important; }
 :root[data-chosen][data-button-style="gray"] :is(#ldp-lv, [data-ldp-button="main"])[data-ldp-button="main"]:not([data-ldp-photo]):not(:where(.reading-panel, .reading-panel *, #ldp-window *, #wpadminbar *)),
@@ -1378,13 +1412,11 @@
 :root[data-chosen][data-button="ink"]:is([data-tags], [data-chosen-item]),
 :root:not([data-chosen])[data-button="ink"]:is([data-tags], [data-chosen-item]) { --lv-on: var(--surface-base); }
 :root[data-chosen][data-button="own"]:is([data-tags], [data-chosen-item]),
-:root:not([data-chosen])[data-button="own"]:is([data-tags], [data-chosen-item]) { --lv-on: var(--button-contrast); }
+:root:not([data-chosen])[data-button="own"]:is([data-tags], [data-chosen-item]) { --lv-on: var(--button-contrast, var(--accent-contrast)); }
 :root[data-chosen][data-tags] .wp-block-post-terms.taxonomy-post_tag .wp-block-post-terms__separator,
 :root:not([data-chosen])[data-tags] .wp-block-post-terms.taxonomy-post_tag .wp-block-post-terms__separator { display: none !important; }
 :root[data-chosen][data-tags] :is(#ldp-lv, .wp-block-post-terms.taxonomy-post_tag a):not(:where(.reading-panel *)),
 :root:not([data-chosen])[data-tags] :is(#ldp-lv, .wp-block-post-terms.taxonomy-post_tag a):not(:where(.reading-panel *)) { display: inline-block !important; margin: 0 0.25em 0.25em 0 !important; padding: 0.15em 0.6em !important; border: 1px solid transparent !important; border-radius: 999px !important; text-decoration: none !important; }
-:root[data-chosen][data-tags][data-tagsfollow="on"] :is(#ldp-lv, .wp-block-post-terms.taxonomy-post_tag a):not(:where(.reading-panel *)),
-:root:not([data-chosen])[data-tags][data-tagsfollow="on"] :is(#ldp-lv, .wp-block-post-terms.taxonomy-post_tag a):not(:where(.reading-panel *)) { border-radius: var(--radius-control) !important; }
 :root[data-chosen][data-tags="filled"] :is(#ldp-lv, .wp-block-post-terms.taxonomy-post_tag a):not(:where(.reading-panel *)),
 :root:not([data-chosen])[data-tags="filled"] :is(#ldp-lv, .wp-block-post-terms.taxonomy-post_tag a):not(:where(.reading-panel *)) { background-color: var(--lv-fill) !important; color: var(--lv-on) !important; }
 :root[data-chosen][data-tags="tinted"] :is(#ldp-lv, .wp-block-post-terms.taxonomy-post_tag a):not(:where(.reading-panel *)),

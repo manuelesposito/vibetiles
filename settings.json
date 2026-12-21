@@ -7,7 +7,7 @@
   ],
   "means": {
     "roles": "Typography by seven roles, named for their job and tied to the HTML every site has. title: the one big line of a page (h1, the post title). headings: the headings inside the text (h2 to h6) and the site's name. body: what people read (p, li). quote: quotations. meta: small facts around the text (dates, authors, categories, tags, captions). interface: menus, buttons, fields, labels. code: code, pre, kbd. Every role takes font, size, weight, lineHeight, letterSpacing, capitals, italic; title and headings also align; meta also takes categorySize (the category line under the title, same or its own step); every role also takes a colour (text, mutedText, accent or own). A dial left out is the theme's own. size is a step from the role's own size (-4 to +6, each 1.125 apart). lineHeight: tight, snug, normal, relaxed, loose. letterSpacing: tighter, tight, normal, wide, wider, widest. Records say architrave 3 (2 before the seven colours); older records with the eight roles are read into the seven.",
-    "colours": "Seven colours per side, named for their job, as hex: background (Paper: the page the text sits on), background2 (Ground: the space around the page and the rails, a theme's second background), card (Cards: menus, boxes, fields standing on the page), text, mutedText (Soft text: dates, captions, small facts), accent (the brand colour: links and the main buttons) and highlight (the highlighter's colour; left out, none). Beside them the button's own colour and each type role's own (title, headings, body, quote, meta, interface, code), used with button own and roles.<role>.colour own. Leave out what you do not need: the rest is mixed from background and text. text on background must reach 4.5:1 and accent on background 3:1 on both sides. A background2 on the other side of its background (dark around a light page, light around a dark one) is a dark ground, worn around the page on wide screens with its own words, lines and links. Older records name paper, ink, ground, lift and marker; they are read as these. primary, foreground and muted-foreground are read as accent, text and mutedText.",
+    "colours": "Seven colours per side, named for their job, as hex: background (Paper: the page the text sits on), background2 (Ground: the space around the page and the rails, a theme's second background), card (Cards: menus, boxes, fields standing on the page), text, mutedText (Soft text: dates, captions, small facts), accent (the brand colour: links and the main buttons; left out, none: they stand in the text colour) and highlight (the highlighter's colour; left out, none; #5e5d59 by day with #a2a19e by night is the grey pen, the date's own shade on each side). Beside them the button's own colour and each type role's own (title, headings, body, quote, meta, interface, code), used with button own and roles.<role>.colour own. Leave out what you do not need: the rest is mixed from background and text. text on background must reach 4.5:1 and accent on background 3:1 on both sides. A background2 on the other side of its background (dark around a light page, light around a dark one) is a dark ground, worn around the page on wide screens with its own words, lines and links. Older records name paper, ink, ground, lift and marker; they are read as these. primary, foreground and muted-foreground are read as accent, text and mutedText.",
     "effects": "The extras' details, one object per effect (title, serif, arrival, cardlight, moving, button, pattern, guides, tint, aurora, pointer, dividers, topline, picglow), each holding only the details that differ from their rest; the effect's own switch is its flat pick (titlefinish, headitalics, headarrival, cardlight, buttonfinish, toppattern, guides, greytint, pageglow, movinglight) or, for the last four, its look."
   },
   "order": {
@@ -16,22 +16,16 @@
       "label",
       "base",
       "reading",
-      "justify",
-      "dropcap",
+      "textEdge",
       "radius",
       "borderWidth",
       "titleWidth",
       "colourOnHover",
       "dimInDark",
-      "pictureFade",
       "pictureFrame",
       "pictureWidth",
       "categories",
-      "tagsMatchButtons",
-      "alternates",
-      "scope",
       "pictureFilter",
-      "capLines",
       "borderStrength",
       "links",
       "lineLength",
@@ -41,7 +35,6 @@
       "spaceSections",
       "spaceTitle",
       "frameWidth",
-      "borderStyle",
       "buttonColour",
       "buttonShape",
       "primaryButton",
@@ -51,15 +44,9 @@
       "currentItem",
       "cards",
       "quotes",
-      "fields",
       "paragraphs",
-      "capface",
-      "hyphenate",
-      "pictureCorners",
-      "pictureShadow",
       "pictureEdge",
       "opening",
-      "figureWidth",
       "effects",
       "roles",
       "colours"
@@ -70,6 +57,7 @@
       "base",
       "palette",
       "reading",
+      "textEdge",
       "justify",
       "dropcap",
       "capLines",
@@ -165,7 +153,6 @@
     ]
   },
   "otherAttrs": {
-    "data-accent": "ABSENT",
     "data-face": "ABSENT",
     "data-leading": "ABSENT",
     "data-preset": "ABSENT",
@@ -196,7 +183,7 @@
       "label": "Headings",
       "where": "The headings inside the text, and the site's name.",
       "html": "h2, h3, h4, h5, h6, .wp-block-heading, .wp-block-site-title",
-      "base": 36,
+      "base": 40,
       "dials": [
         "font",
         "size",
@@ -218,10 +205,7 @@
       "dials": [
         "size",
         "weight",
-        "letterSpacing",
-        "capitals",
-        "italic",
-        "colour"
+        "letterSpacing"
       ],
       "recordOnly": [
         "font",
@@ -240,9 +224,7 @@
         "weight",
         "lineHeight",
         "letterSpacing",
-        "capitals",
-        "italic",
-        "colour"
+        "italic"
       ]
     },
     {
@@ -254,7 +236,6 @@
       "dials": [
         "font",
         "size",
-        "categorySize",
         "weight",
         "lineHeight",
         "letterSpacing",
@@ -274,9 +255,7 @@
         "weight",
         "lineHeight",
         "letterSpacing",
-        "capitals",
-        "italic",
-        "colour"
+        "capitals"
       ],
       "recordOnly": [
         "font"
@@ -293,10 +272,7 @@
         "size",
         "weight",
         "lineHeight",
-        "letterSpacing",
-        "capitals",
-        "italic",
-        "colour"
+        "letterSpacing"
       ]
     }
   ],
@@ -350,8 +326,8 @@
       "group": "record",
       "table": null,
       "kind": "const",
-      "def": 3,
-      "means": "Always 1. Marks the JSON as a style record.",
+      "def": 5,
+      "means": "Marks the JSON as a style record; write 5 (since 2026-12-10). A record saying 1 to 3, or nothing, was written before the frame rested off: there a pictureFrame left out keeps plain. A record saying 1 to 4, or nothing, was written before the accent rested off: there an accent left out (no colours.<side>.accent, no preset) keeps the theme's purple, #7444b4 by day and #b88efc by night.",
       "label": null,
       "page": null,
       "rest": null,
@@ -421,171 +397,6 @@
       "inStandardAtRest": false
     },
     {
-      "key": "justify",
-      "group": "opt",
-      "table": "OPTS",
-      "kind": "switch",
-      "def": false,
-      "means": "Justified paragraphs with hyphenation.",
-      "label": "Justified text",
-      "page": "Type",
-      "section": "type",
-      "row": {
-        "drawn": "switch",
-        "file": "plugin/assets/js/panel-window.js",
-        "line": 366,
-        "in": "typePage"
-      },
-      "changesPage": "Type",
-      "attrs": [
-        "data-hyphens",
-        "data-justify"
-      ],
-      "rest": {
-        "data-hyphens": "REST",
-        "data-justify": "REST"
-      },
-      "restValues": {
-        "data-hyphens": "off",
-        "data-justify": "off"
-      },
-      "inStandardAtRest": {
-        "attrs": [
-          "data-hyphens",
-          "data-justify"
-        ],
-        "props": []
-      }
-    },
-    {
-      "key": "dropcap",
-      "group": "opt",
-      "table": "OPTS",
-      "kind": "switch",
-      "def": false,
-      "means": "A large initial on the first paragraph; capLines is its height in lines.",
-      "label": "Drop cap",
-      "page": "Type",
-      "section": "type",
-      "row": {
-        "drawn": "switch",
-        "file": "plugin/assets/js/panel-window.js",
-        "line": 366,
-        "in": "typePage"
-      },
-      "changesPage": "Type",
-      "attrs": [
-        "data-dropcap"
-      ],
-      "rest": {
-        "data-dropcap": "REST"
-      },
-      "restValues": {
-        "data-dropcap": "off"
-      },
-      "inStandardAtRest": {
-        "attrs": [
-          "data-dropcap"
-        ],
-        "props": []
-      }
-    },
-    {
-      "key": "alternates",
-      "group": "opt",
-      "table": "OPTS",
-      "kind": "switch",
-      "def": false,
-      "means": "Inter's alternate letters: the one with a longer flag, round quotes, commas and apostrophes. Only while the interface face is Inter; the article keeps its own face's letters.",
-      "label": "Alternate letters",
-      "page": "Type › Reading text",
-      "section": "type",
-      "pageFrom": "kept",
-      "changesPage": "Type",
-      "attrs": [
-        "data-alternates"
-      ],
-      "rest": {
-        "data-alternates": "REST"
-      },
-      "restValues": {
-        "data-alternates": "off"
-      },
-      "inStandardAtRest": {
-        "attrs": [
-          "data-alternates"
-        ],
-        "props": []
-      }
-    },
-    {
-      "key": "scope",
-      "group": "other",
-      "table": "SCOPE",
-      "kind": "pick",
-      "choices": [
-        "article",
-        "all"
-      ],
-      "def": "all",
-      "means": "Legacy. The theme always applies paragraph settings everywhere.",
-      "label": "Where paragraph settings apply",
-      "page": "Type › Reading text",
-      "section": "type",
-      "pageFrom": "kept",
-      "changesPage": "Type",
-      "attrs": [
-        "data-scope"
-      ],
-      "rest": {
-        "data-scope": "REST"
-      },
-      "restValues": {
-        "data-scope": "all"
-      },
-      "inStandardAtRest": {
-        "attrs": [
-          "data-scope"
-        ],
-        "props": []
-      }
-    },
-    {
-      "key": "capLines",
-      "group": "other",
-      "table": "CAP_LINES",
-      "kind": "pick",
-      "choices": [
-        "2",
-        "3",
-        "4"
-      ],
-      "tableOrder": [
-        "3",
-        "2",
-        "4"
-      ],
-      "def": "3",
-      "means": "Height of the initial in lines. Only with dropcap.",
-      "label": "Drop cap height",
-      "page": "Type",
-      "section": "type",
-      "row": {
-        "drawn": "pop-up",
-        "file": "plugin/assets/js/panel-window.js",
-        "line": 367,
-        "in": "typePage"
-      },
-      "changesPage": "Type",
-      "attrs": [
-        "data-dropcap-lines"
-      ],
-      "rest": {
-        "data-dropcap-lines": "ABSENT"
-      },
-      "inStandardAtRest": false
-    },
-    {
       "key": "categories",
       "group": "pick",
       "table": "PICKS",
@@ -601,12 +412,7 @@
       "label": "Categories",
       "page": "Layout",
       "section": "layout",
-      "row": {
-        "drawn": "pop-up",
-        "file": "plugin/assets/js/panel-window.js",
-        "line": 606,
-        "in": "layoutPage"
-      },
+      "pageFrom": "kept",
       "changesPage": "Layout",
       "attrs": [
         "data-categories"
@@ -625,22 +431,22 @@
         "text",
         "filled",
         "tinted",
-        "gray",
         "outlined"
       ],
       "def": "text",
       "attr": "data-tags",
-      "means": "How the tags at the end of an article look: text (the rest: words, as the theme sets them), or small pills that are filled, tinted, gray or outlined, made from the button colour. Tags follow the buttons gives the pills the buttons' corner.",
+      "means": "How the tags at the end of an article look: text (the rest: words, as the theme sets them), or small pills that are filled, tinted or outlined, made from the button colour.",
       "label": "Tags",
       "page": "Buttons",
       "section": "buttons",
       "row": {
         "drawn": "looks",
         "file": "plugin/assets/js/panel-window.js",
-        "line": 623,
+        "line": 871,
         "in": "buttonsPage"
       },
       "changesPage": "Buttons",
+      "shown": true,
       "attrs": [
         "data-tags"
       ],
@@ -661,22 +467,20 @@
       ],
       "def": "filled",
       "attr": "data-cards",
-      "means": "How cards and boxes look: the theme's cards (link cards, the support box) and a box the writer coloured in an article (a Group block with a background): filled (the rest: the card's own fill, no line, whatever the Lines slider), outlined (a line on the paper, as wide as the Lines slider says, never under 1 px; a coloured box keeps its colour) or raised (lifted by a shadow).",
-      "label": "Cards",
+      "means": "How boxes look: the theme's cards (link cards, the support box), a box the writer coloured in an article (a Group block with a background) and the search, comment and sign-up fields: filled (the rest: the fill, no line, whatever the Lines slider), outlined (a line on the paper, as wide as the Lines slider says, never under 1 px; a coloured box keeps its colour) or raised (lifted by a shadow).",
+      "label": "Boxes",
       "page": "Corners and lines",
       "section": "corners-and-lines",
-      "row": {
-        "drawn": "looks",
-        "file": "plugin/assets/js/panel-window.js",
-        "line": 614,
-        "in": "shapePage"
-      },
+      "pageFrom": "kept",
       "changesPage": "Corners and lines",
+      "shown": true,
       "attrs": [
-        "data-cards"
+        "data-cards",
+        "data-fields"
       ],
       "rest": {
-        "data-cards": "ABSENT"
+        "data-cards": "ABSENT",
+        "data-fields": "ABSENT"
       },
       "inStandardAtRest": false
     },
@@ -697,49 +501,13 @@
       "label": "Quotes",
       "page": "Corners and lines",
       "section": "corners-and-lines",
-      "row": {
-        "drawn": "looks",
-        "file": "plugin/assets/js/panel-window.js",
-        "line": 614,
-        "in": "shapePage"
-      },
+      "pageFrom": "kept",
       "changesPage": "Corners and lines",
       "attrs": [
         "data-quotes"
       ],
       "rest": {
         "data-quotes": "ABSENT"
-      },
-      "inStandardAtRest": false
-    },
-    {
-      "key": "fields",
-      "group": "pick",
-      "table": "PICKS",
-      "kind": "pick",
-      "choices": [
-        "filled",
-        "outlined",
-        "raised"
-      ],
-      "def": "filled",
-      "attr": "data-fields",
-      "means": "How search, comment and sign-up fields look: filled (the rest: the fill, no line, whatever the Lines slider), outlined (a line on the paper, as wide as the Lines slider says) or raised (lifted by a shadow).",
-      "label": "Fields",
-      "page": "Corners and lines",
-      "section": "corners-and-lines",
-      "row": {
-        "drawn": "looks",
-        "file": "plugin/assets/js/panel-window.js",
-        "line": 614,
-        "in": "shapePage"
-      },
-      "changesPage": "Corners and lines",
-      "attrs": [
-        "data-fields"
-      ],
-      "rest": {
-        "data-fields": "ABSENT"
       },
       "inStandardAtRest": false
     },
@@ -761,7 +529,7 @@
       "row": {
         "drawn": "pop-up",
         "file": "plugin/assets/js/panel-window.js",
-        "line": 367,
+        "line": 509,
         "in": "typePage"
       },
       "changesPage": "Type",
@@ -770,100 +538,6 @@
       ],
       "rest": {
         "data-paragraphs": "ABSENT"
-      },
-      "inStandardAtRest": false
-    },
-    {
-      "key": "capface",
-      "group": "pick",
-      "table": "PICKS",
-      "kind": "pick",
-      "choices": [
-        "text",
-        "bold",
-        "fraunces",
-        "title"
-      ],
-      "def": "text",
-      "attr": "data-cap-face",
-      "means": "The drop cap's letter: text (the rest, the reading text's own face and weight), bold (the reading face in bold, as the title), fraunces (a soft old-style display capital) or title (the heading role's own face, weight, slant and colour). Shows with Drop cap on.",
-      "label": "Drop cap font",
-      "page": "Type",
-      "section": "type",
-      "row": {
-        "drawn": "pop-up",
-        "file": "plugin/assets/js/panel-window.js",
-        "line": 367,
-        "in": "typePage"
-      },
-      "changesPage": "Type",
-      "attrs": [
-        "data-cap-face"
-      ],
-      "rest": {
-        "data-cap-face": "ABSENT"
-      },
-      "inStandardAtRest": false
-    },
-    {
-      "key": "hyphenate",
-      "group": "pick",
-      "table": "PICKS",
-      "kind": "pick",
-      "choices": [
-        "auto",
-        "few",
-        "any",
-        "off"
-      ],
-      "def": "auto",
-      "attr": "data-hyphenate",
-      "means": "Where words break at the line's end: auto (the rest: with Justified text, every word that may), few (long words only, on any edge, never on two lines in a row), any (every word that may, on any edge) or off (never).",
-      "label": "Hyphens",
-      "page": "Type",
-      "section": "type",
-      "row": {
-        "drawn": "pop-up",
-        "file": "plugin/assets/js/panel-window.js",
-        "line": 366,
-        "in": "typePage"
-      },
-      "changesPage": "Type",
-      "attrs": [
-        "data-hyphenate"
-      ],
-      "rest": {
-        "data-hyphenate": "ABSENT"
-      },
-      "inStandardAtRest": false
-    },
-    {
-      "key": "opening",
-      "group": "pick",
-      "table": "PICKS",
-      "kind": "pick",
-      "choices": [
-        "off",
-        "big"
-      ],
-      "def": "off",
-      "attr": "data-opening",
-      "means": "The article's first paragraph speaks up, as a launch page opens on one big sentence: off (the rest) or big (1.4 times the text, medium, in the ink). Architrave's page only.",
-      "label": "Opening sentence",
-      "page": "Type",
-      "section": "type",
-      "row": {
-        "drawn": "pop-up",
-        "file": "plugin/assets/js/panel-window.js",
-        "line": 367,
-        "in": "typePage"
-      },
-      "changesPage": "Type",
-      "attrs": [
-        "data-opening"
-      ],
-      "rest": {
-        "data-opening": "ABSENT"
       },
       "inStandardAtRest": false
     },
@@ -882,16 +556,17 @@
       "def": "both",
       "attr": "data-links",
       "means": "How links in the text are marked: both (the rest: the accent and an underline), coloured (the accent alone, no underline even under the pointer), underlined (the ink with a quiet underline), bold (the ink on a thick underline in the accent, filled with the accent under the pointer) or wash (the ink on a pale wash of the accent, as a highlighter lays it, filled with the accent under the pointer). Not set, a style with soft marks them underlined, and an export leaves it out.",
-      "label": "Links",
+      "label": "Links in text",
       "page": "Buttons",
       "section": "buttons",
       "row": {
         "drawn": "looks",
         "file": "plugin/assets/js/panel-window.js",
-        "line": 623,
+        "line": 871,
         "in": "buttonsPage"
       },
       "changesPage": "Buttons",
+      "shown": true,
       "attrs": [
         "data-links"
       ],
@@ -907,26 +582,22 @@
       "kind": "pick",
       "choices": [
         "none",
-        "faint",
-        "medium",
-        "strong"
+        "line",
+        "shadow"
       ],
       "def": "none",
       "attr": "data-picture-edge",
-      "means": "A fine line around pictures without a frame, so a white screenshot keeps its edge on a white paper: none (the rest), faint (the ink at 8 %), medium (16 %) or strong (30 %), drawn inside the picture. Architrave's page only.",
+      "means": "So a white screenshot keeps its edge on a white paper: none (the rest), line (a fine line round the picture, the ink at 16 %, drawn inside it) or shadow (a soft shadow under it; by night a faint light edge instead). Architrave's page only.",
       "label": "Picture edge",
       "page": "Pictures",
       "section": "pictures",
       "row": {
         "drawn": "pop-up",
         "file": "plugin/assets/js/panel-window.js",
-        "line": 631,
+        "line": 887,
         "in": "picturesPage"
       },
       "changesPage": "Pictures",
-      "problems": [
-        "the word 'Picture edge' is in neither plugin/words.php nor architrave_settings_words()"
-      ],
       "attrs": [
         "data-picture-edge"
       ],
@@ -954,13 +625,9 @@
       "label": "Line length",
       "page": "Layout",
       "section": "layout",
-      "row": {
-        "drawn": "slider",
-        "file": "plugin/assets/js/panel-window.js",
-        "line": 603,
-        "in": "layoutPage"
-      },
+      "pageFrom": "kept",
       "changesPage": "Layout",
+      "shown": true,
       "attrs": [
         "data-measure"
       ],
@@ -985,12 +652,7 @@
       "label": "Title width",
       "page": "Layout",
       "section": "layout",
-      "row": {
-        "drawn": "pop-up",
-        "file": "plugin/assets/js/panel-window.js",
-        "line": 606,
-        "in": "layoutPage"
-      },
+      "pageFrom": "kept",
       "changesPage": "Layout",
       "attrs": [
         "data-widehead"
@@ -1018,21 +680,18 @@
         "full"
       ],
       "def": "content",
-      "means": "How wide the article's first picture stands: content (the reading column, the rest), wide (the theme's wide width) or full (edge to edge across the paper, a low 21:9 banner with square corners). WordPress's own words. Architrave's page only.",
+      "means": "How wide the article's pictures stand: content (the reading column, the rest), wide (the first picture and the pictures in the text step out to the theme's wide width) or full (the first picture edge to edge across the paper, a low 21:9 banner with square corners; the pictures in the text wide). WordPress's own words. Architrave's page only.",
       "label": "Picture width",
       "page": "Layout",
       "section": "layout",
-      "row": {
-        "drawn": "pop-up",
-        "file": "plugin/assets/js/panel-window.js",
-        "line": 606,
-        "in": "layoutPage"
-      },
+      "pageFrom": "kept",
       "changesPage": "Layout",
       "attrs": [
+        "data-wide-figures",
         "data-widepicture"
       ],
       "rest": {
+        "data-wide-figures": "ABSENT",
         "data-widepicture": "REST"
       },
       "restValues": {
@@ -1046,32 +705,74 @@
       }
     },
     {
-      "key": "figureWidth",
+      "key": "textEdge",
       "group": "other",
       "kind": "pick",
       "choices": [
-        "content",
-        "wide"
+        "ragged",
+        "hyphens",
+        "justified"
       ],
-      "def": "content",
-      "means": "How wide the pictures inside the article stand: content (the reading column, the rest) or wide (as the wide top picture, centred, with more air). Architrave's page only.",
-      "label": "Pictures in the text",
-      "page": "Layout",
-      "section": "layout",
+      "def": "ragged",
+      "means": "The right edge of paragraphs: ragged (the rest: no hyphens), hyphens (ragged, words broken where they may) or justified (flush both sides, always with hyphens).",
+      "label": "Text edge",
+      "page": "Type",
+      "section": "type",
       "row": {
         "drawn": "pop-up",
         "file": "plugin/assets/js/panel-window.js",
-        "line": 606,
-        "in": "layoutPage"
+        "line": 509,
+        "in": "typePage"
       },
-      "changesPage": "Layout",
+      "changesPage": "Type",
       "attrs": [
-        "data-wide-figures"
+        "data-hyphenate"
       ],
       "rest": {
-        "data-wide-figures": "ABSENT"
+        "data-hyphenate": "ABSENT"
       },
       "inStandardAtRest": false
+    },
+    {
+      "key": "opening",
+      "group": "other",
+      "kind": "pick",
+      "choices": [
+        "off",
+        "dropcap2",
+        "dropcap3",
+        "dropcap4",
+        "big"
+      ],
+      "def": "off",
+      "means": "How the article's first paragraph opens: off (plain, the rest), dropcap2, dropcap3 or dropcap4 (a large first letter two, three or four lines tall) or big (the first paragraph 1.4 times the text, medium, in the ink). big is Architrave's page only.",
+      "label": "Opening paragraph",
+      "page": "Type",
+      "section": "type",
+      "row": {
+        "drawn": "pop-up",
+        "file": "plugin/assets/js/panel-window.js",
+        "line": 509,
+        "in": "typePage"
+      },
+      "changesPage": "Type",
+      "attrs": [
+        "data-dropcap",
+        "data-dropcap-lines"
+      ],
+      "rest": {
+        "data-dropcap": "REST",
+        "data-dropcap-lines": "ABSENT"
+      },
+      "restValues": {
+        "data-dropcap": "off"
+      },
+      "inStandardAtRest": {
+        "attrs": [
+          "data-dropcap"
+        ],
+        "props": []
+      }
     },
     {
       "key": "radius",
@@ -1082,20 +783,22 @@
         "small",
         "medium",
         "large",
-        "xlarge"
+        "xlarge",
+        "theme"
       ],
       "def": "medium",
-      "means": "The corners of cards, buttons, fields and pictures: none (square), small, medium (the theme's own), large or xlarge. One step re-cuts every corner together; corners inside corners stay sums.",
+      "means": "The corners of cards, buttons, fields and pictures: none (square), small, medium, large or xlarge, each a real size, or theme: another theme's own corners untouched, where Original and a copy of it start (on Architrave theme reads as medium). One step re-cuts every corner together; a box around a rounded part takes the corner rule: its gap and line plus the inner corner, never more than twice the inner corner.",
       "label": "Corners",
       "page": "Corners and lines",
       "section": "corners-and-lines",
       "row": {
         "drawn": "slider",
         "file": "plugin/assets/js/panel-window.js",
-        "line": 588,
+        "line": 726,
         "in": "cornersSlider"
       },
       "changesPage": "Corners and lines",
+      "shown": true,
       "attrs": [
         "data-rounded"
       ],
@@ -1129,12 +832,7 @@
       "label": "Lines",
       "page": "Corners and lines",
       "section": "corners-and-lines",
-      "row": {
-        "drawn": "slider",
-        "file": "plugin/assets/js/panel-window.js",
-        "line": 583,
-        "in": "linesSlider"
-      },
+      "pageFrom": "kept",
       "changesPage": "Corners and lines",
       "attrs": [
         "data-hairlines",
@@ -1157,36 +855,6 @@
       }
     },
     {
-      "key": "borderStyle",
-      "group": "other",
-      "table": "LINE_STYLE",
-      "kind": "pick",
-      "choices": [
-        "solid",
-        "dashed",
-        "dotted"
-      ],
-      "def": "solid",
-      "means": "solid (the rest), dashed or dotted lines. Dashes are long only with radius none. Only with a borderWidth.",
-      "label": "Line style",
-      "page": "Corners and lines",
-      "section": "corners-and-lines",
-      "row": {
-        "drawn": "pop-up",
-        "file": "plugin/assets/js/panel-window.js",
-        "line": 613,
-        "in": "shapePage"
-      },
-      "changesPage": "Corners and lines",
-      "attrs": [
-        "data-line-style"
-      ],
-      "rest": {
-        "data-line-style": "ABSENT"
-      },
-      "inStandardAtRest": false
-    },
-    {
       "key": "borderStrength",
       "group": "other",
       "kind": "pick",
@@ -1202,12 +870,7 @@
       "label": "Line strength",
       "page": "Corners and lines",
       "section": "corners-and-lines",
-      "row": {
-        "drawn": "slider",
-        "file": "plugin/assets/js/panel-window.js",
-        "line": 613,
-        "in": "shapePage"
-      },
+      "pageFrom": "kept",
       "changesPage": "Corners and lines",
       "attrs": [
         "data-line"
@@ -1232,15 +895,16 @@
       "def": "accent",
       "means": "What fills the main buttons: accent (the brand colour, the rest), text, or own (colours.<side>.button). The links keep the accent either way.",
       "label": "Colour",
-      "page": "Buttons",
-      "section": "buttons",
+      "page": "Corners and lines",
+      "section": "corners-and-lines",
       "row": {
         "drawn": "pop-up",
         "file": "plugin/assets/js/panel-window.js",
-        "line": 621,
-        "in": "buttonsPage"
+        "line": 1011,
+        "in": "designRow"
       },
       "changesPage": "Buttons",
+      "shown": true,
       "attrs": [
         "data-button"
       ],
@@ -1255,22 +919,15 @@
       "kind": "pick",
       "choices": [
         "match",
-        "square",
-        "rounded",
         "pill"
       ],
       "def": "match",
-      "means": "The buttons' corners: match (the corners every card has, the rest), square, rounded (8 px) or pill. Only with a radius.",
-      "label": "Corners",
-      "page": "Buttons",
-      "section": "buttons",
-      "row": {
-        "drawn": "pop-up",
-        "file": "plugin/assets/js/panel-window.js",
-        "line": 621,
-        "in": "buttonsPage"
-      },
-      "changesPage": "Buttons",
+      "means": "The buttons' corners: match (the corners every card has, the rest; Corners at none makes them square) or pill (round ends). Only with a radius.",
+      "label": "Pill buttons",
+      "page": "Corners and lines",
+      "section": "corners-and-lines",
+      "pageFrom": "kept",
+      "changesPage": "Corners and lines",
       "attrs": [
         "data-button-shape"
       ],
@@ -1285,24 +942,23 @@
       "kind": "pick",
       "choices": [
         "filled",
-        "outlined",
-        "shadow",
         "tinted",
-        "gray",
+        "outlined",
         "text"
       ],
       "def": "filled",
-      "means": "How the main buttons look (the one action, like Subscribe): filled (the rest), outlined, shadow (outlined with a hard shadow), tinted, gray or text (text only), in the button colour.",
-      "label": "Main",
+      "means": "How the main buttons look (the one action, like Subscribe): filled (the rest), tinted, outlined or text (text only), in the button colour.",
+      "label": "Primary buttons",
       "page": "Buttons",
       "section": "buttons",
       "row": {
         "drawn": "looks",
         "file": "plugin/assets/js/panel-window.js",
-        "line": 622,
+        "line": 870,
         "in": "buttonsPage"
       },
       "changesPage": "Buttons",
+      "shown": true,
       "attrs": [
         "data-button-style"
       ],
@@ -1320,21 +976,21 @@
         "filled",
         "tinted",
         "outlined",
-        "shadow",
         "text"
       ],
       "def": "gray",
-      "means": "How the other buttons look (a second choice beside the main one): gray (the rest), filled, tinted, outlined, shadow or text, in the button colour where it has one.",
-      "label": "Other",
+      "means": "How the other buttons look (a second choice next to the main one): gray (the rest, the theme's own), filled, tinted, outlined or text (text only), in the button colour.",
+      "label": "Secondary buttons",
       "page": "Buttons",
       "section": "buttons",
       "row": {
         "drawn": "looks",
         "file": "plugin/assets/js/panel-window.js",
-        "line": 622,
+        "line": 870,
         "in": "buttonsPage"
       },
       "changesPage": "Buttons",
+      "shown": true,
       "attrs": [
         "data-button-medium"
       ],
@@ -1351,22 +1007,21 @@
         "text",
         "filled",
         "tinted",
-        "gray",
-        "outlined",
-        "shadow"
+        "outlined"
       ],
       "def": "text",
-      "means": "How the quiet buttons look (small actions, like Share): text (the rest), filled, tinted, gray, outlined or shadow. Architrave's alone; another theme has no quiet kind.",
-      "label": "Quiet",
+      "means": "How the quiet buttons look (small actions, like Share): text (the rest, text only), filled, tinted or outlined, in the button colour.",
+      "label": "Tertiary buttons",
       "page": "Buttons",
       "section": "buttons",
       "row": {
         "drawn": "looks",
         "file": "plugin/assets/js/panel-window.js",
-        "line": 622,
+        "line": 870,
         "in": "buttonsPage"
       },
       "changesPage": "Buttons",
+      "shown": true,
       "attrs": [
         "data-button-quiet"
       ],
@@ -1374,39 +1029,6 @@
         "data-button-quiet": "ABSENT"
       },
       "inStandardAtRest": false
-    },
-    {
-      "key": "tagsMatchButtons",
-      "group": "other",
-      "table": null,
-      "kind": "switch",
-      "def": false,
-      "means": "true: the tags' pills take the buttons' corner instead of staying round.",
-      "label": "Tags match buttons",
-      "page": "Buttons",
-      "section": "buttons",
-      "row": {
-        "drawn": "switch",
-        "file": "plugin/assets/js/panel-window.js",
-        "line": 623,
-        "in": "buttonsPage"
-      },
-      "changesPage": "Buttons",
-      "attrs": [
-        "data-tagsfollow"
-      ],
-      "rest": {
-        "data-tagsfollow": "REST"
-      },
-      "restValues": {
-        "data-tagsfollow": "off"
-      },
-      "inStandardAtRest": {
-        "attrs": [
-          "data-tagsfollow"
-        ],
-        "props": []
-      }
     },
     {
       "key": "currentItem",
@@ -1420,16 +1042,17 @@
       ],
       "def": "gray",
       "means": "How the current item is marked (the page you are on in the menu, the open tab): gray (the rest: the theme's own mark), filled with the button colour, outlined in it, or bold and underlined.",
-      "label": "Current item",
+      "label": "Current page in menu",
       "page": "Buttons",
       "section": "buttons",
       "row": {
         "drawn": "looks",
         "file": "plugin/assets/js/panel-window.js",
-        "line": 623,
+        "line": 871,
         "in": "buttonsPage"
       },
       "changesPage": "Buttons",
+      "shown": true,
       "attrs": [
         "data-chosen-item"
       ],
@@ -1448,19 +1071,17 @@
         "sepia",
         "tinted",
         "duotone",
-        "grain",
-        "warm",
         "hidden"
       ],
       "def": "none",
-      "means": "How every image on the site is shown: none (as published, the rest), grayscale, sepia, tinted (in the colour pair's paper and text), duotone (paper and accent), grain (film grain), warm, or hidden (no pictures).",
+      "means": "How every image on the site is shown: none (as published, the rest), grayscale, sepia, tinted (in the colour pair's paper and text), duotone (paper and accent) or hidden (no pictures). With a look, colourOnHover shows the real colours under the pointer.",
       "label": "Picture look",
       "page": "Pictures",
       "section": "pictures",
       "row": {
         "drawn": "looks",
         "file": "plugin/assets/js/panel-window.js",
-        "line": 630,
+        "line": 883,
         "in": "picturesPage"
       },
       "changesPage": "Pictures",
@@ -1485,7 +1106,7 @@
       "row": {
         "drawn": "switch",
         "file": "plugin/assets/js/panel-window.js",
-        "line": 630,
+        "line": 883,
         "in": "picturesPage"
       },
       "changesPage": "Pictures",
@@ -1516,12 +1137,13 @@
       "page": "Pictures",
       "section": "pictures",
       "row": {
-        "drawn": "switch",
+        "drawn": "row",
         "file": "plugin/assets/js/panel-window.js",
-        "line": 630,
+        "line": 886,
         "in": "picturesPage"
       },
       "changesPage": "Pictures",
+      "shown": true,
       "attrs": [
         "data-picturedim"
       ],
@@ -1544,22 +1166,16 @@
       "kind": "pick",
       "choices": [
         "none",
-        "plain",
-        "dots",
-        "checker"
+        "plain"
       ],
-      "def": "plain",
-      "means": "The frame around pictures: none (a picture stands on the paper with its corner alone), plain (a mat in the fields' colour, the rest), dots (the dot grid) or checker (a transparency checkerboard). With a borderWidth, a line around it too.",
+      "def": "none",
+      "means": "The frame around pictures: none (a picture stands on the paper with its corner alone, the rest) or plain (a mat in the fields' colour). With a borderWidth, a line around it too. A record before architrave 4 that names no frame keeps plain.",
       "label": "Frame",
       "page": "Pictures",
       "section": "pictures",
-      "row": {
-        "drawn": "looks",
-        "file": "plugin/assets/js/panel-window.js",
-        "line": 631,
-        "in": "picturesPage"
-      },
+      "pageFrom": "kept",
       "changesPage": "Pictures",
+      "shown": true,
       "attrs": [
         "data-pictureframe"
       ],
@@ -1567,7 +1183,7 @@
         "data-pictureframe": "REST"
       },
       "restValues": {
-        "data-pictureframe": "on"
+        "data-pictureframe": "off"
       },
       "inStandardAtRest": {
         "attrs": [
@@ -1596,10 +1212,11 @@
       "row": {
         "drawn": "slider",
         "file": "plugin/assets/js/panel-window.js",
-        "line": 631,
+        "line": 885,
         "in": "picturesPage"
       },
       "changesPage": "Pictures",
+      "shown": true,
       "attrs": [
         "data-frame-width"
       ],
@@ -1608,102 +1225,6 @@
       ],
       "rest": {
         "data-frame-width": "ABSENT"
-      },
-      "inStandardAtRest": false
-    },
-    {
-      "key": "pictureFade",
-      "group": "other",
-      "kind": "pick",
-      "choices": [
-        "none",
-        "bottom",
-        "sides",
-        "all"
-      ],
-      "def": "none",
-      "means": "The article's top picture fades into the paper: none (the rest), bottom, sides (bottom and sides) or all four edges. Architrave's page only.",
-      "label": "Fade first picture",
-      "page": "Pictures",
-      "section": "pictures",
-      "row": {
-        "drawn": "looks",
-        "file": "plugin/assets/js/panel-window.js",
-        "line": 631,
-        "in": "picturesPage"
-      },
-      "changesPage": "Pictures",
-      "attrs": [
-        "data-fade-edges",
-        "data-picturefade"
-      ],
-      "rest": {
-        "data-fade-edges": "ABSENT",
-        "data-picturefade": "REST"
-      },
-      "restValues": {
-        "data-picturefade": "off"
-      },
-      "inStandardAtRest": {
-        "attrs": [
-          "data-picturefade"
-        ],
-        "props": []
-      }
-    },
-    {
-      "key": "pictureShadow",
-      "group": "other",
-      "kind": "pick",
-      "choices": [
-        "none",
-        "soft"
-      ],
-      "def": "none",
-      "means": "A soft shadow under the pictures, so a white screenshot stands off a white paper: none (the rest) or soft; by night a faint light edge instead. Architrave's page only.",
-      "label": "Picture shadow",
-      "page": "Pictures",
-      "section": "pictures",
-      "row": {
-        "drawn": "pop-up",
-        "file": "plugin/assets/js/panel-window.js",
-        "line": 632,
-        "in": "picturesPage"
-      },
-      "changesPage": "Pictures",
-      "attrs": [
-        "data-picture-shadow"
-      ],
-      "rest": {
-        "data-picture-shadow": "ABSENT"
-      },
-      "inStandardAtRest": false
-    },
-    {
-      "key": "pictureCorners",
-      "group": "other",
-      "kind": "pick",
-      "choices": [
-        "match",
-        "square"
-      ],
-      "def": "match",
-      "means": "The pictures' corners: match (the corners every card and button has, the rest) or square (pictures cut square while cards and buttons keep theirs).",
-      "label": "Picture corners",
-      "page": "Pictures",
-      "section": "pictures",
-      "row": {
-        "drawn": "pop-up",
-        "file": "plugin/assets/js/panel-window.js",
-        "line": 632,
-        "in": "picturesPage"
-      },
-      "changesPage": "Pictures",
-      "attrs": [
-        "data-pic-corners"
-      ],
-      "rest": {
-        "data-pic-corners": "ABSENT"
       },
       "inStandardAtRest": false
     },
@@ -1726,13 +1247,9 @@
       "label": "Space",
       "page": "Layout",
       "section": "layout",
-      "row": {
-        "drawn": "slider",
-        "file": "plugin/assets/js/panel-window.js",
-        "line": 603,
-        "in": "layoutPage"
-      },
+      "pageFrom": "kept",
       "changesPage": "Layout",
+      "shown": true,
       "attrs": [
         "data-space"
       ],
@@ -1764,12 +1281,7 @@
       "label": "Inside a group",
       "page": "Layout",
       "section": "layout",
-      "row": {
-        "drawn": "slider",
-        "file": "plugin/assets/js/panel-window.js",
-        "line": 605,
-        "in": "layoutPage"
-      },
+      "pageFrom": "kept",
       "changesPage": "Layout",
       "attrs": [
         "data-space-inside"
@@ -1802,12 +1314,7 @@
       "label": "Between items",
       "page": "Layout",
       "section": "layout",
-      "row": {
-        "drawn": "slider",
-        "file": "plugin/assets/js/panel-window.js",
-        "line": 605,
-        "in": "layoutPage"
-      },
+      "pageFrom": "kept",
       "changesPage": "Layout",
       "attrs": [
         "data-space-items"
@@ -1840,13 +1347,9 @@
       "label": "Between sections",
       "page": "Layout",
       "section": "layout",
-      "row": {
-        "drawn": "slider",
-        "file": "plugin/assets/js/panel-window.js",
-        "line": 605,
-        "in": "layoutPage"
-      },
+      "pageFrom": "kept",
       "changesPage": "Layout",
+      "shown": true,
       "attrs": [
         "data-space-sections"
       ],
@@ -1879,12 +1382,7 @@
       "label": "Above the title",
       "page": "Layout",
       "section": "layout",
-      "row": {
-        "drawn": "slider",
-        "file": "plugin/assets/js/panel-window.js",
-        "line": 605,
-        "in": "layoutPage"
-      },
+      "pageFrom": "kept",
       "changesPage": "Layout",
       "attrs": [
         "data-space-title"
@@ -2232,6 +1730,10 @@
       "page": "Type › {role}",
       "section": "type",
       "changesPage": "Type › {role}",
+      "shown": [
+        "body",
+        "headings"
+      ],
       "attrs": [
         "data-code-face",
         "data-comment-m-name-face",
@@ -2318,6 +1820,10 @@
       "page": "Type › {role}",
       "section": "type",
       "changesPage": "Type › {role}",
+      "shown": [
+        "body",
+        "headings"
+      ],
       "attrs": [
         "data-code-size",
         "data-comment-m-form-size",
@@ -2387,53 +1893,6 @@
       }
     },
     {
-      "key": "roles.{role}.categorySize",
-      "group": "role",
-      "table": "TYPE_DIALS",
-      "kind": "dial",
-      "roles": [
-        "meta"
-      ],
-      "steps": [
-        "same",
-        "-4",
-        "-3",
-        "-2",
-        "-1",
-        "0",
-        "+1",
-        "+2",
-        "+3",
-        "+4",
-        "+5",
-        "+6"
-      ],
-      "def": null,
-      "defMeans": "absent: the theme's own",
-      "means": null,
-      "meansFrom": "roles",
-      "label": "Category line size",
-      "page": "Type › {role}",
-      "section": "type",
-      "changesPage": "Type › {role}",
-      "attrs": [],
-      "guestAttrs": [
-        "data-kicker-size"
-      ],
-      "props": [
-        "--kicker-size"
-      ],
-      "rest": {
-        "data-kicker-size": false
-      },
-      "inStandardAtRest": {
-        "attrs": [],
-        "props": [
-          "--kicker-size"
-        ]
-      }
-    },
-    {
       "key": "roles.{role}.weight",
       "group": "role",
       "table": "TYPE_DIALS",
@@ -2471,6 +1930,10 @@
       "page": "Type › {role}",
       "section": "type",
       "changesPage": "Type › {role}",
+      "shown": [
+        "body",
+        "headings"
+      ],
       "attrs": [
         "data-code-weight",
         "data-comment-m-form-weight",
@@ -2556,6 +2019,9 @@
       "page": "Type › {role}",
       "section": "type",
       "changesPage": "Type › {role}",
+      "shown": [
+        "body"
+      ],
       "attrs": [
         "data-code-leading",
         "data-head-leading",
@@ -2616,10 +2082,13 @@
       "defMeans": "absent: the theme's own",
       "means": null,
       "meansFrom": "roles",
-      "label": "Character spacing",
+      "label": "Letter spacing",
       "page": "Type › {role}",
       "section": "type",
       "changesPage": "Type › {role}",
+      "shown": [
+        "headings"
+      ],
       "attrs": [
         "data-code-tracking",
         "data-comment-m-form-tracking",
@@ -2690,11 +2159,8 @@
       "roles": [
         "title",
         "headings",
-        "body",
-        "quote",
         "meta",
-        "interface",
-        "code"
+        "interface"
       ],
       "def": null,
       "defMeans": "absent: the theme's own",
@@ -2705,7 +2171,6 @@
       "section": "type",
       "changesPage": "Type › {role}",
       "attrs": [
-        "data-code-caps",
         "data-comment-m-form-caps",
         "data-comment-m-name-caps",
         "data-comment-m-small-caps",
@@ -2715,18 +2180,13 @@
         "data-head-members"
       ],
       "guestAttrs": [
-        "data-comment-caps",
         "data-head-caps",
         "data-kicker-caps",
-        "data-quote-caps",
-        "data-read-caps",
         "data-small-caps",
         "data-title-caps",
         "data-ui-caps"
       ],
       "props": [
-        "--code-case",
-        "--comment-case",
         "--comment-case-form",
         "--comment-case-name",
         "--comment-case-small",
@@ -2734,14 +2194,11 @@
         "--head-case",
         "--head-case-sub",
         "--kicker-case",
-        "--quote-case",
-        "--read-case",
         "--small-case",
         "--title-case",
         "--ui-case"
       ],
       "rest": {
-        "data-code-caps": "ABSENT_PATTERNS",
         "data-comment-m-form-caps": "ABSENT_PATTERNS",
         "data-comment-m-name-caps": "ABSENT_PATTERNS",
         "data-comment-m-small-caps": "ABSENT_PATTERNS",
@@ -2749,11 +2206,8 @@
         "data-comment-members": "ABSENT_PATTERNS",
         "data-head-m-sub-caps": "ABSENT_PATTERNS",
         "data-head-members": "ABSENT_PATTERNS",
-        "data-comment-caps": false,
         "data-head-caps": false,
         "data-kicker-caps": false,
-        "data-quote-caps": false,
-        "data-read-caps": false,
         "data-small-caps": false,
         "data-title-caps": false,
         "data-ui-caps": false
@@ -2761,11 +2215,8 @@
       "inStandardAtRest": {
         "attrs": [],
         "props": [
-          "--comment-case",
           "--head-case",
           "--kicker-case",
-          "--quote-case",
-          "--read-case",
           "--small-case",
           "--title-case",
           "--ui-case"
@@ -2780,11 +2231,8 @@
       "roles": [
         "title",
         "headings",
-        "body",
         "quote",
-        "meta",
-        "interface",
-        "code"
+        "meta"
       ],
       "def": null,
       "defMeans": "absent: the theme's own",
@@ -2795,8 +2243,6 @@
       "section": "type",
       "changesPage": "Type › {role}",
       "attrs": [
-        "data-code-italic",
-        "data-comment-m-form-italic",
         "data-comment-m-name-italic",
         "data-comment-m-small-italic",
         "data-comment-m-title-italic",
@@ -2805,44 +2251,28 @@
         "data-head-members"
       ],
       "guestAttrs": [
-        "data-comment-italic",
         "data-head-italic",
         "data-quote-italic",
-        "data-read-italic",
-        "data-small-italic",
-        "data-title-italic",
-        "data-ui-italic"
+        "data-small-italic"
       ],
       "props": [
-        "--code-style",
-        "--comment-style",
-        "--comment-style-form",
         "--comment-style-name",
         "--comment-style-small",
         "--comment-style-title",
         "--head-style",
         "--head-style-sub",
-        "--read-style",
-        "--small-style",
-        "--title-style",
-        "--ui-style"
+        "--small-style"
       ],
       "rest": {
-        "data-code-italic": "ABSENT_PATTERNS",
-        "data-comment-m-form-italic": "ABSENT_PATTERNS",
         "data-comment-m-name-italic": "ABSENT_PATTERNS",
         "data-comment-m-small-italic": "ABSENT_PATTERNS",
         "data-comment-m-title-italic": "ABSENT_PATTERNS",
         "data-comment-members": "ABSENT_PATTERNS",
         "data-head-m-sub-italic": "ABSENT_PATTERNS",
         "data-head-members": "ABSENT_PATTERNS",
-        "data-comment-italic": false,
         "data-head-italic": false,
         "data-quote-italic": false,
-        "data-read-italic": false,
-        "data-small-italic": false,
-        "data-title-italic": false,
-        "data-ui-italic": false
+        "data-small-italic": false
       },
       "inStandardAtRest": false
     },
@@ -2895,11 +2325,7 @@
       "roles": [
         "title",
         "headings",
-        "body",
-        "quote",
-        "meta",
-        "interface",
-        "code"
+        "meta"
       ],
       "choices": [
         "text",
@@ -2916,35 +2342,23 @@
       "section": "type",
       "changesPage": "Type › {role}",
       "attrs": [
-        "data-body-colour",
-        "data-code-colour",
         "data-head-colour",
         "data-head-m-sub-colour",
         "data-head-members",
-        "data-interface-colour",
         "data-kicker-colour",
-        "data-quote-colour",
         "data-small-colour"
       ],
       "props": [
-        "--body-colour",
-        "--code-colour",
         "--head-colour",
         "--head-colour-sub",
-        "--interface-colour",
         "--kicker-colour",
-        "--quote-colour",
         "--small-colour"
       ],
       "rest": {
-        "data-body-colour": "ABSENT_PATTERNS",
-        "data-code-colour": "ABSENT_PATTERNS",
         "data-head-colour": "ABSENT_PATTERNS",
         "data-head-m-sub-colour": "ABSENT_PATTERNS",
         "data-head-members": "ABSENT_PATTERNS",
-        "data-interface-colour": "ABSENT_PATTERNS",
         "data-kicker-colour": "ABSENT_PATTERNS",
-        "data-quote-colour": "ABSENT_PATTERNS",
         "data-small-colour": "ABSENT_PATTERNS"
       },
       "inStandardAtRest": false
@@ -2963,18 +2377,18 @@
       "defMeans": "absent: the colour pair's own",
       "means": null,
       "meansFrom": "colours",
-      "label": "Paper",
+      "label": "Background",
       "page": "Colour",
       "section": "colour",
-      "row": {
-        "drawn": "well",
-        "file": "plugin/assets/js/panel-window.js",
-        "line": 222,
-        "in": "colourPage"
-      },
+      "pageFrom": "kept",
       "changesPage": "Colour",
-      "attrs": [],
-      "rest": false,
+      "shown": true,
+      "attrs": [
+        "data-colours"
+      ],
+      "rest": {
+        "data-colours": "ABSENT"
+      },
       "inStandardAtRest": false
     },
     {
@@ -2994,12 +2408,7 @@
       "label": "Ground",
       "page": "Colour",
       "section": "colour",
-      "row": {
-        "drawn": "well",
-        "file": "plugin/assets/js/panel-window.js",
-        "line": 222,
-        "in": "colourPage"
-      },
+      "pageFrom": "kept",
       "changesPage": "Colour",
       "attrs": [
         "data-colours",
@@ -3038,12 +2447,7 @@
       "label": "Cards",
       "page": "Colour",
       "section": "colour",
-      "row": {
-        "drawn": "well",
-        "file": "plugin/assets/js/panel-window.js",
-        "line": 222,
-        "in": "colourPage"
-      },
+      "pageFrom": "kept",
       "changesPage": "Colour",
       "attrs": [
         "data-colours"
@@ -3070,15 +2474,15 @@
       "label": "Text",
       "page": "Colour",
       "section": "colour",
-      "row": {
-        "drawn": "well",
-        "file": "plugin/assets/js/panel-window.js",
-        "line": 223,
-        "in": "colourPage"
-      },
+      "pageFrom": "kept",
       "changesPage": "Colour",
-      "attrs": [],
-      "rest": false,
+      "shown": true,
+      "attrs": [
+        "data-colours"
+      ],
+      "rest": {
+        "data-colours": "ABSENT"
+      },
       "inStandardAtRest": false
     },
     {
@@ -3098,13 +2502,9 @@
       "label": "Soft text",
       "page": "Colour",
       "section": "colour",
-      "row": {
-        "drawn": "well",
-        "file": "plugin/assets/js/panel-window.js",
-        "line": 223,
-        "in": "colourPage"
-      },
+      "pageFrom": "kept",
       "changesPage": "Colour",
+      "shown": true,
       "attrs": [
         "data-colours"
       ],
@@ -3130,24 +2530,30 @@
       "label": "Accent",
       "page": "Colour",
       "section": "colour",
-      "row": {
-        "drawn": "well",
-        "file": "plugin/assets/js/panel-window.js",
-        "line": 223,
-        "in": "colourPage"
-      },
+      "pageFrom": "kept",
       "changesPage": "Colour",
+      "shown": true,
       "attrs": [
+        "data-accent",
         "data-colours"
       ],
       "guestAttrs": [
         "data-accent-own"
       ],
       "rest": {
+        "data-accent": "REST",
         "data-colours": "ABSENT",
         "data-accent-own": false
       },
-      "inStandardAtRest": false
+      "restValues": {
+        "data-accent": "off"
+      },
+      "inStandardAtRest": {
+        "attrs": [
+          "data-accent"
+        ],
+        "props": []
+      }
     },
     {
       "key": "colours.{side}.highlight",
@@ -3166,12 +2572,7 @@
       "label": "Highlighter",
       "page": "Colour",
       "section": "colour",
-      "row": {
-        "drawn": "row",
-        "file": "plugin/assets/js/panel-window.js",
-        "line": 595,
-        "in": "highlightRow"
-      },
+      "pageFrom": "kept",
       "changesPage": "Colour",
       "attrs": [
         "data-colours",
@@ -3213,16 +2614,14 @@
       "row": {
         "drawn": "pop-up item",
         "file": "plugin/assets/js/panel-window.js",
-        "line": 1086,
+        "line": 1662,
         "in": "buttonsPage"
       },
       "changesPage": "Buttons",
       "attrs": [
-        "data-button",
         "data-colours"
       ],
       "rest": {
-        "data-button": "ABSENT",
         "data-colours": "ABSENT"
       },
       "inStandardAtRest": false
@@ -3247,7 +2646,7 @@
       "row": {
         "drawn": "pop-up item",
         "file": "plugin/assets/js/panel-window.js",
-        "line": 1086,
+        "line": 1662,
         "in": "rolePage"
       },
       "changesPage": "Type",
@@ -3279,71 +2678,7 @@
       "row": {
         "drawn": "pop-up item",
         "file": "plugin/assets/js/panel-window.js",
-        "line": 1086,
-        "in": "rolePage"
-      },
-      "changesPage": "Type",
-      "attrs": [
-        "data-colours"
-      ],
-      "rest": {
-        "data-colours": "ABSENT"
-      },
-      "inStandardAtRest": false
-    },
-    {
-      "key": "colours.{side}.body",
-      "group": "colour",
-      "table": "colours",
-      "kind": "colour",
-      "sides": [
-        "light",
-        "dark"
-      ],
-      "format": "hex",
-      "def": null,
-      "defMeans": "absent: the colour pair's own",
-      "means": null,
-      "meansFrom": "colours",
-      "label": "Colour › Own colour…",
-      "page": "Type › Reading text",
-      "section": "type",
-      "row": {
-        "drawn": "pop-up item",
-        "file": "plugin/assets/js/panel-window.js",
-        "line": 1086,
-        "in": "rolePage"
-      },
-      "changesPage": "Type",
-      "attrs": [
-        "data-colours"
-      ],
-      "rest": {
-        "data-colours": "ABSENT"
-      },
-      "inStandardAtRest": false
-    },
-    {
-      "key": "colours.{side}.quote",
-      "group": "colour",
-      "table": "colours",
-      "kind": "colour",
-      "sides": [
-        "light",
-        "dark"
-      ],
-      "format": "hex",
-      "def": null,
-      "defMeans": "absent: the colour pair's own",
-      "means": null,
-      "meansFrom": "colours",
-      "label": "Colour › Own colour…",
-      "page": "Type › Quotes",
-      "section": "type",
-      "row": {
-        "drawn": "pop-up item",
-        "file": "plugin/assets/js/panel-window.js",
-        "line": 1086,
+        "line": 1662,
         "in": "rolePage"
       },
       "changesPage": "Type",
@@ -3375,71 +2710,7 @@
       "row": {
         "drawn": "pop-up item",
         "file": "plugin/assets/js/panel-window.js",
-        "line": 1086,
-        "in": "rolePage"
-      },
-      "changesPage": "Type",
-      "attrs": [
-        "data-colours"
-      ],
-      "rest": {
-        "data-colours": "ABSENT"
-      },
-      "inStandardAtRest": false
-    },
-    {
-      "key": "colours.{side}.interface",
-      "group": "colour",
-      "table": "colours",
-      "kind": "colour",
-      "sides": [
-        "light",
-        "dark"
-      ],
-      "format": "hex",
-      "def": null,
-      "defMeans": "absent: the colour pair's own",
-      "means": null,
-      "meansFrom": "colours",
-      "label": "Colour › Own colour…",
-      "page": "Type › Interface",
-      "section": "type",
-      "row": {
-        "drawn": "pop-up item",
-        "file": "plugin/assets/js/panel-window.js",
-        "line": 1086,
-        "in": "rolePage"
-      },
-      "changesPage": "Type",
-      "attrs": [
-        "data-colours"
-      ],
-      "rest": {
-        "data-colours": "ABSENT"
-      },
-      "inStandardAtRest": false
-    },
-    {
-      "key": "colours.{side}.code",
-      "group": "colour",
-      "table": "colours",
-      "kind": "colour",
-      "sides": [
-        "light",
-        "dark"
-      ],
-      "format": "hex",
-      "def": null,
-      "defMeans": "absent: the colour pair's own",
-      "means": null,
-      "meansFrom": "colours",
-      "label": "Colour › Own colour…",
-      "page": "Type › Code",
-      "section": "type",
-      "row": {
-        "drawn": "pop-up item",
-        "file": "plugin/assets/js/panel-window.js",
-        "line": 1086,
+        "line": 1662,
         "in": "rolePage"
       },
       "changesPage": "Type",
@@ -3456,6 +2727,18 @@
     {
       "key": "palette",
       "means": "Retired 2026-10-03 and still read: a pair other than neutral is written out as its background and text on both sides."
+    },
+    {
+      "key": "justify",
+      "means": "Retired 2026-12-08 and still read: true becomes textEdge justified."
+    },
+    {
+      "key": "dropcap",
+      "means": "Retired 2026-12-08 and still read: true becomes opening dropcap2, dropcap3 or dropcap4 by capLines (a drop cap wins over big)."
+    },
+    {
+      "key": "capLines",
+      "means": "Retired 2026-12-08 and still read: the drop cap's height, part of opening (dropcap2, dropcap3, dropcap4)."
     },
     {
       "key": "rounded",
@@ -3475,11 +2758,11 @@
     },
     {
       "key": "marker",
-      "means": "Retired 2026-10-03 and still read: true becomes colours.<side>.highlight, the pen's colour; false none."
+      "means": "Retired 2026-10-03 and still read: true becomes colours.<side>.highlight, the pen's colour (the grey pen in a record of architrave 5, the yellow before); false none."
     },
     {
       "key": "markercolour",
-      "means": "Retired 2026-10-03 and still read: the pen becomes the highlight's colour (text and muted become yellow)."
+      "means": "Retired 2026-10-03 and still read: the pen becomes the highlight's colour (text and muted become the grey pen in a record of architrave 5, yellow before)."
     },
     {
       "key": "measure",
@@ -3522,6 +2805,10 @@
       "means": "Retired 2026-10-03 and still read: becomes buttonShape (cards is match)."
     },
     {
+      "key": "tagsMatchButtons",
+      "means": "Retired 2026-12-08 and dropped: tags keep their own round corners."
+    },
+    {
       "key": "tagsfollow",
       "means": "Retired 2026-10-03 and still read: becomes tagsMatchButtons."
     },
@@ -3550,8 +2837,28 @@
       "means": "Retired 2026-10-05 and still read: a box the writer coloured follows cards now."
     },
     {
+      "key": "fields",
+      "means": "Retired 2026-12-08 and still read: fields follow cards (Boxes); a style that set only its fields gives that look to cards."
+    },
+    {
+      "key": "capface",
+      "means": "Retired 2026-12-08 and dropped: the drop cap's letter is the reading text's own."
+    },
+    {
+      "key": "hyphenate",
+      "means": "Retired 2026-12-08 and still read: any and few become textEdge hyphens (unless justified); auto and off are ragged."
+    },
+    {
+      "key": "pictureCorners",
+      "means": "Retired 2026-12-08 and dropped: pictures take the corners every card has (radius none squares them)."
+    },
+    {
       "key": "piccorners",
       "means": "Retired 2026-10-03 and still read: becomes pictureCorners (cards is match)."
+    },
+    {
+      "key": "pictureShadow",
+      "means": "Retired 2026-12-08 and still read: soft becomes pictureEdge shadow."
     },
     {
       "key": "pictureshadow",
@@ -3560,6 +2867,10 @@
     {
       "key": "subcolour",
       "means": "Retired 2026-10-02 and still read: ink keeps the headings in the ink under a coloured title (roles.headings.colour ink)."
+    },
+    {
+      "key": "figureWidth",
+      "means": "Retired 2026-12-08 and still read: the pictures in the text follow pictureWidth; wide under a content pictureWidth makes pictureWidth wide."
     },
     {
       "key": "widefigures",
@@ -3576,6 +2887,10 @@
     {
       "key": "fadeedges",
       "means": "Retired 2026-10-03 and still read: with the fade on, becomes pictureFade (bottom, sides, all)."
+    },
+    {
+      "key": "borderStyle",
+      "means": "Retired 2026-12-08 and dropped: every line is solid."
     },
     {
       "key": "linestyle",
@@ -3610,12 +2925,20 @@
       "means": "Retired 2026-10-03 and still read: becomes colourOnHover."
     },
     {
+      "key": "alternates",
+      "means": "Retired 2026-12-08 and dropped: Inter keeps its own letters."
+    },
+    {
       "key": "soft",
       "means": "Retired 2026-10-03 and still read: true becomes roles.body.colour mutedText, and links underlined."
     },
     {
       "key": "picturedim",
       "means": "Retired 2026-10-03 and still read: becomes dimInDark."
+    },
+    {
+      "key": "pictureFade",
+      "means": "Retired 2026-12-08 and dropped: the first picture no longer fades into the paper."
     },
     {
       "key": "picturefade",
@@ -3635,7 +2958,11 @@
     },
     {
       "key": "tint",
-      "means": "Retired 2026-10-03 and still read: the accent's name becomes the accent colour on both sides."
+      "means": "Retired 2026-10-03 and still read: the accent's name becomes the accent colour on both sides (purple, the rest before architrave 5, only in a record of 5)."
+    },
+    {
+      "key": "scope",
+      "means": "Retired 2026-12-08 and dropped: paragraph settings apply everywhere, as they did."
     }
   ],
   "engine": {
@@ -3923,7 +3250,7 @@
       "muted"
     ],
     "keys": {
-      "about": "Kept by the engine and stamped as before, never in a record since the seven colours (2026-10-03): palette is the one colour pair under every style, the accent's name and the three switches the colours stand for now are worked out from them; since the layout words (2026-10-03) the article widths and the line length are worked out from titleWidth, pictureWidth, figureWidth and lineLength; since the CSS words (2026-10-03) the corners, lines and fills are worked out from radius, borderWidth, borderStyle, borderStrength and fill; since the buttons' names (2026-10-03) the buttons' colour, shape, three levels, tags' corner and current item are worked out from buttonColour, buttonShape, primaryButton, secondaryButton, tertiaryButton, tagsMatchButtons and currentItem; since the pictures' keys (2026-10-03) the picture look, frame, fade, shadow and corners are worked out from pictureFilter, colourOnHover, dimInDark, pictureFrame, frameWidth, pictureFade, pictureShadow and pictureCorners. Since the reading text's line spacing went into its role (2026-10-03) leading is the engine's dial behind roles.body.lineHeight: five steps (dense, tight, default, airy, wide for tight, snug, normal, relaxed, loose), the first paint's data-leading. Since the two fonts went into their roles (0.26.0) face and sans are the engine's keys behind roles.body.font and roles.interface.font (data-face, data-sans).",
+      "about": "Kept by the engine and stamped as before, never in a record since the seven colours (2026-10-03): palette is the one colour pair under every style, the accent's name and the three switches the colours stand for now are worked out from them; since the layout words (2026-10-03) the article widths and the line length are worked out from titleWidth, pictureWidth, figureWidth and lineLength; since the CSS words (2026-10-03) the corners, lines and fills are worked out from radius, borderWidth, borderStyle, borderStrength and fill; since the buttons' names (2026-10-03) the buttons' colour, shape, three levels, tags' corner and current item are worked out from buttonColour, buttonShape, primaryButton, secondaryButton, tertiaryButton, tagsMatchButtons and currentItem; since the pictures' keys (2026-10-03) the picture look, frame, fade, shadow and corners are worked out from pictureFilter, colourOnHover, dimInDark, pictureFrame, frameWidth, pictureFade, pictureShadow and pictureCorners. Since the reading text's line spacing went into its role (2026-10-03) leading is the engine's dial behind roles.body.lineHeight: five steps (dense, tight, default, airy, wide for tight, snug, normal, relaxed, loose), the first paint's data-leading. Since the two fonts went into their roles (0.26.0) face and sans are the engine's keys behind roles.body.font and roles.interface.font (data-face, data-sans). Since the slimmer window (2026-12-08) justify, hyphenate, dropcap, capLines, capface, alternates, scope and fields are the engine's too: worked out from textEdge, opening and cards, or held at their rest.",
       "dials": [
         "palette",
         "leading",
@@ -3982,9 +3309,19 @@
           "sides",
           "bottom",
           "all"
+        ],
+        "SCOPE": [
+          "article",
+          "all"
+        ],
+        "CAP_LINES": [
+          "3",
+          "2",
+          "4"
         ]
       },
       "stamps": {
+        "data-accent": "off",
         "data-darkground": "off",
         "data-soft": "off",
         "data-marker": "off",
@@ -3998,9 +3335,14 @@
         "data-tagsfollow": "off",
         "data-picturehover": "off",
         "data-picturedim": "off",
-        "data-pictureframe": "on",
+        "data-pictureframe": "off",
         "data-picturefade": "off",
-        "data-sans": "inter"
+        "data-sans": "inter",
+        "data-justify": "off",
+        "data-hyphens": "off",
+        "data-dropcap": "off",
+        "data-alternates": "off",
+        "data-scope": "all"
       },
       "absent": [
         "data-marker-colour",
@@ -4027,7 +3369,12 @@
         "data-frame-width",
         "data-fade-edges",
         "data-picture-shadow",
-        "data-pic-corners"
+        "data-pic-corners",
+        "data-hyphenate",
+        "data-cap-face",
+        "data-dropcap-lines",
+        "data-fields",
+        "data-opening"
       ],
       "opts": [
         "widehead",
@@ -4040,7 +3387,10 @@
         "picturehover",
         "picturedim",
         "pictureframe",
-        "picturefade"
+        "picturefade",
+        "justify",
+        "dropcap",
+        "alternates"
       ],
       "picks": {
         "fullpicture": {
@@ -4129,6 +3479,39 @@
           "list": [
             "cards",
             "square"
+          ]
+        },
+        "hyphenate": {
+          "attr": "data-hyphenate",
+          "list": [
+            "auto",
+            "few",
+            "any",
+            "off"
+          ]
+        },
+        "capface": {
+          "attr": "data-cap-face",
+          "list": [
+            "text",
+            "bold",
+            "fraunces",
+            "title"
+          ]
+        },
+        "fields": {
+          "attr": "data-fields",
+          "list": [
+            "filled",
+            "outlined",
+            "raised"
+          ]
+        },
+        "openingbig": {
+          "attr": "data-opening",
+          "list": [
+            "off",
+            "big"
           ]
         }
       },

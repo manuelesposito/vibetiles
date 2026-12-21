@@ -125,16 +125,27 @@
 		if (el.closest('.wp-block-pullquote')) return 'designed';
 		return 'article';
 	}
+	var KEEP_TRACK = '.wp-block-site-title, .wp-block-site-title *, .wp-block-post-title, .wp-block-post-title *, .entry-title, .entry-title *';
+	var HEAD_TRACKED = '.wp-block-heading, .wp-block-query-title, .wp-block-post-content :is(h1, h2, h3, h4, h5, h6), .entry-content :is(h1, h2, h3, h4, h5, h6), .wp-block-comments-title, .comment-reply-title'; 
 	function sort() {
 		if (!root.style.getPropertyValue('--ldp-host-leading')) {
 			var body = document.querySelector(ROOTS);
 			if (body) {
-				var held = root.getAttribute('data-chosen');
+				var held = root.getAttribute('data-chosen'), lead = root.getAttribute('data-leading'); 
 				if (held !== null) root.removeAttribute('data-chosen');
+				if (lead !== null) root.removeAttribute('data-leading');
 				var bs = window.getComputedStyle(body), lh = parseFloat(bs.lineHeight) / parseFloat(bs.fontSize);
 				if (held !== null) root.setAttribute('data-chosen', held);
+				if (lead !== null) root.setAttribute('data-leading', lead);
 				if (lh > 0.8 && lh < 3) root.style.setProperty('--ldp-host-leading', String(Math.round(lh * 1000) / 1000));
 			}
+		}
+		var heads = Array.prototype.filter.call(document.querySelectorAll(HEAD_TRACKED), function (e) { return !e.style.getPropertyValue('--ldp-own-track'); });
+		if (heads.length) {
+			var lift = ['data-head-tracking', 'data-head-m-sub-tracking'].map(function (a) { var v = root.getAttribute(a); if (v !== null) root.removeAttribute(a); return [a, v]; });
+			var owns = heads.map(function (e) { var cs = window.getComputedStyle(e), ls = cs.letterSpacing === 'normal' ? 0 : parseFloat(cs.letterSpacing) / parseFloat(cs.fontSize); return (isFinite(ls) ? Math.round(ls * 10000) / 10000 : 0) + 'em'; }); 
+			heads.forEach(function (e, i) { e.style.setProperty('--ldp-own-track', owns[i]); });
+			lift.forEach(function (x) { if (x[1] !== null) root.setAttribute(x[0], x[1]); });
 		}
 		var cache = new Map();
 		Array.prototype.forEach.call(document.querySelectorAll('[data-ldp-layout]'), function (e) { e.removeAttribute('data-ldp-layout'); });
@@ -224,6 +235,7 @@
 					var released = root.hasAttribute('data-' + t.role + '-m-' + t.member + '-' + d.dial);
 					if (!released) { give(t.el, d.css); return; }
 					var v = window.getComputedStyle(root).getPropertyValue('--' + t.role + '-' + d.token + '-' + t.member).trim();
+					if (v && d.css === 'letter-spacing') { if (t.el.matches(KEEP_TRACK)) { give(t.el, d.css); return; } v = 'calc(' + (t.el.style.getPropertyValue('--ldp-own-track') || '0em') + ' + ' + (v === '0' ? '0em' : v) + ')'; }
 					if (v) t.el.style.setProperty(d.css, v, 'important'); else give(t.el, d.css);
 				});
 			}
@@ -321,7 +333,7 @@
 		});
 	}
 	
-	var PANEL_PARTS = '#ldp-window, .reading-panel, .architrave-panel-opener, #ldp-boot, [data-ldp-own]';
+	var PANEL_PARTS = '#ldp-window, #ldp-dock, #ldp-compare, #ldp-aim, .ldp-mark, .ldp-dock-menu, #ldp-boot, [data-ldp-own], .live-design-menu-item, .architrave-door-ghosts, .reading-panel, .reading-panel-scrim, .architrave-panel-opener';
 	function isPage(n) { return n.nodeType === 1 && !/^(SCRIPT|STYLE|LINK|META|TEMPLATE|NOSCRIPT)$/.test(n.nodeName) && !(n.closest && n.closest(PANEL_PARTS)) && !(n.matches && n.matches(PANEL_PARTS)); }
 	var grownTimer = 0;
 	function watchGrowth(again) {

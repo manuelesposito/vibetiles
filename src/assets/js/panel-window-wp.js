@@ -61,6 +61,12 @@
 		var v = [0, 2, 4].map(function (i) { var x = parseInt(c.substr(i, 2), 16) / 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); });
 		return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
 	}
+	/* WHO CHOSE THE TEXT (2026-12-16): per style and side, the text picked by hand, and the text written with a background with the
+	   one it stood in for. Kept in this browser, so a reload or an Undo does not turn the one into the other (Codex). */
+	var WRITTEN = [ORIGINAL.light[1], ORIGINAL.dark[1], '#1f1e1d', '#000000', '#ffffff']; /* the texts a background brings with it */
+	var WHO = 'architrave-text-chosen', byHand = {}, partner = {};
+	try { var who0 = JSON.parse(localStorage.getItem(WHO) || '{}') || {}; byHand = who0.hand || {}; partner = who0.auto || {}; } catch (e) { /* nothing kept */ }
+	function whoKeep() { try { localStorage.setItem(WHO, JSON.stringify({ hand: byHand, auto: partner })); } catch (e) { /* private mode */ } }
 	function isHex(v) { return /^#[0-9a-f]{6}$/i.test(v || ''); }
 
 	function side() { var m = String(root.getAttribute('data-theme') || (Modes() ? Modes().default : 'neutral-light')); return m.split('-')[1] === 'dark' ? 'dark' : 'light'; }
@@ -91,6 +97,8 @@
 		},
 
 		/* THE SETTINGS OF THE LIST, by their saved names */
+		layoutOwn: function (key) { var s = S(); return s && s.layoutOwn ? s.layoutOwn(key) : ''; },
+		radiusTheme: function () { var s = S(); return !!(s && s.radiusTheme && s.radiusTheme()); },
 		get: function (key) {
 			var s = S(); if (!s) return null;
 			if (/^effects\./.test(key)) { var fx = key.split('.'); return s.effect ? s.effect(fx[1])[fx[2]] : null; } /* the extras' details, effects.<effect>.<detail> */
@@ -128,6 +136,7 @@
 		/* PRESET OR CUSTOM, and the presets as little pages of the side shown */
 		custom: function () { var s = S(); return !!(s && s.custom && s.custom()); },
 		setCustom: function (on) { var s = S(); if (s && s.setCustom) s.setCustom(!!on, on ? { paper: cssHex(TOKEN.background), ink: cssHex(TOKEN.text), accent: cssHex(TOKEN.accent) } : null); },
+		presetSide: function (id, sd) { var s = S(), p = s && s.presets ? s.presets().filter(function (q) { return q.id === id; })[0] : null; return p && p[sd] ? { paper: p[sd].paper, ink: p[sd].ink, accent: p[sd].accent } : null; }, /* one preset's colours on a named side (2026-12-19) */
 		presets: function () {
 			var s = S(); if (!s) return [];
 			var sd = side(), c = currentStyle(), now = s.preset ? s.preset() : '';
@@ -159,10 +168,12 @@
 		colour: function (key) {
 			var c = ownColours(); key = PUBLIC[key] || key;
 			if (isHex(c[key])) return c[key].toLowerCase();
-			if (key === 'highlight') { var h = S() && S().highlight ? S().highlight() : ''; return isHex(h) ? h : '#fff347'; }
+			if (key === 'highlight') { var h = S() && S().highlight ? S().highlight() : ''; return isHex(h) ? h : '#5e5d59'; } /* none yet: the grey pen, the one the switch turns on (2026-12-10; the yellow before) */
 			return cssHex(TOKEN[key] || '--accent', key === 'mutedText' ? document.body : null, key === 'mutedText' ? cssHex('--surface-base') : '') || '#000000'; /* soft text's rung is said on body, and read on the paper */
 		},
 		own: function (key) { return isHex(ownColours()[PUBLIC[key] || key]); },
+		handColour: function (key) { var s = S(); return !!(s && s.handColour && s.handColour(side(), PUBLIC[key] || key)); },
+		clearColour: function (key) { var s = S(); if (s && s.clearColour) s.clearColour(side(), PUBLIC[key] || key); }, /* no colour of the style's own: it follows again (Soft text, 2026-12-20) */
 		highlight: function () { var s = S(); return s && s.highlight ? s.highlight() : ''; },
 		setHighlight: function (hex) { var s = S(); if (s && s.setHighlight) s.setHighlight(hex); },
 		groundNudged: function () { var s = S(); return !!(s && s.groundNudged && s.groundNudged(side())); },
@@ -177,8 +188,30 @@
 			if (key === 'highlight') { if (s.setHighlight) s.setHighlight(hex.toLowerCase()); return; }
 			/* The pair is written whole: a paper alone, over the room's ink, would leave the ladder half this style's. */
 			if (key === 'background' || key === 'text') {
-				var other = key === 'background' ? 'text' : 'background', otherHex = cssHex(TOKEN[other]);
-				if (!isHex(ownColours()[other]) && isHex(otherHex)) s.setColour(sd, other, otherHex);
+				var other = key === 'background' ? 'text' : 'background', mine = ownColours()[other], slot = s.current() + '|' + sd, was = partner[slot];
+				if (key === 'text') { delete partner[slot]; byHand[slot] = hex.toLowerCase(); whoKeep(); } /* chosen by hand now: it is the owner's and stays */
+				/* THE TEXT WRITTEN FOR THE OWNER GOES BACK (2026-12-16): a background dragged through black and on to white left
+				   the pale text of the black behind, pale on white. The one this wrote is remembered with the one it stood in
+				   for, and each new background asks again, the first one first. */
+				var back = other === 'text' && was && isHex(mine) && mine.toLowerCase() === was.to;
+				/* after an Undo, a copy or a new visit nothing is remembered: one of the Original's own texts that does not read
+				   here was written, not picked (Codex, 2026-12-16) */
+				if (!back && other === 'text' && isHex(mine) && mine.toLowerCase() !== byHand[slot] && WRITTEN.indexOf(mine.toLowerCase()) !== -1 && s.contrast && s.contrast(hex.toLowerCase(), mine) < 4.5) { back = true; was = { from: mine, to: mine.toLowerCase() }; }
+				var otherHex = back ? was.from : isHex(mine) ? '' : cssHex(TOKEN[other]); /* asked of the page only when it is needed: the question alone costs a whole pass */
+				/* THE PARTNER WRITTEN WITH IT MUST READ ON IT (2026-12-14, tools/check-settings-together.mjs: a dark paper chosen
+				   by day kept the day's dark ink, 1.0 to 1). Only the colour written for the owner moves, never the one they chose:
+				   when the room's own does not read (4.5), the Original's of either side that reads best takes its place. */
+				if (isHex(otherHex)) {
+					var first = otherHex;
+					/* only the text follows a background; a background never flips under a text the owner picks (the window's line says it is hard to read) */
+					if (other === 'text' && s.contrast && s.contrast(hex.toLowerCase(), otherHex) < 4.5) {
+						var best = function (list) { return list.sort(function (a, b) { return s.contrast(hex.toLowerCase(), b) - s.contrast(hex.toLowerCase(), a); })[0]; };
+						otherHex = best([first, ORIGINAL.light[1], ORIGINAL.dark[1]]);
+						if (s.contrast(hex.toLowerCase(), otherHex) < 4.5) otherHex = best(['#000000', '#ffffff']); /* a middle grey: one of the two always reads */
+					}
+					if (other === 'text') partner[slot] = { from: first.toLowerCase(), to: otherHex.toLowerCase() }, whoKeep();
+					if (!isHex(mine) || mine.toLowerCase() !== otherHex.toLowerCase()) s.setColour(sd, other, otherHex);
+				}
 			}
 			s.setColour(sd, key, hex.toLowerCase());
 			if (key === 'accent' && s.setAccent && s.accent && !s.accent()) s.setAccent(true);
@@ -197,9 +230,19 @@
 
 		/* TYPE: the seven roles, by the list's names (roles.<role>.<dial>, 2026-10-02) */
 		type: function (id) { var s = S(); return s && s.type ? s.type(id) : {}; },
-		setType: function (id, dial, v) { var s = S(); if (s && s.setType) s.setType(id, dial, v); },
+		/* THE BIG TITLE GOES WITH THE HEADINGS' FONT (2026-12-16, Manuel's go: choosing a Heading font left the largest heading on the
+		   page as it was), as long as it wore the same one: a title a style set in a font of its own keeps it. */
+		setType: function (id, dial, v) {
+			var s = S(); if (!s || !s.setType) return;
+			var with0 = id === 'headings' && dial === 'font' && s.type && s.type('title').font === s.type('headings').font;
+			s.setType(id, dial, v, with0 ? 'title' : undefined); /* one write, so one undo (Codex) */
+		},
+		weightRest: function (id) { var s = S(); return (s && s.weightRest && s.weightRest(id)) || 'regular'; }, /* the weight a text has when the style names none */
 		typeDials: function (id) { var s = S(); return s && s.typeDials ? s.typeDials(id) : []; },
-		typeSizes: function (id, dial) { var s = S(); return s && s.typeSizes ? s.typeSizes(id, dial) : []; }, /* dial: categorySize counts from the category line's own 26 (2026-10-15) */
+		typeSizes: function (id, dial) { var s = S(); return s && s.typeSizes ? s.typeSizes(id, dial) : []; },
+		/* THE SIZES THE WINDOW OFFERS (2026-12-16, Manuel's go): reading text to 28, headings to 51; past that the text outgrew its
+		   headings and the headings the title. A style saved with a larger one keeps it, and its slider reaches that far. */
+		sizesShown: function (id) { var all = this.typeSizes(id), top = { body: 28, headings: 51 }[id], now = String(this.type(id).size), at = -1; all.forEach(function (x, i) { if (x.id === now) at = i; }); return top ? all.filter(function (x, i) { return x.px <= top || i <= at; }) : all; }, /* dial: categorySize counts from the category line's own 26 (2026-10-15) */
 		typeLines: ['tight', 'snug', 'normal', 'relaxed', 'loose'],
 		typeLetters: ['tighter', 'tight', 'normal', 'wide', 'wider', 'widest'],
 		weights: function (face) { var s = S(); return s ? s.weightsFor(face) : []; },
@@ -228,7 +271,6 @@
 			return { original: orig, shown: seen.filter(function (id) { return ids.indexOf(id) !== -1; }), hidden: ids.filter(function (id) { return seen.indexOf(id) === -1; }) };
 		},
 		/* the starters the site no longer holds come back (0.57.0) */
-		restoreStarters: function () { var s = S(); return s && s.restoreStarters ? s.restoreStarters() : Promise.reject(new Error('cannot publish')); },
 		/* one style as its tile shows it: its name, its paper, ink and accent on the side shown, and its face */
 		tile: function (id) {
 			var s = S(), x = s ? s.list.filter(function (y) { return y.id === id; })[0] : null; if (!x) return null;
@@ -276,19 +318,10 @@
 		},
 		visibleOrder: function () { var s = S(); return s && s.visibleOrder ? s.visibleOrder().slice() : []; }, /* the whole order readers meet, Original included */
 		choose: function (id) { press('[data-architrave-presets] [data-preset="' + id + '"]'); },
-		duplicate: function (id) { var s = S(), nid = s && s.duplicate ? s.duplicate(id) : null; if (nid) press('[data-architrave-presets] [data-preset="' + nid + '"]'); return nid; },
-		revert: function (id) { var s = S(); if (s && s.resetChanges) s.resetChanges(id); },
-		remove: function (id) { var s = S(); if (s && s.remove) s.remove(id); },
 		/* the writes that reach the site answer with a Promise; a refusal rejects */
-		rename: function (id, name) { var s = S(); return s ? s.rename(id, name) : Promise.reject(new Error('no styles')); },
-		makeDefault: function (id) { var s = S(); return s ? s.makeDefault(id) : Promise.reject(new Error('no styles')); },
-		setSeen: function (id, on) { var s = S(); return s ? s.setSeen(id, on) : Promise.reject(new Error('no styles')); },
 		/* the whole order readers meet: the first is the default, the rest are offered; one of yours is published on the way */
-		setVisible: function (ids) { var s = S(); return s ? s.setVisible(ids) : Promise.reject(new Error('no styles')); },
-		unpublish: function (id) { var s = S(); return s ? s.unpublishKeep(id) : Promise.reject(new Error('no styles')); }, /* off the site and kept as one of yours, as today's switch does */
-		saveAs: function (name) { var s = S(); return s ? s.saveAs(name) : null; },
-		canPublish: function () { var s = S(); return !!(s && s.canPublish && s.canPublish()); },
-		publish: function () { var s = S(); return s ? s.updateSite() : Promise.reject(new Error('no styles')); },
+		/* KEPT ON THE SITE FROM THE FIRST SAVE (2026-12-08): one kept in this browser goes to the site now; Delete takes a style away,
+		   wherever it is kept (a site style leaves the site; Hide from Readers is the way to keep it as a Draft) */
 
 		/* THE LIVE DESIGN BUTTON AND SHARING: the site's, for everyone who comes; each write answers with a Promise */
 		button: function () { var s = S(); return s && s.button ? s.button() : null; },
@@ -303,7 +336,6 @@
 		buttonInMenu: function () { return !!document.querySelector('.architrave-panel-opener[data-docked="menu"][data-match="true"]'); },
 		buttonWordInMenu: function () { var b = this.button() || {}; return this.buttonInMenu() && (!!String(b.label || '').trim() || b.icon === false || !!document.querySelector('.architrave-panel-opener[data-docked="menu"][data-folded]')); },
 		readersCopy: function () { var s = S(); return !!(s && s.readersCopy && s.readersCopy()); },
-		setReadersCopy: function (on) { var s = S(); return s ? s.setReadersCopy(on) : Promise.reject(new Error('no styles')); },
 
 		/* THE CHANGES to the style on the page since it was saved or published, each by its saved
 		   name (soft, roles.head.size, colours.light.paper), and the way back for one or all */
@@ -312,7 +344,7 @@
 			(function walk(o, p) {
 				Object.keys(o).forEach(function (k) {
 					var v = o[k], q = p ? p + '.' + k : k;
-					if (v && typeof v === 'object' && !Array.isArray(v)) walk(v, q); else out.push({ path: q, value: v });
+					if (v && typeof v === 'object' && !Array.isArray(v)) walk(v, q); else if (!(v === '' && /^colours\.(light|dark)\.button$/.test(q))) out.push({ path: q, value: v }); /* the blanked well that leaving Own writes is part of Button colour, not a change of its own (2026-12-18) */
 				});
 			}(s.changes(), ''));
 			return out;
@@ -328,13 +360,19 @@
 		previewURL: function (id) { return window.location.origin + window.location.pathname + '?ldp-preview=' + id; },
 		/* COPY AND PASTE A STYLE (the prototype's ⌥⌘C and ⌥⌘V): the style as a link that carries it whole, and a link or record put on */
 		shareLink: function () { var s = S(); return s && s.shareLink ? s.shareLink(true) : ''; },
+		/* the style a pasted link or code carries, read and not yet added (2026-12-19): the paste shows it first */
+		peekLink: function (text) {
+			var s = S(); if (!s) return Promise.resolve(null);
+			var txt = String(text || '').trim();
+			if (/^\{/.test(txt)) { try { var d = JSON.parse(txt); return Promise.resolve(d && [1, 2, 3, 4, 5].indexOf(d.architrave) !== -1 ? d : null); } catch (e) { return Promise.resolve(null); } }
+			return s.peekLink ? s.peekLink(txt) : Promise.resolve(null);
+		},
 		importLink: function (text) {
 			var s = S(); if (!s) return Promise.resolve(null);
 			var txt = String(text || '').trim();
 			if (/^\{/.test(txt) && s.importStyle) { try { return Promise.resolve(s.importStyle(txt)); } catch (e) { return Promise.resolve(null); } }
 			return s.importLink ? s.importLink(txt) : Promise.resolve(null);
 		},
-		revertAll: function () { var s = S(); if (s && s.resetChanges) s.resetChanges(s.current()); },
 
 		/* VERSIONS: this browser's, kept as you work, and the site's, one for each publish,
 		   newest first; the style as it stands and as it was saved or published beside them.
@@ -342,13 +380,16 @@
 		versions: function () {
 			var s = S(); if (!s || !s.versions) return null;
 			var id = s.current(), x = s.list.filter(function (y) { return y.id === id; })[0]; if (!x || x.host) return null;
-			var list = s.versions().map(function (v) { return { key: 'w' + v.t, t: v.t, record: v.record, published: false }; });
-			((versionsHeld && versionsHeld.styles && versionsHeld.styles[id]) || []).forEach(function (v) { list.push({ key: 'p' + v.t, t: v.t * 1000, record: v.record, published: true }); });
+			/* every record read as this build reads it first (2026-12-08, the code review): a version from before the slimmer window
+			   names justify, dropcap or fields, which the rows of today hold as Text edge, Opening paragraph and Boxes */
+			var lift = function (r) { return r && s.liftRecord ? s.liftRecord(r) : r; };
+			var list = s.versions().map(function (v) { return { key: 'w' + v.t, t: v.t, record: lift(v.record), published: false }; });
+			((versionsHeld && versionsHeld.styles && versionsHeld.styles[id]) || []).forEach(function (v) { list.push({ key: 'p' + v.t, t: v.t * 1000, record: lift(v.record), published: true }); });
 			return { now: s.nowRecord(), saved: s.savedRecord(), savedAt: x.site && versionsHeld && versionsHeld.at ? (versionsHeld.at[id] || 0) * 1000 : 0, list: list, site: !!x.site, own: !!x.own };
 		},
 		loadVersions: function () {
 			var s = S(); if (!s || !s.canPublish || !s.canPublish()) return Promise.resolve();
-			return ask('GET', styles.replace(/\/site-styles(\?|$)/, '/site-styles/versions$1')).then(function (v) { versionsHeld = v; }, function () { /* the browser's own still show */ });
+			return ask('GET', styles.replace(/\/site-styles(\?|$)/, '/site-styles/versions$1')).then(function (v) { versionsHeld = v; return true; }, function () { return false; /* the browser's own still show, and the page says the site's did not come (2026-12-19) */ });
 		},
 		/* where two records differ, as saved names (lines, roles.head.size, colours.dark.ink); a key one of them does not name is no difference */
 		versionDiff: function (a, b) {
@@ -383,7 +424,8 @@
 		startRecord: function (id) {
 			var s = S(); if (!s) return null;
 			id = id || s.current(); var x = s.list.filter(function (y) { return y.id === id; })[0];
-			return x && x.site && versionsHeld && versionsHeld.start && versionsHeld.start[id] || null;
+			var st = x && x.site && versionsHeld && versionsHeld.start && versionsHeld.start[id] || null;
+			return st && s.liftRecord ? s.liftRecord(st) : st; /* a start kept before the slimmer window, read as today's rows (2026-12-08) */
 		},
 		/* whether a style differs from where it began: the current one as it stands, another as it is saved on the site (2026-10-05: every tile's ••• carries Reset Style) */
 		startDiffers: function (rec, id) {
@@ -403,7 +445,8 @@
 				delete o.face; delete o.sans; delete o.leading;
 				return o;
 			};
-			var a = tidy(form(now), true), b = tidy(form(rec), true);
+			var lift = function (o) { return s.liftRecord ? s.liftRecord(o) : o; }; /* both read as this build reads them (2026-12-08) */
+			var a = tidy(form(lift(now)), true), b = tidy(form(lift(rec)), true);
 			return !!(style.versionDiff(a, b).length || style.versionDiff(b, a).length);
 		},
 
@@ -437,9 +480,11 @@
 		/* THE TRY MODE (0.56.0): the whole window for a visitor on the site's try page; the window hides what only an owner can do, and the page's storage is a copy in memory (inc/site-styles.php) */
 		tryMode: !!W.try,
 		reader: W.reader ? {
-			preview: /[?&]ldp-as-reader=/.test(window.location.search), /* the owner looking through Preview as Reader */
+			preview: !!window.architraveAsReader, /* set only where the page was built as the owner's preview, not by the address alone (2026-12-21, Codex) */ /* the owner looking through Preview as Reader */
 			sizes: function () { var R = window.QuireReading; return R ? R.ids : []; },
 			size: function () { var R = window.QuireReading; return R ? (root.getAttribute(R.attribute) || 'default') : 'default'; },
+			sizeName: function (id) { var R = window.QuireReading, x = R && R.steps ? R.steps.filter(function (y) { return y.id === id; })[0] : null; return x ? x.label : ''; }, /* the step's own name, Tiny … Huge (the Aa window's) */
+			sizeRest: function () { var R = window.QuireReading; if (!R) return ''; var own = root.getAttribute('data-reading-base'); return own && R.ids.indexOf(own) !== -1 ? own : R.ids.indexOf('default') !== -1 ? 'default' : R.default; }, /* the style's own size (review 15 #3: a published style's reading step, presets.js data-reading-base), else the site's as reading-scale.js names it */
 			setSize: function (id) { press('[data-quire-reading] [data-reading-step="' + id + '"]'); },
 			side: function () { var b = document.querySelector(PALETTE + '[data-side][aria-pressed="true"]'); return b ? b.getAttribute('data-side') : 'auto'; },
 			setSide: function (v) { press(PALETTE + '[data-side="' + v + '"]'); },

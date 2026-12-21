@@ -60,7 +60,7 @@
 	   quotes … disappears"). It is what makes a quote a quote, not a line the page
 	   is drawn with: Lines off took it away and Lines on faded it to a hairline. It
 	   keeps the theme's own, in the colour the theme gave it. */
-	var SKIP = 'input, textarea, select, [class*="quire-"], [class*="reading-"], .reading-panel, .reading-panel *, .architrave-panel-opener, .architrave-panel-opener *, #wpadminbar, #wpadminbar *, .wp-block-quote, .wp-block-pullquote, .wp-block-pullquote blockquote';
+	var SKIP = '#ldp-window, #ldp-window *, #ldp-dock, #ldp-dock *, #ldp-compare, #ldp-compare *, #ldp-aim, #ldp-aim *, .ldp-mark, .ldp-mark *, .ldp-dock-menu, .ldp-dock-menu *, #ldp-boot, #ldp-boot *, [data-ldp-own], [data-ldp-own] *, .live-design-menu-item, .live-design-menu-item *, .architrave-door-ghosts, .architrave-door-ghosts *, .reading-panel-scrim, .reading-panel-scrim *, input, textarea, select, [class*="quire-"], [class*="reading-"], .reading-panel, .reading-panel *, .architrave-panel-opener, .architrave-panel-opener *, #wpadminbar, #wpadminbar *, .wp-block-quote, .wp-block-pullquote, .wp-block-pullquote blockquote';
 
 	function pass() {
 		if (!document.body) return;
@@ -105,7 +105,7 @@
 		for (var i = 0; i < all.length; i++) {
 			var e = all[i];
 			if (e.hasAttribute('data-ldp-badge')) continue;
-			try { if (e.matches(NOT_BADGE) || e.closest('.reading-panel, #wpadminbar')) continue; } catch (x) { continue; }
+			try { if (e.matches(NOT_BADGE) || e.closest('#ldp-window, #ldp-dock, .reading-panel, #wpadminbar')) continue; } catch (x) { continue; }
 			var g = window.getComputedStyle(e), round = true;
 			for (var s = 0; s < SIDES.length && round; s++) {
 				var c = g['border' + SIDES[s] + 'Color'];

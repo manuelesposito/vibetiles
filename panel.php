@@ -44,6 +44,19 @@ function architrave_panel_try() {
 	return ! current_user_can( 'edit_theme_options' ) || isset( $_GET['ldp-try'] );
 }
 
+function architrave_panel_dock_frame() {
+	// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- a view of the page; it saves nothing.
+	return isset( $_GET['ldp-dock'] ) && is_user_logged_in() && current_user_can( 'edit_theme_options' );
+}
+add_action(
+	'init',
+	static function () {
+		if ( architrave_panel_dock_frame() ) {
+			add_filter( 'show_admin_bar', '__return_false', 99 );
+		}
+	}
+);
+
 function architrave_panel_answer( $active ) {
 	return $active && architrave_panel_has_host();
 }

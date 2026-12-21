@@ -17,8 +17,11 @@
 	/* THE OWNER'S SETTINGS (2026-09-23, the Vibetiles button page), printed on
 	   the door by panel.php and changed live by presets.js's event. */
 	var S = {};
-	(function () { var own = pill.style.getPropertyValue('--opener-own').trim(); if (own) { var n = parseInt(own.slice(1), 16), l = 0.2126 * (n >> 16 & 255) + 0.7152 * (n >> 8 & 255) + 0.0722 * (n & 255); pill.style.setProperty('--opener-own-ink', l > 150 ? '#111111' : '#ffffff'); } }()); /* words that read on the button's own colour, from the first paint */
-	['place', 'match', 'size', 'color', 'aurora'].forEach(function (k) { S[k] = pill.getAttribute('data-' + k); }); /* match: printed from the place by panel.php */
+	(function () { var own = pill.style.getPropertyValue('--opener-own').trim(); if (own) pill.style.setProperty('--opener-own-ink', ink(own)); }()); /* words that read on the button's own colour, from the first paint */
+	['place', 'match', 'size', 'color', 'aurora'].forEach(function (k) { S[k] = pill.getAttribute('data-' + k); });
+	/* THE AURORA IS PUT AWAY FOR NOW (2026-12-18, Manuel): the button wears none, whatever is saved; the saved choice waits for its return */
+	S.glyph = null; /* not known until told: a saved Letters then Sliders was taken for no change (Codex) */
+	var AURORA_AWAY = true; if (AURORA_AWAY) { S.aurora = 'false'; pill.setAttribute('data-aurora', 'false'); } /* match: printed from the place by panel.php */
 	/* Each place keeps its own nudge, so a door moved at the foot does not land off the screen when the owner sends it to the top. */
 	function spot() { return S.place && S.place !== 'auto' && S.place !== 'bottom-center' ? KEY + ':' + S.place : KEY; }
 
@@ -123,7 +126,7 @@
 		for (; el && el !== document.documentElement; el = el.parentElement) { var c = getComputedStyle(el).backgroundColor; if (see(c)) return c; }
 		var b = getComputedStyle(document.body).backgroundColor; return see(b) ? b : getComputedStyle(document.documentElement).backgroundColor;
 	}
-	/* THE SITE'S OWN BUTTON, for the Colour called Site colour and a menu door's corner. A floating button's corner is its own (door.css). */
+	/* THE SITE'S OWN BUTTON, for the Colour called Primary Button and a menu door's corner. A floating button's corner is its own (door.css). */
 	function siteButton() {
 		var probe = document.createElement('button');
 		probe.className = window.architravePanelGuest ? 'wp-element-button wp-block-button__link' : 'quire-button primary'; /* Architrave's main button wears the look's accent */
@@ -140,7 +143,9 @@
 		pill.style.setProperty('--site-button-bg', see(site.bg) ? site.bg : 'var(--surface-floating)');
 		pill.style.setProperty('--site-button-fg', site.fg);
 	}
-	siteColour();
+	/* THE SITE'S COLOUR IS READ ONLY FOR A DOOR THAT FLOATS (2026-12-11, the reader-weight pass): it is drawn only under
+	   data-match="false" (door.css), and reading it puts a probe button in the page and asks for its style, a full
+	   style pass at load and again on every look change. Docked, the door never shows it. */
 	function undock() {
 		if (!docked) return;
 		home.parentNode.insertBefore(pill, home.nextSibling);
@@ -165,6 +170,14 @@
 			   More. Architrave 1.5.33 takes More away where its menu holds nothing to press,
 			   and only where the plugin is 0.58.13 or later (it reads ARCHITRAVE_PANEL_VERSION),
 			   so an older plugin never meets a foot without More. */
+			/* A SPOT IN A PHONE'S MENU (2026-12-21, Architrave: Settings is the menu's first row): data-live-design-slot="menu"
+			   is out of sight while the menu is shut and still the door's home, as a door folded into a menu is, so long as
+			   the button that opens that menu is on screen (it names the menu by aria-controls). Its own square is the door. */
+			if (s.getAttribute('data-live-design-slot') === 'menu') {
+				var sheet = s.closest('[id]'), opens = sheet && document.querySelector('[aria-controls="' + sheet.id + '"]');
+				if (opens && shown(opens) && s.querySelector('[data-reading-panel-open]:not(.architrave-panel-opener)')) { mate = opens; slot = s; pill.setAttribute('data-folded', ''); return true; }
+				return false;
+			}
 			mate = Array.prototype.filter.call(s.parentElement.querySelectorAll('button, a'), function (b) { return b !== pill && !s.contains(b) && shown(b); })[0];
 			if (!mate && s.querySelector('[data-reading-panel-open]:not(.architrave-panel-opener)') && shown(s.parentElement)) mate = s.parentElement; /* the theme's own square is the row's: its row on screen is enough */
 			if (mate) slot = s;
@@ -194,11 +207,12 @@
 			twin.setAttribute('data-docked', 'slot'); /* the window asks a button this before it flows out of it: one in the site's row stays in the row */
 			twin.setAttribute('aria-keyshortcuts', 'Alt+D');
 			twin.setAttribute('aria-expanded', pill.getAttribute('aria-expanded') || 'false');
+			twinName();
 		}
 		/* THE ROW'S TOOLTIPS GO ABOVE (Manuel, 2026-09-23: the focus button's
 		   tooltip stood to its left, over the door that now stands there). */
 		Array.prototype.forEach.call(slot.parentElement.querySelectorAll('.quire-tooltip[data-side]'), function (t) { sides.push([t, t.getAttribute('data-side'), t.getAttribute('data-align')]); t.setAttribute('data-side', 'top'); if (!t.nextElementSibling) t.setAttribute('data-align', 'end'); });
-		wear();
+		if (!twin) wear(); /* the row's own square is shown, the door is out of sight: nothing to dress (measured 57 ms of a phone's load) */
 		return true;
 	}
 	/* THE NEIGHBOUR'S CLOTHES, AS THE LOOK ON THE PAGE DRAWS THEM (Manuel,
@@ -219,7 +233,7 @@
 	   menu's ink was read while a dark look was still fading in, and the door kept
 	   a mid-fade grey on the dark header). */
 	var settled = 0;
-	function rewear() { siteColour(); if (docked === 'slot') wear(); else if (docked) dock(); }
+	function rewear() { if (docked === 'slot') { if (!twin) wear(); } else if (docked) dock(); else siteColour(); }
 	/* not for what changes no look (2026-10-02, the panel audit): the window's own aiming class and the passing marks of a crossing or a boot screen docked the button again each time */
 	var NO_LOOK = /^(class|data-ldp-crossing|data-rail-ready|data-comments-side)$/;
 	new MutationObserver(function (ms) { if (ms.every(function (m) { return NO_LOOK.test(m.attributeName || ''); })) return; cancelAnimationFrame(wearing); wearing = requestAnimationFrame(rewear); clearTimeout(settled); settled = setTimeout(rewear, 500); })
@@ -289,7 +303,7 @@
 			set('--dock-fg', plain.length ? cs.color : getComputedStyle(list || nav).color); set('--dock-font', cs.fontFamily); set('--dock-font-size', cs.fontSize);
 			set('--dock-weight', cs.fontWeight); set('--dock-tracking', cs.letterSpacing);
 			set('--dock-pad', cs.paddingTop + ' ' + cs.paddingRight + ' ' + cs.paddingBottom + ' ' + cs.paddingLeft);
-			set('--dock-bg', groundOf(nav)); set('--dock-radius', site.radius);
+			set('--dock-bg', groundOf(nav)); set('--dock-radius', (site || (site = siteButton())).radius); /* measured here when the door goes into a menu: since 2026-12-11 it is not read at load (2026-12-19, found on Twenty Twenty-Five) */
 			tip();
 			if (menuItem && rowH) { var grow = nav.getBoundingClientRect().height - rowH; if (grow > 0.5) menuItem.style.marginBlock = (-grow / 2) + 'px'; }
 			return true;
@@ -297,6 +311,17 @@
 		return false;
 	}
 	/* The square's name, for the pointer (a tooltip) and for a screen reader (its label). */
+	/* THE THEME'S SQUARE SAYS THE NAME GIVEN (2026-12-21, Codex): on Architrave's desktop the door stands in the theme's square,
+	   which went on saying Settings; a name of the owner's is its tooltip and its name for a screen reader, no name keeps the theme's */
+	function twinName() {
+		if (!twin) return;
+		var bub = twin.parentElement && twin.parentElement.querySelector(':scope > .quire-tooltip-bubble'), word = bub && bub.firstChild && bub.firstChild.nodeType === 3 ? bub.firstChild : null;
+		if (!twin.hasAttribute('data-ldp-was-label')) twin.setAttribute('data-ldp-was-label', twin.getAttribute('aria-label') || '');
+		if (word && !twin.hasAttribute('data-ldp-was-tip')) twin.setAttribute('data-ldp-was-tip', word.nodeValue);
+		var named = pill.getAttribute('data-named') === 'true', name = pill.getAttribute('aria-label') || '';
+		twin.setAttribute('aria-label', named ? name : twin.getAttribute('data-ldp-was-label'));
+		if (word) word.nodeValue = named ? name : twin.getAttribute('data-ldp-was-tip');
+	}
 	function tip() {
 		if (!menuItem) return;
 		menuItem.setAttribute('data-tip', pill.getAttribute('aria-label') || '');
@@ -337,20 +362,21 @@
 		   picked by hand still floats where it says. Phones keep their bar. */
 		if (!byHand && !phone() && !window.architravePanelGuest && document.querySelector('[data-live-design-slot]')) { pill.setAttribute('data-away', ''); docked = 'away'; return; }
 		pill.setAttribute('data-match', S.match);
+		siteColour(); /* floating: the site's colour may be worn */
 	}
 	var SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
 	var GLYPH = { sliders: SVG + '<path d="M10 5H3"/><path d="M12 19H3"/><path d="M14 3v4"/><path d="M16 17v4"/><path d="M21 12h-9"/><path d="M21 19h-5"/><path d="M21 5h-7"/><path d="M8 10v4"/><path d="M8 12H3"/></svg>', aa: '<span class="ldp-glyph-aa" aria-hidden="true">Aa</span>', sparkles: SVG + '<path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/><path d="M20 2v4"/><path d="M22 4h-4"/><circle cx="4" cy="20" r="2"/></svg>', brush: SVG + '<path d="m14.622 17.897-10.68-2.913"/><path d="M18.376 2.622a1 1 0 1 1 3.002 3.002L17.36 9.643a.5.5 0 0 0 0 .707l.944.944a2.41 2.41 0 0 1 0 3.408l-.944.944a.5.5 0 0 1-.707 0L8.354 7.348a.5.5 0 0 1 0-.707l.944-.944a2.41 2.41 0 0 1 3.408 0l.944.944a.5.5 0 0 0 .707 0z"/><path d="M9 8c-1.804 2.71-3.97 3.46-6.583 3.948a.507.507 0 0 0-.302.819l7.32 8.883a1 1 0 0 0 1.185.204C12.735 20.405 16 16.792 16 15"/></svg>' }; /* Lucide (ISC) */
-	function ink(hex) { var n = parseInt(String(hex).slice(1), 16), l = 0.2126 * (n >> 16 & 255) + 0.7152 * (n >> 8 & 255) + 0.0722 * (n & 255); return l > 150 ? '#111111' : '#ffffff'; }
+	function ink(hex) { var n = parseInt(String(hex).slice(1), 16), L = [n >> 16 & 255, n >> 8 & 255, n & 255].map(function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }).reduce(function (a, v, i) { return a + v * [0.2126, 0.7152, 0.0722][i]; }, 0), w = 1.05 / (L + 0.05), d = (L + 0.05) / 0.0556; return w >= 4.5 || d >= 4.5 ? (d >= w ? '#111111' : '#ffffff') : (L + 0.05) / 0.05 > w ? '#000000' : '#ffffff'; } /* BY REAL CONTRAST (2026-12-21, Codex): #8f8f8f took white at 3.2:1; black or white, whichever reads better, pure black where neither reaches 4.5:1; the window's doorInk() is the same */
 	function take(next) {
 		if (next && next.own) { pill.style.setProperty('--opener-own', next.own); pill.style.setProperty('--opener-own-ink', ink(next.own)); } /* the button's own colour and words that read on it */
 		['place', 'size', 'color', 'aurora', 'show', 'corners', 'band'].forEach(function (k) {
-			if (next && next[k] !== undefined) { S[k] = String(next[k]); pill.setAttribute('data-' + k, S[k]); }
+			if (next && next[k] !== undefined) { S[k] = k === 'aurora' && AURORA_AWAY ? 'false' : String(next[k]); pill.setAttribute('data-' + k, S[k]); }
 		});
 		/* AUTOMATIC WEARS THE SITE'S CLOTHES; A PLACE PICKED ON THE MAP WEARS ITS OWN
 		   SIZE AND COLOUR. There is no switch between the two any more. */
 		S.match = S.place === 'auto' ? 'true' : 'false'; pill.setAttribute('data-match', S.match);
 		/* THE ICON CHOSEN (2026-09-28): every door wears it at once */
-		if (next && next.glyph && GLYPH[next.glyph] && next.glyph !== (S.glyph || 'sliders')) {
+		if (next && next.glyph && GLYPH[next.glyph] && next.glyph !== S.glyph) {
 			S.glyph = next.glyph;
 			Array.prototype.forEach.call(document.querySelectorAll('[data-reading-panel-open]'), function (b) {
 				var at = b.querySelector('.opener-icon') || b, old = at.querySelector(':scope > svg, :scope > .ldp-glyph-aa');
@@ -366,7 +392,7 @@
 			if (word) word.textContent = name;
 			pill.setAttribute('aria-label', name);
 			pill.setAttribute('data-named', String(next.label || '').trim() ? 'true' : 'false');
-			tip();
+			tip(); twinName();
 		}
 	}
 	/* PICKING A PLACE PUTS THE DOOR THERE (Manuel, 2026-09-23: "once the button
@@ -427,7 +453,7 @@
 		SPOTS.forEach(function (sp) { pill.setAttribute('data-place', sp); var r = pill.getBoundingClientRect(); rests[sp] = { left: r.left, top: r.top, w: r.width, h: r.height, cx: r.left + r.width / 2, cy: r.top + r.height / 2 }; });
 		pill.setAttribute('data-place', was); put(); void pill.offsetWidth;
 		if (tr) pill.style.transitionProperty = tr; else pill.style.removeProperty('transition-property');
-		ghosts = document.createElement('div'); ghosts.className = 'architrave-door-ghosts'; ghosts.setAttribute('aria-hidden', 'true');
+		ghosts = document.createElement('div'); ghosts.className = 'architrave-door-ghosts'; ghosts.setAttribute('aria-hidden', 'true'); ghosts.setAttribute('data-ldp-own', '');
 		/* each place a small dashed square at the centre of where the button stands there (the lab's); pale on a dark page, dark on a light one */
 		var bg = [document.body, document.documentElement].map(function (el) { return getComputedStyle(el).backgroundColor; }).filter(function (c) { return !/rgba\([^)]*,\s*0\)$|transparent/.test(c); })[0] || 'rgb(255, 255, 255)', m = /(\d+)[^\d]+(\d+)[^\d]+(\d+)/.exec(bg);
 		if (0.2126 * m[1] + 0.7152 * m[2] + 0.0722 * m[3] < 128) ghosts.setAttribute('data-dark', '');
