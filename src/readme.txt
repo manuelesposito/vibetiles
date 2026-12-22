@@ -108,6 +108,14 @@ The bundled fonts are under the SIL Open Font License 1.1; each one's licence is
 
 == Changelog ==
 
+= 0.59.2 =
+
+* Saving or removing a style never undoes the change before it, also on a site whose settings table has lost its unique key.
+
+= 0.59.1 =
+
+* With the Architrave theme, your site is back to full speed sooner after an update: opening any page of the dashboard is enough. Before, you had to open the site itself while logged in.
+
 = 0.59.0 =
 
 * A simpler window. It opens on one Design page with the settings used most, in five groups: Colour, Type, Space and Shape, Pictures, and Links and Buttons. The settings that left the window stay in your saved styles.

@@ -4,7 +4,7 @@ Tags: style sharing, typography, fonts, dark mode, styles
 Requires at least: 6.6
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.59.0
+Stable tag: 0.59.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -107,6 +107,14 @@ The bundled fonts are under the SIL Open Font License 1.1; each one's licence is
 6. On a phone the panel is a sheet from below.
 
 == Changelog ==
+
+= 0.59.2 =
+
+* Saving or removing a style never undoes the change before it, also on a site whose settings table has lost its unique key.
+
+= 0.59.1 =
+
+* With the Architrave theme, your site is back to full speed sooner after an update: opening any page of the dashboard is enough. Before, you had to open the site itself while logged in.
 
 = 0.59.0 =
 

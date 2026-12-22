@@ -407,12 +407,18 @@ function architrave_site_styles_write_error() {
  */
 function architrave_site_styles_read_option( $name ) {
 	global $wpdb;
-	$value = $wpdb->get_var( $wpdb->prepare( 'SELECT option_value FROM %i WHERE option_name = %s', $wpdb->options, $name ) );
+	$value = $wpdb->get_var( $wpdb->prepare( 'SELECT option_value FROM %i WHERE option_name = %s ORDER BY option_id DESC LIMIT 1', $wpdb->options, $name ) );
 	return $wpdb->last_error ? architrave_site_styles_write_error() : (string) $value;
 }
 
 /**
- * Upsert without publishing uncommitted data to the object cache.
+ * Write without publishing uncommitted data to the object cache.
+ *
+ * NEVER TRUST THE UNIQUE KEY (2026-12-22, elmastudio.de): that site's options
+ * table had lost its UNIQUE KEY on option_name, so ON DUPLICATE KEY UPDATE never
+ * fired. Every save added a row and the next one started from the oldest, so
+ * each save undid the one before. The rows that are there are updated, all of
+ * them, and only a name with no row is inserted; the newest row is the one read.
  *
  * @param string       $name     Option name.
  * @param string|false $value    Option value, or false on encoding failure.
@@ -421,7 +427,17 @@ function architrave_site_styles_read_option( $name ) {
  */
 function architrave_site_styles_store_option( $name, $value, $autoload ) {
 	global $wpdb;
-	return is_string( $value ) && false !== $wpdb->query( $wpdb->prepare(
+	if ( ! is_string( $value ) ) {
+		return false;
+	}
+	$there = architrave_site_styles_lock_option( $name );
+	if ( null === $there ) {
+		return false;
+	}
+	if ( $there ) {
+		return false !== $wpdb->query( $wpdb->prepare( 'UPDATE %i SET option_value = %s WHERE option_name = %s', $wpdb->options, $value, $name ) );
+	}
+	return false !== $wpdb->query( $wpdb->prepare(
 		'INSERT INTO %i (option_name, option_value, autoload) VALUES (%s, %s, %s)
 		ON DUPLICATE KEY UPDATE option_value = VALUES(option_value)',
 		$wpdb->options,
@@ -432,8 +448,22 @@ function architrave_site_styles_store_option( $name, $value, $autoload ) {
 }
 
 /**
- * Take the write lock before reading the published state. The upsert locks
- * the existing option row, or creates it with the legacy theme mod as its
+ * Lock an option's rows until the transaction ends.
+ *
+ * @param string $name Option name.
+ * @return bool|null Whether it has a row; null when the database refused.
+ */
+function architrave_site_styles_lock_option( $name ) {
+	global $wpdb;
+	/* The SQLite of a playground knows no FOR UPDATE; its writes are one at a time anyway. */
+	$lock = defined( 'DB_ENGINE' ) && 'sqlite' === DB_ENGINE ? '' : ' FOR UPDATE';
+	$ids  = $wpdb->get_col( $wpdb->prepare( 'SELECT option_id FROM %i WHERE option_name = %s', $wpdb->options, $name ) . $lock ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- a fixed word after a prepared query.
+	return $wpdb->last_error ? null : (bool) $ids;
+}
+
+/**
+ * Take the write lock before reading the published state: the existing rows are
+ * locked, or the option is created with the legacy theme mod as its
  * starting value. Keep the version history in the same transaction.
  *
  * @param callable $mutate Receives the current raw JSON and returns a result or WP_Error.
@@ -449,14 +479,15 @@ function architrave_site_styles_transaction( $mutate ) {
 			return architrave_site_styles_write_error();
 		}
 		$open = true;
-		if ( false === $wpdb->query( $wpdb->prepare(
+		$there = architrave_site_styles_lock_option( 'architrave_panel_site_styles' );
+		if ( null === $there || ( ! $there && false === $wpdb->query( $wpdb->prepare(
 			'INSERT INTO %i (option_name, option_value, autoload) VALUES (%s, %s, %s)
 			ON DUPLICATE KEY UPDATE option_name = VALUES(option_name)',
 			$wpdb->options,
 			'architrave_panel_site_styles',
 			$legacy,
 			'yes'
-		) ) ) {
+		) ) ) ) {
 			return architrave_site_styles_write_error();
 		}
 		$raw = architrave_site_styles_read_option( 'architrave_panel_site_styles' );
@@ -1669,7 +1700,7 @@ add_action( 'wp_enqueue_scripts', 'architrave_site_styles_print', 11 );
  * default record as published, the plugin's version and the theme's; any change
  * to one of them makes the stamp stale, and a stale or missing stamp means the
  * page loads exactly as before (presets.js in the head, blocking) until the owner
- * next opens a page. Never on a preview, the try mode, Preview as Reader or a
+ * next opens a page of the site or, since 0.59.1, of the dashboard. Never on a preview, the try mode, Preview as Reader or a
  * guest (another theme's stamps differ), where the engine runs blocking as well.
  *
  * READERS WITH A CHOICE OF THEIR OWN: a stored style, a tweak, an accent switched
@@ -1985,6 +2016,80 @@ function architrave_first_paint_capturing() {
 	// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- a view of the page; it saves nothing.
 	return architrave_as_reader() && isset( $_GET['ldp-capture'] );
 }
+
+/**
+ * THE DASHBOARD TAKES THE STAMP TOO (0.59.1, 2026-12-22). Every update makes the stored
+ * stamp stale, and until 0.59.1 only an owner's visit to the site itself took a new one, so
+ * after each update every visitor waited for presets.js until that happened (elmastudio.de
+ * after 1.6.0: Lighthouse 96 instead of 99 in the phone test). Updates are made in the
+ * dashboard, so the next dashboard page opens the same hidden frame and sends the same
+ * stamp to the same route. Nothing is printed once a stamp under today's key is stored.
+ *
+ * Three tries a day per key and browser: a site whose pages cannot be framed (a header, a
+ * maintenance page) is not asked on every dashboard page for ever; the owner's next visit
+ * to the site still takes the stamp as before. A dashboard on another address than the
+ * site cannot read the frame and does not open it.
+ */
+function architrave_first_paint_admin() {
+	if ( ! architrave_site_styles_may_publish() || ! function_exists( 'architrave_panel_has_host' ) || ! architrave_panel_has_host() ) {
+		return;
+	}
+	$key    = architrave_first_paint_key();
+	$stored = get_option( ARCHITRAVE_FIRST_PAINT_OPTION, null );
+	if ( is_array( $stored ) && ( $stored['key'] ?? '' ) === $key ) {
+		return;
+	}
+	$say = wp_json_encode(
+		array(
+			'key'   => $key,
+			'frame' => add_query_arg( array( 'ldp-as-reader' => '1', 'ldp-capture' => '1' ), home_url( '/' ) ),
+			'url'   => rest_url( 'architrave/v1/first-paint' ),
+			'nonce' => wp_create_nonce( 'wp_rest' ),
+		),
+		JSON_HEX_TAG | JSON_HEX_AMP
+	);
+	$script = <<<'JS'
+(function (FP) {
+	if (window.top !== window || !window.fetch || new URL(FP.frame, location.href).origin !== location.origin) return;
+	var TRIES = 'architrave-first-paint-tries', DAY = 86400000;
+	function start() {
+		try {
+			var t = JSON.parse(localStorage.getItem(TRIES) || 'null');
+			if (!t || t.key !== FP.key || Date.now() - t.since > DAY) t = { key: FP.key, since: Date.now(), n: 0 };
+			if (t.n >= 3) return;
+			t.n++;
+			localStorage.setItem(TRIES, JSON.stringify(t));
+		} catch (e) { return; }
+		var frame = document.createElement('iframe'), done = false;
+		frame.setAttribute('aria-hidden', 'true');
+		frame.tabIndex = -1;
+		frame.style.cssText = 'position:fixed;width:1px;height:1px;left:-9999px;top:0;border:0;opacity:0;pointer-events:none;';
+		function finish() {
+			if (done) return;
+			done = true;
+			window.removeEventListener('message', heard);
+			if (frame.parentNode) frame.parentNode.removeChild(frame);
+		}
+		function heard(e) {
+			if (e.origin !== location.origin || e.source !== frame.contentWindow || !e.data || !e.data.architraveFirstPaint) return;
+			var stamp = e.data.architraveFirstPaint;
+			finish();
+			if (stamp.key !== FP.key) return;
+			fetch(FP.url, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': FP.nonce }, body: JSON.stringify(stamp) })
+				.then(function (r) { if (r.ok) localStorage.removeItem(TRIES); })
+				.catch(function () { /* the next page asks again */ });
+		}
+		window.addEventListener('message', heard);
+		setTimeout(finish, 20000);
+		frame.src = FP.frame;
+		document.body.appendChild(frame);
+	}
+	if (document.readyState === 'complete') start(); else window.addEventListener('load', start);
+})
+JS;
+	wp_print_inline_script_tag( $script . '(' . $say . ');' );
+}
+add_action( 'admin_footer', 'architrave_first_paint_admin', 99 );
 
 /**
  * The Customizer's view of it: one field with the JSON, for reading what is

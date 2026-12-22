@@ -59,7 +59,7 @@ COPIED = [
     "inc/style-guide.json",
 ]
 # Any php on the PATH (Homebrew since 2026-10-12, when Local left the Mac), else Local's old one.
-PHP = shutil.which("php") or "/Users/manuelesposito/Library/Application Support/Local/lightning-services/php-8.1.29+0/bin/darwin-arm64/bin/php"
+PHP = shutil.which("php") or str(Path.home()) + "/Library/Application Support/Local/lightning-services/php-8.1.29+0/bin/darwin-arm64/bin/php"
 
 SRC_README = """# The source
 
