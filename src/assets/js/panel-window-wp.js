@@ -29,6 +29,11 @@
 	ROLE_WELLS.forEach(function (r) { TOKEN[r] = '--text-primary'; });
 	var OWN_BESIDE_PRESET = ['button', 'highlight', 'mutedText'].concat(ROLE_WELLS); /* the button's, the pen's, soft text's and the roles' own colours sit beside a preset */
 	var ORIGINAL = { light: ['#ffffff', '#232323', '#7444b4'], dark: ['#373737', '#dfdfdf', '#b88efc'] }; /* Original's paper, text and accent, as measured (2026-10-03) */
+	/* ORIGINAL AS ITS PICTURES SHOW IT (2026-12-23): Architrave's paper and text as the page paints them today; it names no accent,
+	   so its accent is the text (accentRests in presets.js). The tile drew the design system's swatch, grey with a purple line, and
+	   the colour list's Original the values above. Those stay for what the window writes; a guest theme keeps them for its pictures. */
+	var ORIGINAL_NOW = { light: ['#ffffff', '#1f1e1d', '#1f1e1d'], dark: ['#383735', '#dbdad6', '#dbdad6'] };
+	function originalShown(sd) { return (window.architravePanelGuest ? ORIGINAL : ORIGINAL_NOW)[sd]; }
 	var PUBLIC = { paper: 'background', ink: 'text', ground: 'background2', lift: 'card', marker: 'highlight', muted: 'mutedText' }; /* the engine's names, as the seven */
 	/* THE SETTINGS WITH A READ AND A WRITE OF THEIR OWN in the engine (the rest are switches, levels or PICKS) */
 	var PICK = { markercolour: ['markerColour', 'setMarkerColour'], button: ['buttonColour', 'setButtonColour'], fadeedges: ['fadeEdges', 'setFadeEdges'], linestyle: ['lineStyle', 'setLineStyle'], corners: ['corners', 'setCorners'], pictures: ['picturesNow', 'setPictures'], framepattern: ['framePattern', 'setFramePattern'] };
@@ -147,7 +152,7 @@
 			   hand go. ALWAYS THERE, NOTHING MOVED (2026-10-05, Manuel: the rows "shouldn't change order"): a style that names a
 			   preset no longer pulls that preset to the front under its own name; the list stays as it is and the tick says what is on. */
 			if (!c || c.host) return all;
-			var mine = ownColours(), hc = c.bare && c.colours && c.colours[sd], O = hc && hc.paper ? [hc.paper, hc.ink || ORIGINAL[sd][1], hc.accent || hc.ink || ORIGINAL[sd][2]] : ORIGINAL[sd]; /* a copy of another theme's own look: that theme's three, as measured */
+			var mine = ownColours(), hc = c.bare && c.colours && c.colours[sd], O = hc && hc.paper ? [hc.paper, hc.ink || ORIGINAL[sd][1], hc.accent || hc.ink || ORIGINAL[sd][2]] : originalShown(sd); /* a copy of another theme's own look: that theme's three, as measured */
 			var bare = !now && !['background', 'text', 'accent'].some(function (k) { return isHex(mine[k]); });
 			return [{ id: 'own', label: 'Original', /* the theme's own colours, named as the Original style is (2026-10-06, A6) */ paper: O[0], ink: O[1], accent: O[2], on: bare, group: 'base' }].concat(all);
 		},
@@ -276,7 +281,8 @@
 			var s = S(), x = s ? s.list.filter(function (y) { return y.id === id; })[0] : null; if (!x) return null;
 			var sd = side(), c = (s.colours ? s.colours(id)[sd] : null) || {}, w = s.wanted ? s.wanted(id) : {};
 			var p = w.preset || x.preset ? (s.presets ? s.presets() : []).filter(function (q) { return q.id === (w.preset || x.preset); })[0] : null;
-			var m = modeTriple(w.palette || x.palette || 'neutral', sd), pc = p ? p[sd] : {};
+			var pal = w.palette || x.palette || 'neutral', m = modeTriple(pal, sd), pc = p ? p[sd] : {};
+			if (pal === 'neutral' && !window.architravePanelGuest) m = { paper: ORIGINAL_NOW[sd][0], ink: ORIGINAL_NOW[sd][1], accent: ORIGINAL_NOW[sd][2] };
 			/* A COPY OF ORIGINAL PUBLISHED OR LINKED (the bug hunt, 2026-12-06) came in before the Original tile measured the
 			   theme's face, so it holds none: it wears the theme's own, which the Original tile knows now. */
 			var fid = w.face || x.face, chosen = (window.ArchitraveFaces || []).filter(function (f) { return f.id === fid; })[0]; /* a face the owner chose comes first (Codex, 2026-12-06) */
@@ -284,7 +290,7 @@
 			var face = chosen ? chosen.family : hostFace;
 			return {
 				id: id, label: x.label, own: !!x.own, site: !!x.site, host: !!x.host,
-				paper: c.paper || pc.paper || m.paper, ink: c.ink || pc.ink || m.ink, accent: c.accent || pc.accent || m.accent, face: face,
+				paper: c.paper || pc.paper || m.paper, ink: c.ink || pc.ink || m.ink, accent: c.accent || pc.accent || (window.architravePanelGuest ? m.accent : c.ink || pc.ink || m.ink), face: face, /* no accent named: the ink, as the page itself draws it (accentRests in presets.js); the pair's own was the old purple, on Original's tile until 2026-12-23. A guest theme's look keeps its pair's */
 				faces: (function () { /* the whole faces it puts on the page, for fetching ahead (panel-window.js warmFaces) */
 					var F = window.ArchitraveFaces || [], ids = [w.face || x.face, w.sans || x.sans], roles = w.roles || x.roles || {}, out = [];
 					Object.keys(roles).forEach(function (r) { if (roles[r] && roles[r].font) ids.push(roles[r].font); });

@@ -108,6 +108,12 @@ The bundled fonts are under the SIL Open Font License 1.1; each one's licence is
 
 == Changelog ==
 
+= 0.59.3 =
+
+* The Original tile shows your theme's own colours, without a purple line.
+* The note after saving a style fits a small window instead of being cut off.
+* Long words fit their buttons in the readers' window.
+
 = 0.59.2 =
 
 * Saving or removing a style never undoes the change before it, also on a site whose settings table has lost its unique key.

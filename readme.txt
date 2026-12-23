@@ -4,7 +4,7 @@ Tags: style sharing, typography, fonts, dark mode, styles
 Requires at least: 6.6
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.59.2
+Stable tag: 0.59.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -107,6 +107,12 @@ The bundled fonts are under the SIL Open Font License 1.1; each one's licence is
 6. On a phone the panel is a sheet from below.
 
 == Changelog ==
+
+= 0.59.3 =
+
+* The Original tile shows your theme's own colours, without a purple line.
+* The note after saving a style fits a small window instead of being cut off.
+* Long words fit their buttons in the readers' window.
 
 = 0.59.2 =
 

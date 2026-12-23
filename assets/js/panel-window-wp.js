@@ -27,6 +27,8 @@
 	ROLE_WELLS.forEach(function (r) { TOKEN[r] = '--text-primary'; });
 	var OWN_BESIDE_PRESET = ['button', 'highlight', 'mutedText'].concat(ROLE_WELLS); 
 	var ORIGINAL = { light: ['#ffffff', '#232323', '#7444b4'], dark: ['#373737', '#dfdfdf', '#b88efc'] }; 
+	var ORIGINAL_NOW = { light: ['#ffffff', '#1f1e1d', '#1f1e1d'], dark: ['#383735', '#dbdad6', '#dbdad6'] };
+	function originalShown(sd) { return (window.architravePanelGuest ? ORIGINAL : ORIGINAL_NOW)[sd]; }
 	var PUBLIC = { paper: 'background', ink: 'text', ground: 'background2', lift: 'card', marker: 'highlight', muted: 'mutedText' }; 
 	var PICK = { markercolour: ['markerColour', 'setMarkerColour'], button: ['buttonColour', 'setButtonColour'], fadeedges: ['fadeEdges', 'setFadeEdges'], linestyle: ['lineStyle', 'setLineStyle'], corners: ['corners', 'setCorners'], pictures: ['picturesNow', 'setPictures'], framepattern: ['framePattern', 'setFramePattern'] };
 	function ask(method, url, body) {
@@ -124,7 +126,7 @@
 				return { id: 'preset:' + p.id, label: p.label, paper: p[sd].paper, ink: p[sd].ink, accent: p[sd].accent, day: p.light.paper, on: now === p.id, fresh: !!p.fresh, group: p.group || '', fixed: !!p.fixed }; 
 			});
 			if (!c || c.host) return all;
-			var mine = ownColours(), hc = c.bare && c.colours && c.colours[sd], O = hc && hc.paper ? [hc.paper, hc.ink || ORIGINAL[sd][1], hc.accent || hc.ink || ORIGINAL[sd][2]] : ORIGINAL[sd]; 
+			var mine = ownColours(), hc = c.bare && c.colours && c.colours[sd], O = hc && hc.paper ? [hc.paper, hc.ink || ORIGINAL[sd][1], hc.accent || hc.ink || ORIGINAL[sd][2]] : originalShown(sd); 
 			var bare = !now && !['background', 'text', 'accent'].some(function (k) { return isHex(mine[k]); });
 			return [{ id: 'own', label: 'Original',  paper: O[0], ink: O[1], accent: O[2], on: bare, group: 'base' }].concat(all);
 		},
@@ -226,13 +228,14 @@
 			var s = S(), x = s ? s.list.filter(function (y) { return y.id === id; })[0] : null; if (!x) return null;
 			var sd = side(), c = (s.colours ? s.colours(id)[sd] : null) || {}, w = s.wanted ? s.wanted(id) : {};
 			var p = w.preset || x.preset ? (s.presets ? s.presets() : []).filter(function (q) { return q.id === (w.preset || x.preset); })[0] : null;
-			var m = modeTriple(w.palette || x.palette || 'neutral', sd), pc = p ? p[sd] : {};
+			var pal = w.palette || x.palette || 'neutral', m = modeTriple(pal, sd), pc = p ? p[sd] : {};
+			if (pal === 'neutral' && !window.architravePanelGuest) m = { paper: ORIGINAL_NOW[sd][0], ink: ORIGINAL_NOW[sd][1], accent: ORIGINAL_NOW[sd][2] };
 			var fid = w.face || x.face, chosen = (window.ArchitraveFaces || []).filter(function (f) { return f.id === fid; })[0]; 
 			var hostFace = chosen ? '' : (x.hostFace || ((x.bare || fid === 'host') ? ((s.list.filter(function (y) { return y.host; })[0] || {}).hostFace || '') : ''));
 			var face = chosen ? chosen.family : hostFace;
 			return {
 				id: id, label: x.label, own: !!x.own, site: !!x.site, host: !!x.host,
-				paper: c.paper || pc.paper || m.paper, ink: c.ink || pc.ink || m.ink, accent: c.accent || pc.accent || m.accent, face: face,
+				paper: c.paper || pc.paper || m.paper, ink: c.ink || pc.ink || m.ink, accent: c.accent || pc.accent || (window.architravePanelGuest ? m.accent : c.ink || pc.ink || m.ink), face: face, 
 				faces: (function () { 
 					var F = window.ArchitraveFaces || [], ids = [w.face || x.face, w.sans || x.sans], roles = w.roles || x.roles || {}, out = [];
 					Object.keys(roles).forEach(function (r) { if (roles[r] && roles[r].font) ids.push(roles[r].font); });
