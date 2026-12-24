@@ -76,6 +76,7 @@
 	}
 	var style = {
 		view: function () { var b = document.querySelector(PALETTE + '[data-side][aria-pressed="true"]'); return b ? b.getAttribute('data-side') : 'auto'; },
+		showSide: function (v) { if (window.architraveShowSide) window.architraveShowSide(v); }, 
 		setView: function (v) { press(PALETTE + '[data-side="' + v + '"]'); },
 		side: side,
 		name: function () { var c = currentStyle(); return c ? c.label : ''; },
@@ -399,6 +400,7 @@
 			sizes: function () { var R = window.QuireReading; return R ? R.ids : []; },
 			size: function () { var R = window.QuireReading; return R ? (root.getAttribute(R.attribute) || 'default') : 'default'; },
 			sizeName: function (id) { var R = window.QuireReading, x = R && R.steps ? R.steps.filter(function (y) { return y.id === id; })[0] : null; return x ? x.label : ''; }, 
+			oneSide: function () { return !!window.architraveFixedSide; }, 
 			sizeRest: function () { var R = window.QuireReading; if (!R) return ''; var own = root.getAttribute('data-reading-base'); return own && R.ids.indexOf(own) !== -1 ? own : R.ids.indexOf('default') !== -1 ? 'default' : R.default; }, 
 			setSize: function (id) { press('[data-quire-reading] [data-reading-step="' + id + '"]'); },
 			side: function () { var b = document.querySelector(PALETTE + '[data-side][aria-pressed="true"]'); return b ? b.getAttribute('data-side') : 'auto'; },

@@ -605,8 +605,12 @@
 			s.setHighlight(PENS[id]);
 		}, function (v) { return v === 'off' ? 'transparent' : h; }), esc(t('Marked words and selected text')));
 	}
-	var SITE_LAYOUT = 'site-layout', NAV_WORD = { left: 'Left', right: 'Right', top: 'Top', bottom: 'Bottom' }, SEARCH_WORD = { start: 'Start', end: 'End' }, NAV_WIDE = 1024; 
+	var SITE_LAYOUT = 'site-layout', NAV_WORD = { left: 'Left', right: 'Right', top: 'Top', bottom: 'Bottom' }, SEARCH_WORD = { start: 'Start', end: 'End', hidden: 'Hidden' }, NAV_WIDE = 1024; 
 	var navBusy = false, navStale = false, navAgain = false, navTimer = 0, navPick = null, srchPick = null, navGen = 0;
+	var SITE_ROWS = [['showSettings', 'Settings button', 'Text size, light and dark; you always keep it'], ['showShare', 'Share buttons', 'Copy URL and .md'], ['showComments', 'Comments', 'Icons, counts, comments and the form'], ['showContents', 'Contents button', 'The list of an article’s headings'], ['showFocus', 'Focus button', 'Hides everything around the text'], ['showAuthor', 'Author', 'Name, picture and bio under a post'], ['showNeighbours', 'Previous and next post', 'The two cards at the end of a post'], ['showRelated', 'Related posts', 'The list from Jetpack under a post']];
+	var SITE_NAMES = SITE_ROWS.map(function (x) { return x[0]; }).concat('readerSide', 'nameFace', 'nameSize'), sitePick = {}; 
+	try { sitePick = JSON.parse(sessionStorage.getItem('ldp-site-picks') || '{}') || {}; } catch (e) { sitePick = {}; }
+	function siteKeep() { try { if (Object.keys(sitePick).length) sessionStorage.setItem('ldp-site-picks', JSON.stringify(sitePick)); else sessionStorage.removeItem('ldp-site-picks'); } catch (e) {  } }
 	try { navPick = sessionStorage.getItem('ldp-nav-pick'); srchPick = sessionStorage.getItem('ldp-search-pick'); } catch (e) {  }
 	function navOffer() {
 		if (!STEP1 || !host || host.reader || RD() || TRY() || !host.siteOption || !host.siteOption('frame')) return null;
@@ -616,9 +620,26 @@
 	function srchOffer() { if (!navOffer()) return null; var o = host.siteOption('navSearch'); return o && o.choices.length > 1 ? o : null; }
 	function srchTry() { var o = srchOffer(); return o && srchPick && srchPick !== o.value && o.choices.some(function (c) { return c.id === srchPick; }) ? srchPick : null; }
 	function srchPos() { var o = srchOffer(); return srchTry() || (o ? o.value : ''); }
-	function placeKey(pos) { return pos + '|' + srchPos(); }
+	function siteOffer(n) { if (!navOffer()) return null; var o = host.siteOption(n); return o && o.choices.length > 1 ? o : null; }
+	function siteTry(n) { var o = siteOffer(n), p = sitePick[n]; return o && p && p !== o.value && o.choices.some(function (c) { return c.id === p; }) ? p : null; }
+	function siteVal(n) { var o = siteOffer(n); return siteTry(n) || (o ? o.value : ''); }
+	var nameMoved = false;
+	function namePair() { if (!siteOffer('nameFace') || !siteOffer('nameSize') || !(siteTry('nameFace') || siteTry('nameSize'))) return null; return { nameFace: siteVal('nameFace'), nameSize: siteVal('nameSize') }; }
+	function siteTake(n, v) {
+		var o = siteOffer(n); if (!o || navBusy) return;
+		if (v === o.value) delete sitePick[n]; else sitePick[n] = v;
+		if (n === 'nameSize') nameMoved = false;
+		else if (n === 'nameFace' && siteOffer('nameSize')) {
+			if (v === 'titles' && siteVal('nameSize') === 'small') { sitePick.nameSize = 'large'; nameMoved = true; }
+			else if (v !== 'titles' && nameMoved) { delete sitePick.nameSize; nameMoved = false; }
+		}
+		siteKeep(); if (n === 'readerSide') siteSide(); else navShow();
+	}
+	function siteSide() { var s = St(); if (s && s.showSide) { s.showSide(siteVal('readerSide')); if (dkStage) dockSides(); } }
+	function placeRest() { return srchPos() + '|' + SITE_ROWS.map(function (x) { return siteVal(x[0]); }).concat(siteVal('nameFace'), siteVal('nameSize')).join(); }
+	function placeKey(pos) { return pos + '|' + placeRest(); }
 	function navKey() { return placeKey(navPos()); }
-	function navPicked() { return !!(navTry() || srchTry()); }
+	function navPicked() { return !!(navTry() || srchTry() || SITE_NAMES.some(siteTry)); }
 	function navShow() { clearTimeout(navTimer); if (dkFrames.some(function (f) { return f._pos === navKey() && f._there; })) dockAsk(); else navTimer = setTimeout(dockAsk, 220); } 
 	function navTake(v) {
 		var o = navOffer(); if (!o || navBusy) return;
@@ -637,16 +658,17 @@
 		return '<button type="button" class="ldpw-blue ldpw-commit' + (on || navBusy ? '' : ' is-quiet') + '" data-act="navsave" data-f="act:navsave"' + (on && !navBusy ? '' : ' disabled') + '>' + (on || navBusy ? '' : svg(GLYPH.check)) + esc(navBusy ? t('Saving…') : on ? t('Save') : t('Saved')) + '</button>';
 	}
 	function navSave() {
-		var v = navTry(), w = srchTry(); if ((!v && !w) || navBusy) return;
+		var v = navTry(), w = srchTry(), more = SITE_NAMES.filter(siteTry); if ((!v && !w && !more.length) || navBusy) return;
 		clearTimeout(navTimer); dockAsk(); 
 		navBusy = true; navGen++; render(); 
-		var both = {}; if (v) both.navPosition = v; if (w) both.navSearch = w;
+		var both = {}; if (v) both.navPosition = v; if (w) both.navSearch = w; more.forEach(function (n) { both[n] = siteTry(n); }); var pair = namePair(); if (pair) { both.nameFace = pair.nameFace; both.nameSize = pair.nameSize; }
 		host.setSiteOptions(both).then(function (j) { 
 			navBusy = false; navStale = true;
-			[[navOffer(), j && j[(navOffer() || {}).key]], [srchOffer(), j && j[(srchOffer() || {}).key]]].forEach(function (x) { if (x[0] && x[1] && x[0].value !== x[1] && x[0].choices.some(function (c) { return c.id === x[1]; })) x[0].value = x[1]; });
+			[[navOffer(), j && j[(navOffer() || {}).key]], [srchOffer(), j && j[(srchOffer() || {}).key]]].concat(SITE_NAMES.map(function (n) { var o = siteOffer(n); return [o, o && j && j[o.key]]; })).forEach(function (x) { if (x[0] && x[1] && x[0].value !== x[1] && x[0].choices.some(function (c) { return c.id === x[1]; })) x[0].value = x[1]; });
 			if (dockOn) dockAsk();
 			if (v) { navPick = null; try { sessionStorage.removeItem('ldp-nav-pick'); } catch (e) {  } }
 			if (w) { srchPick = null; try { sessionStorage.removeItem('ldp-search-pick'); } catch (e) {  } }
+			more.forEach(function (n) { delete sitePick[n]; }); siteKeep();
 			done(t('Saved'));
 			if (dockOn || phone()) render('[data-seg="sitenav"][aria-checked="true"]'); else if (!navAgain) navReload(open); 
 			if (navAgain) navAsk();
@@ -660,20 +682,21 @@
 		if (had) window.location.replace(u.toString()); else window.location.reload();
 		return true;
 	}
-	window.addEventListener('storage', function (e) { if ((e.key === 'ldp-site-navPosition' || e.key === 'ldp-site-navSearch') && e.newValue) { if (navBusy) navAgain = true; else navAsk(); } });
-	try { if (['navPosition', 'navSearch'].some(function (k) { return +(localStorage.getItem('ldp-site-' + k) || '').split('|')[1] > performance.timeOrigin; })) setTimeout(navAsk, 600); } catch (e) {  }
+	window.addEventListener('storage', function (e) { if (/^ldp-site-(nav|show|reader|name)/.test(e.key || '') && e.newValue) { if (navBusy) navAgain = true; else navAsk(); } });
+	try { if (['navPosition', 'navSearch'].concat(SITE_NAMES).some(function (k) { return +(localStorage.getItem('ldp-site-' + k) || '').split('|')[1] > performance.timeOrigin; })) setTimeout(navAsk, 600); } catch (e) {  }
 	
 	function navAsk() {
 		navAgain = false;
-		if (!navOffer() || !host.askSiteOption) return;
+		if (!navOffer() || !host.askSiteOptions) return;
 		var gen = ++navGen;
-		Promise.all([host.askSiteOption('navPosition'), srchOffer() ? host.askSiteOption('navSearch') : null]).then(function (a) {
+		host.askSiteOptions().then(function (a) {
 			if (gen !== navGen) return; 
 			if (navBusy) { navAgain = true; return; }
 			var moved = false;
-			[[navOffer(), a[0], 'nav'], [srchOffer(), a[1], 'search']].forEach(function (x) {
+			[[navOffer(), a.navPosition, 'nav'], [srchOffer(), a.navSearch, 'search']].concat(SITE_NAMES.map(function (n) { return [siteOffer(n), a[n], n]; })).forEach(function (x) {
 				var o = x[0], v = x[1]; if (!o || v == null || o.value === v || !o.choices.some(function (c) { return c.id === v; })) return;
 				o.value = v; moved = true;
+				if (x[2] !== 'nav' && x[2] !== 'search') { if (sitePick[x[2]] === v) { delete sitePick[x[2]]; siteKeep(); } return; }
 				if (x[2] === 'nav' ? navPick === v : srchPick === v) { if (x[2] === 'nav') navPick = null; else srchPick = null; try { sessionStorage.removeItem('ldp-' + x[2] + '-pick'); } catch (er) {  } }
 			});
 			if (!moved) { navLate(); return; }
@@ -693,7 +716,23 @@
 		var note = narrow ? t('These settings apply to the desktop menu.') : !dockOn && navPicked() ? t('Save to see your changes.') : '';
 		return '<section class="ldpw-dgroup" aria-label="' + esc(t('Navigation')) + '">' + gtitle(t('Navigation')) + (note ? '<p class="ldpw-hint ldpw-gnote">' + esc(note) + '</p>' : '') + box(
 			row(t('Position'), busy(seg('sitenav', navPos(), o.choices.map(function (c) { return [c.id, t(NAV_WORD[c.id] || c.label)]; }), t('Where the navigation stands'))), esc(t('Where the navigation stands'))).replace('<small>', '<small class="ldpw-about">') +
-			(q ? row(t('Search'), busy(seg('sitesearch', srchPos(), q.choices.map(function (c) { return [c.id, t(SEARCH_WORD[c.id] || c.label)]; }), t('Where the search stands'))), esc(t('Beside the site name or beside More'))).replace('<small>', '<small class="ldpw-about">') : '')) + '</section>';
+			(q ? row(t('Search'), busy(seg('sitesearch', srchPos(), q.choices.map(function (c) { return [c.id, t(SEARCH_WORD[c.id] || c.label)]; }), t('Where the search stands'))), esc(t('Beside the site name or beside More'))).replace('<small>', '<small class="ldpw-about">') : '')) + '</section>' + siteNameGroup(busy) + siteReaderGroup(busy) + siteShowGroup(busy);
+	}
+	function siteNameGroup(busy) {
+		var about = function (h) { return h.replace('<small>', '<small class="ldpw-about">'); };
+		var rows = (siteOffer('nameFace') ? about(row(t('Font'), busy(seg('site:nameFace', siteVal('nameFace'), [['menu', t('Sans')], ['titles', t('Serif')]], t('Font'))), esc(t('As in the menu, or as in the post titles')))) : '') +
+			(siteOffer('nameSize') ? row(t('Size'), busy(seg('site:nameSize', siteVal('nameSize'), [['small', t('Small')], ['medium', t('Medium')], ['large', t('Large')]], t('Size')))) : '');
+		return rows ? '<section class="ldpw-dgroup" aria-label="' + esc(t('Site title')) + '">' + gtitle(t('Site title')) + box(rows) + '</section>' : '';
+	}
+	function siteReaderGroup(busy) {
+		if (!siteOffer('readerSide')) return '';
+		return '<section class="ldpw-dgroup" aria-label="' + esc(t('Light and Dark')) + '">' + gtitle(t('Light and Dark')) + box(row(t('Readers see'), busy(seg('site:readerSide', siteVal('readerSide'), [['auto', t('Auto')], ['light', t('Light')], ['dark', t('Dark')]], t('Readers see'))), esc(t('Auto follows each reader’s system'))).replace('<small>', '<small class="ldpw-about">')) + '</section>';
+	}
+	function siteShowGroup(busy) {
+		var rows = SITE_ROWS.map(function (x) {
+			return siteOffer(x[0]) ? row(t(x[1]), busy(seg('site:' + x[0], siteVal(x[0]), [['hide', t('Off')], ['show', t('On')]], t(x[1])).replace('class="ldpw-seg"', 'class="ldpw-seg ldpw-onoff"')), esc(t(x[2]))).replace('<small>', '<small class="ldpw-about">') : '';
+		}).join('');
+		return rows ? '<section class="ldpw-dgroup" aria-label="' + esc(t('Show on the Site')) + '">' + gtitle(t('Show on the Site')) + box(rows) + '</section>' : '';
 	}
 	function asReaderUrl() {
 		var u = new URL(window.location.href); u.hash = '';
@@ -1296,7 +1335,8 @@
 		var grp = function (name, rows) { return rows ? '<section class="ldpw-dgroup" aria-label="' + esc(name) + '">' + (name ? gtitle(name) : '') + box(rows).replace(/<small>/g, '<small class="ldpw-about">') + '</section>' : ''; };
 		var door = (dockOn && dkFrame ? (function () { try { return dkFrame.contentDocument; } catch (e) { return null; } }()) : null) || document, dd = door.querySelector('.architrave-panel-opener');
 		var kept = !auto && dd && /^(menu|slot)$/.test(dd.getAttribute('data-docked') || ''); 
-		var out = grp('', row(t('Visible to'), seg('who', bt.who, [['everyone', t('Everyone')], ['me', t('Only me')]], t('Who sees the button'))) +
+		var gone = siteOffer('showSettings') && siteOffer('showSettings').value === 'hide', rest = function (h) { return gone ? h.replace(/<button type="button" role="radio"/g, '<button type="button" role="radio" disabled') : h; };
+		var out = (gone ? '<p class="ldpw-hint ldpw-gnote">' + esc(t('Hidden from readers on the Layout page.')) + '</p>' : '') + grp('', row(t('Visible to'), rest(seg('who', gone ? 'me' : bt.who, [['everyone', t('Everyone')], ['me', t('Only me')]], t('Who sees the button')))) +
 				row(t('Placement'), seg('bplace', auto ? 'menu' : 'float', [['menu', t('Automatic')], ['float', t('Floating')]], t('Placement'))) + map) +
 			grp(t('Look'), auto ? 
 				(inMenu ? bSwitch('icon', 'Show icon', bt.icon !== false, false, t('Beside the name in the menu')) : '') + (inMenu && bt.icon === false ? '' : bPop('glyph', 'Icon', bt)) + nameRow(bt) :
@@ -1570,6 +1610,7 @@
 	var cmd = null; 
 	var SEARCH_ALSO = {
 		'Position@site-layout': 'navigation menu sidebar left right top bottom bar rail', 
+		'Font@site-layout': 'site title name logo font typeface sans serif', 'Size@site-layout': 'site title name logo font size bigger smaller',
 		'Search@site-layout': 'search field search box find start end site name more',
 		'Text edge': 'justified text justify justification hyphens hyphenation hyphenate ragged alignment',
 		'Opening paragraph': 'drop cap dropcap initial letter cap lines first paragraph big first paragraph opening sentence lead',
@@ -2205,7 +2246,7 @@
 				(pv ? '<button type="button" class="ldpw-blue" data-act="endpreview" data-f="act:endpreview">' + esc(t('Done')) + '</button>' : '') + (phone() && !pv ? shut : '') + '</div>' : '') + 
 				(pv ? '<p class="ldpw-rw-pvnote">' + esc(t('Your choices won\'t be saved.')) + '</p>' : '') +
 			'<div class="ldpw-scroll">' +
-				'<p class="ldpw-rw-group">' + esc(t('Appearance')) + '</p>' + looks +
+				(r.oneSide && r.oneSide() ? '' : '<p class="ldpw-rw-group">' + esc(t('Appearance')) + '</p>' + looks) + 
 				'<p class="ldpw-rw-group">' + esc(t('Text size')) + (sizeAway ? '<button type="button" class="ldpw-rw-sizename is-away" data-rrest="1" data-f="rsize:0" aria-label="' + esc(t('Reset text size')) + '" title="' + esc(t('Reset text size')) + '">' + esc(sizeName) + '</button>' : '<span class="ldpw-rw-sizename" data-rname>' + esc(sizeName) + '</span>') + '</p>' + stepper +
 				(phone() && window.architraveTopBar ? '<p class="ldpw-rw-group">' + esc(t('Top bar')) + '</p><div class="ldpw-rw-looks ldpw-rw-two" role="radiogroup" aria-label="' + esc(t('Top bar')) + '">' + [['hide', t('Hide on scroll')], ['show', t('Always show')]].map(function (o) {
 					var on = o[0] === window.architraveTopBar.get();
@@ -2439,7 +2480,7 @@
 		}
 		if (narrow !== wasNarrow) { applyPrefs(); if (win.querySelector('.ldpw-bar')) setTimeout(function () { if (win) render(); }, 0); } 
 		if (RD()) {
-			var rFoot = door && door.closest ? door.closest('.rail-foot') : null, more = rFoot ? rFoot.querySelector('.rail-more-trigger') : null;
+			var rFoot = door && door.closest ? door.closest('.rail-foot') : null, more = rFoot ? rFoot.querySelector(rFoot.classList.contains('has-search') ? '.sidebar-search' : '.rail-more-trigger') : null; 
 			var mb = more && more.getClientRects().length ? more.getBoundingClientRect() : null, bc = document.body.classList;
 			var inBar = bc.contains('has-frame') && (bc.contains('nav-top') || bc.contains('nav-bottom')), gap = inBar ? 4 : 8, rw = 259, aTop = r.top, aBot = r.bottom;
 			if (mb && !inBar) { var lf = Math.min(mb.left, r.left); rw = Math.round(Math.max(mb.right, r.right) - lf); left = lf; aTop = mb.top; }
@@ -2543,6 +2584,9 @@
 		['ldp-window', 'ldp-as-reader', 'ldp-try'].forEach(function (k) { u.searchParams.delete(k); });
 		if (navOffer()) u.searchParams.set('nav', navPos()); 
 		if (srchOffer()) u.searchParams.set('ldp-search', srchPos()); 
+		var gone = SITE_ROWS.filter(function (x) { return siteOffer(x[0]); });
+		if (gone.length) u.searchParams.set('ldp-hide', gone.filter(function (x) { return siteVal(x[0]) === 'hide'; }).map(function (x) { return siteOffer(x[0]).key; }).join()); 
+		var pair = namePair(); if (pair) ['nameFace', 'nameSize'].forEach(function (n) { u.searchParams.set('ldp-' + siteOffer(n).key, pair[n]); });
 		u.searchParams.set('ldp-dock', '1'); return u.toString();
 	}
 	function dockBuild() {
@@ -2815,7 +2859,7 @@
 	}
 	function dockSpares() {
 		if (!dockOn || !dkReady || !open || current().id !== SITE_LAYOUT) return;
-		var sp = srchPos(); dkFrames.filter(function (f) { return f !== dkFrame && f._pos.split('|')[1] !== sp; }).forEach(dockDrop); 
+		var sp = placeRest(); dkFrames.filter(function (f) { return f !== dkFrame && f._pos.slice(f._pos.indexOf('|') + 1) !== sp; }).forEach(dockDrop); 
 		if (dkFrames.some(function (f) { return f !== dkFrame && !f._there; })) return;
 		var next = navOffer().choices.filter(function (c) { return !navBad[placeKey(c.id)] && !dkFrames.some(function (f) { return f._pos === placeKey(c.id); }); })[0]; 
 		if (next) dockSpare(next.id);
@@ -3430,6 +3474,7 @@
 			else if (sg === 'align') s.setType(role, 'align', v);
 			else if (sg === 'sitenav') navTake(v); 
 			else if (sg === 'sitesearch') srchTake(v);
+			else if (sg.indexOf('site:') === 0) siteTake(sg.slice(5), v); 
 			render('[data-seg="' + sg + '"][data-v="' + v + '"]'); return;
 		}
 		if (b.hasAttribute('data-set')) {

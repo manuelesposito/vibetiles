@@ -788,6 +788,12 @@ function architrave_panel_button_settings() {
 	return array_merge( array( 'icon' => true, 'label' => '', 'show' => 'hover', 'corners' => 'site', 'glyph' => 'sliders' ), $bt );
 }
 
+function architrave_panel_button_gone() {
+	$bt = architrave_panel_button_settings();
+	return ( 'me' === $bt['who'] && ! current_user_can( 'edit_theme_options' ) )
+		|| ( ! architrave_panel_is_guest() && function_exists( 'architrave_settings_shown' ) && ! architrave_settings_shown() );
+}
+
 function architrave_panel_door_glyph() {
 	$bt = architrave_panel_button_settings();
 	switch ( isset( $bt['glyph'] ) ? $bt['glyph'] : 'sliders' ) {
@@ -814,9 +820,8 @@ function architrave_panel_door_styles() {
 	}
 	wp_register_style( 'architrave-panel-door', false, $deps, architrave_panel_asset_version( 'assets/css/door.css' ) );
 	wp_enqueue_style( 'architrave-panel-door' );
-	$bt = architrave_panel_button_settings();
 
-	if ( 'me' === $bt['who'] && ! current_user_can( 'edit_theme_options' ) ) {
+	if ( architrave_panel_button_gone() ) {
 		wp_add_inline_style( 'architrave-panel-door', '[data-reading-panel-open]{display:none!important}.paper-stack-item:has(> .rail-reading-btn){display:none}' );
 		return;
 	}
@@ -841,7 +846,7 @@ function architrave_panel_guest_button() {
 	$bt      = architrave_panel_button_settings();
 	$bt_word = '' !== $bt['label'] ? $bt['label'] : __( 'Vibetiles', 'vibetiles' );
 
-	if ( 'me' === $bt['who'] && ! current_user_can( 'edit_theme_options' ) ) {
+	if ( architrave_panel_button_gone() ) {
 		return;
 	}
 	?>

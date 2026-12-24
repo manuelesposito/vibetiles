@@ -46,6 +46,13 @@
 		var x = H.siteOption(name); if (!x) return Promise.reject(new Error('not offered'));
 		return askKept().then(function (j) { return j[x.key]; });
 	};
+	H.askSiteOptions = function () {
+		return askKept().then(function (j) {
+			var out = {};
+			Object.keys(window.architraveHostOptions || {}).forEach(function (n) { var x = n !== 'frame' && H.siteOption(n); if (x) out[n] = j[x.key]; });
+			return out;
+		});
+	};
 	H.setSiteOptions = function (vals) {
 		var o = window.architraveHostOptions, names = Object.keys(vals || {}), body = {}, xs = {};
 		if (!o || !o.url || !names.length) return Promise.reject(new Error('not offered'));

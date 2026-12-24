@@ -4,7 +4,7 @@ Tags: style sharing, typography, fonts, dark mode, styles
 Requires at least: 6.6
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.59.3
+Stable tag: 0.60.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -58,7 +58,7 @@ No other outside service is used. The plugin has no analytics, no accounts and i
 
 = Does it work with my theme? =
 
-The panel is at home in Architrave, the block theme it was made with, which will soon be available for free on wordpress.org. On other block themes it is tested on Twenty Twenty-Five. It should work on other themes too; if something does not look right on yours, please tell us in the support forum.
+The panel is at home in Architrave, the block theme it was made with, which is free on wordpress.org. On other block themes it is tested on Twenty Twenty-Five. It should work on other themes too; if something does not look right on yours, please tell us in the support forum.
 
 = Will it change how my site looks the moment I activate it? =
 
@@ -107,6 +107,12 @@ The bundled fonts are under the SIL Open Font License 1.1; each one's licence is
 6. On a phone the panel is a sheet from below.
 
 == Changelog ==
+
+= 0.60.0 =
+
+* With the Architrave theme 1.7.0 and its frame on, the Layout page can show or hide the search, Settings, the share buttons, comments, the Contents button, the focus button, the author, the previous and next post, and Jetpack's related posts.
+* With the Architrave theme 1.7.0 and its frame on, the Layout page can set the site title's font and size.
+* With the Architrave theme 1.7.0 and its frame on, the Layout page can set what readers see: light, dark, or their own system's choice.
 
 = 0.59.3 =
 

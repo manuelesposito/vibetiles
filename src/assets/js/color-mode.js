@@ -161,6 +161,24 @@
 		}
 	}
 
+	/* ONE SIDE FOR EVERY READER (2026-12-23, inc/reader-side.php): the owner's Light or Dark comes before the reader's kept
+	   choice, which is left as it is and counts again on Automatic. The owner with Vibetiles may look at the other side:
+	   that look is this browser tab's (sessionStorage) and never a kept choice. */
+	var LOOK_KEY = 'architrave-side-look', MAY_LOOK = !!window.architraveSideLook;
+	var FIXED = window.architraveFixedSide === 'light' || window.architraveFixedSide === 'dark' ? window.architraveFixedSide : '';
+	var sideLook = '';
+	if (MAY_LOOK) { try { sideLook = sessionStorage.getItem(LOOK_KEY) || ''; } catch (e) { /* storage is blocked */ } }
+	if (Modes.sides.indexOf(sideLook) === -1) sideLook = '';
+	function keepLook(v) {
+		sideLook = v;
+		try { if (v) sessionStorage.setItem(LOOK_KEY, v); else sessionStorage.removeItem(LOOK_KEY); } catch (e) { /* storage is blocked */ }
+	}
+	if (sideLook && sideLook === FIXED) keepLook(''); /* the site says so itself now */
+	/* the side without the owner's word: the kept choice, else a first visit's */
+	function ownSide() {
+		return Modes.sides.indexOf(storedSide) !== -1 ? storedSide : (window.architravePanelHostSide && Modes.sides.indexOf(window.architravePanelHostSide) !== -1 ? window.architravePanelHostSide : (Modes.sides.indexOf('auto') !== -1 ? 'auto' : sidesInOrder()[0]));
+	}
+
 	/* THE DEFAULT IS THE FIRST THING ON THE CONTROL, and it is written that way
 	   rather than as the word "persona" — a default typed twice is a default
 	   that can disagree with itself, and the one thing a reader arriving with no
@@ -176,7 +194,7 @@
 		palette: paletteOf(storedPalette) && SHOWN.indexOf(storedPalette) !== -1 ? storedPalette : palettesInOrder()[0].id,
 		/* A FIRST VISIT FOLLOWS THE SYSTEM AGAIN (Manuel, 2026-10-11: "The standard or the default should be auto for readers in the Vibetiles panel, not light or dark mode... I think right now it's dark. Set it to auto"). 1.3.269 had made it dark on his word of 2026-09-19; this takes that back. The side is the reader's and not a style's, so one default covers every tile: System, the control's first entry. A stored choice still wins. */
 		/* ON SOMEBODY ELSE'S THEME A FIRST VISIT IS ON THAT THEME'S SIDE (0.11.47, Manuel on Ollie, 2026-09-24: the page was white and the panel on it dark). The plugin prints the side the theme is on; Architrave prints nothing and follows the system. */
-		side: Modes.sides.indexOf(storedSide) !== -1 ? storedSide : (window.architravePanelHostSide && Modes.sides.indexOf(window.architravePanelHostSide) !== -1 ? window.architravePanelHostSide : (Modes.sides.indexOf('auto') !== -1 ? 'auto' : sidesInOrder()[0]))
+		side: sideLook || FIXED || ownSide()
 	};
 
 	/* FOLLOW, DON'T JUST APPLY. A page that only applies once is right when it
@@ -229,6 +247,7 @@
 	}
 
 	var initial = paint();
+	window.architraveSideNow = function () { return state.side; }; /* the side pressed now, wherever it is kept (presets.js, Undo) */
 
 	// The More menu. It pops ABOVE its trigger, so it closes on Escape with focus
 	// returning to the trigger, and on a click outside — the same dismissal
@@ -364,6 +383,11 @@
 						if (e.pointerType !== 'mouse' || !mouseDesk.matches) return;
 						window.clearTimeout(leaveT);
 						if (el !== trigger || isOpen()) return;
+						/* THE RAIL CAME TO THE POINTER, not the pointer to More: the
+						   focus button rests where More returns, so switching the mode
+						   off opened this menu by itself (2026-12-23). While the rail
+						   slides an enter does not count; a press still opens it. */
+						if (document.documentElement.hasAttribute('data-focus-motion')) return;
 						window.clearTimeout(enterT);
 						enterT = window.setTimeout(function () {
 							if (isOpen()) return;
@@ -462,6 +486,7 @@
 		}
 
 		function sideSegment(n) {
+			if (FIXED && !MAY_LOOK) return ''; /* one side for every reader: nothing to choose */
 			var id = 'quire-modes-side-title' + (n ? '-' + n : ''); /* one id per host: the rail and the phone menu both render this (the audit, 2026-09-13) */
 			return sectionHead(id, 'Mode') +
 				'<div class="side-row">' +
@@ -505,6 +530,13 @@
 		   all three are one line saying one thing. */
 		document.querySelectorAll('[data-quire-modes="palette"]').forEach(function (host, i) {
 			host.innerHTML = sideSegment(i) + paletteRows(i);
+			/* ONE SIDE FOR EVERY READER AND ONE ROOM (2026-12-24): nothing to choose, so the row that opens this menu goes too. */
+			if (!host.innerHTML) {
+				var sub = host.getAttribute('data-modal-sub');
+				var row = sub ? document.querySelector('[data-branch="' + sub + '"][aria-haspopup]') : host.previousElementSibling;
+				if (row && row.hasAttribute('data-branch')) (row.parentElement.tagName === 'LI' ? row.parentElement : row).style.display = 'none';
+				return;
+			}
 			/* THE WORDS GO IN AS TEXT (1.5.32, the wordpress.org review): the
 			   site's translations and the registry's names are set through
 			   textContent, never parsed as HTML. */
@@ -762,7 +794,8 @@
 				if (sideBtn) state.side = sideBtn.getAttribute('data-side');
 				else state.palette = paletteBtn.getAttribute('data-palette');
 				store(PALETTE_KEY, state.palette);
-				store(SIDE_KEY, state.side);
+				if (sideBtn && MAY_LOOK && (FIXED || sideLook)) keepLook(state.side);
+				else if (!FIXED && !sideLook) store(SIDE_KEY, state.side);
 				paint();
 				paintControls();
 			}
@@ -787,5 +820,11 @@
 		   second writer of a preference the new pair owns — the exact shape of
 		   bug the registry exists to prevent, one level up. */
 		void initial;
+		/* WHAT READERS WILL SEE, LOOKED AT BEFORE IT IS SAVED (Vibetiles' Layout tab): light or dark is this tab's look; auto takes
+		   the look off again. Nothing is kept as a choice. */
+		if (MAY_LOOK) window.architraveShowSide = function (v) {
+			if (v === 'light' || v === 'dark') { keepLook(v); state.side = v; } else { keepLook(''); if (Modes.sides.indexOf(stored(SIDE_KEY)) !== -1) storedSide = stored(SIDE_KEY); state.side = ownSide(); }
+			paint(); paintControls();
+		};
 	});
 })();

@@ -51,6 +51,14 @@
 		var x = H.siteOption(name); if (!x) return Promise.reject(new Error('not offered'));
 		return askKept().then(function (j) { return j[x.key]; });
 	};
+	/* every site option the theme offers, in one question: { navPosition: 'left', showShare: 'hide', … } */
+	H.askSiteOptions = function () {
+		return askKept().then(function (j) {
+			var out = {};
+			Object.keys(window.architraveHostOptions || {}).forEach(function (n) { var x = n !== 'frame' && H.siteOption(n); if (x) out[n] = j[x.key]; });
+			return out;
+		});
+	};
 	/* SEVERAL AT ONCE, ONE QUESTION (2026-12-21, Codex: the navigation kept and the search not left the page half old):
 	   { navPosition: 'top', navSearch: 'start' }; the site keeps all of them or none */
 	H.setSiteOptions = function (vals) {

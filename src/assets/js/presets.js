@@ -2894,7 +2894,7 @@
 		} catch (e) { /* left as stored: read as before */ }
 		stepsNew = true;
 	})();
-	function storedSide() { try { return localStorage.getItem('quire-side') || ''; } catch (e) { return ''; } } /* not `sideNow`: a variable of that name further down in this file shadowed the function, every save threw inside its own try, and nothing the panel changed was kept (caught by the undo test before it shipped) */
+	function storedSide() { if (window.architraveFixedSide && window.architraveSideNow) return window.architraveSideNow(); /* one side for every reader: the look is the tab's, not a kept choice */ try { return localStorage.getItem('quire-side') || ''; } catch (e) { return ''; } } /* not `sideNow`: a variable of that name further down in this file shadowed the function, every save threw inside its own try, and nothing the panel changed was kept (caught by the undo test before it shipped) */
 	/* WHAT A STEP CHANGED, so Undo can say it (2026-09-23, Apple's "Undo Typing"):
 	   the first key of this style's tweaks that differs, a role's id when it was
 	   a role, else the key itself. */
@@ -5790,7 +5790,7 @@
 			undoing = true;
 			var s = landStep(h);
 			if (s) { apply(s, wanted(s)); applyRoles(); }
-			if (h.side && h.side !== storedSide()) press('[data-quire-modes="palette"] [data-side="' + h.side + '"]');
+			if (h.side && h.side !== storedSide() && !window.architraveFixedSide /* one side for every reader: a step from before it does not turn the page */) press('[data-quire-modes="palette"] [data-side="' + h.side + '"]');
 			undoing = false; lastPush = 0; keepHistory(); siteSaveSoon(s && s.site ? s.id : current); /* the step's style by name: apply() puts it on inside a view transition, a moment after this line (review 9 #4) */
 			mark();
 			return true;
@@ -5803,7 +5803,7 @@
 			undoing = true;
 			var s = landStep(h);
 			if (s) { apply(s, wanted(s)); applyRoles(); }
-			if (h.side && h.side !== storedSide()) press('[data-quire-modes="palette"] [data-side="' + h.side + '"]');
+			if (h.side && h.side !== storedSide() && !window.architraveFixedSide /* one side for every reader: a step from before it does not turn the page */) press('[data-quire-modes="palette"] [data-side="' + h.side + '"]');
 			undoing = false; lastPush = 0; keepHistory(); siteSaveSoon(s && s.site ? s.id : current); /* the step's style by name: apply() puts it on inside a view transition, a moment after this line (review 9 #4) */
 			mark();
 			return true;

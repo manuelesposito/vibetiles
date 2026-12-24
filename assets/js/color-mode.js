@@ -87,10 +87,24 @@
 		}
 	}
 	
+	var LOOK_KEY = 'architrave-side-look', MAY_LOOK = !!window.architraveSideLook;
+	var FIXED = window.architraveFixedSide === 'light' || window.architraveFixedSide === 'dark' ? window.architraveFixedSide : '';
+	var sideLook = '';
+	if (MAY_LOOK) { try { sideLook = sessionStorage.getItem(LOOK_KEY) || ''; } catch (e) {  } }
+	if (Modes.sides.indexOf(sideLook) === -1) sideLook = '';
+	function keepLook(v) {
+		sideLook = v;
+		try { if (v) sessionStorage.setItem(LOOK_KEY, v); else sessionStorage.removeItem(LOOK_KEY); } catch (e) {  }
+	}
+	if (sideLook && sideLook === FIXED) keepLook(''); 
+	function ownSide() {
+		return Modes.sides.indexOf(storedSide) !== -1 ? storedSide : (window.architravePanelHostSide && Modes.sides.indexOf(window.architravePanelHostSide) !== -1 ? window.architravePanelHostSide : (Modes.sides.indexOf('auto') !== -1 ? 'auto' : sidesInOrder()[0]));
+	}
+	
 	var state = {
 		palette: paletteOf(storedPalette) && SHOWN.indexOf(storedPalette) !== -1 ? storedPalette : palettesInOrder()[0].id,
 		
-		side: Modes.sides.indexOf(storedSide) !== -1 ? storedSide : (window.architravePanelHostSide && Modes.sides.indexOf(window.architravePanelHostSide) !== -1 ? window.architravePanelHostSide : (Modes.sides.indexOf('auto') !== -1 ? 'auto' : sidesInOrder()[0]))
+		side: sideLook || FIXED || ownSide()
 	};
 	
 	function tellBrowser() {
@@ -125,6 +139,7 @@
 		return applied;
 	}
 	var initial = paint();
+	window.architraveSideNow = function () { return state.side; }; 
 	document.addEventListener('DOMContentLoaded', function () {
 		var trigger = document.querySelector('.rail-more-trigger');
 		var menu = document.getElementById('rail-more-menu');
@@ -202,6 +217,7 @@
 						if (e.pointerType !== 'mouse' || !mouseDesk.matches) return;
 						window.clearTimeout(leaveT);
 						if (el !== trigger || isOpen()) return;
+						if (document.documentElement.hasAttribute('data-focus-motion')) return;
 						window.clearTimeout(enterT);
 						enterT = window.setTimeout(function () {
 							if (isOpen()) return;
@@ -264,6 +280,7 @@
 				'</div>';
 		}
 		function sideSegment(n) {
+			if (FIXED && !MAY_LOOK) return ''; 
 			var id = 'quire-modes-side-title' + (n ? '-' + n : ''); 
 			return sectionHead(id, 'Mode') +
 				'<div class="side-row">' +
@@ -292,6 +309,12 @@
 		
 		document.querySelectorAll('[data-quire-modes="palette"]').forEach(function (host, i) {
 			host.innerHTML = sideSegment(i) + paletteRows(i);
+			if (!host.innerHTML) {
+				var sub = host.getAttribute('data-modal-sub');
+				var row = sub ? document.querySelector('[data-branch="' + sub + '"][aria-haspopup]') : host.previousElementSibling;
+				if (row && row.hasAttribute('data-branch')) (row.parentElement.tagName === 'LI' ? row.parentElement : row).style.display = 'none';
+				return;
+			}
 			host.querySelectorAll('[data-t]').forEach(function (el) { el.textContent = t(el.getAttribute('data-t')); });
 			host.querySelectorAll('[data-sides] [data-side]').forEach(function (b) { b.textContent = sideLabel(b.getAttribute('data-side')); });
 			host.querySelectorAll('[data-palette]').forEach(function (b) {
@@ -399,7 +422,8 @@
 				if (sideBtn) state.side = sideBtn.getAttribute('data-side');
 				else state.palette = paletteBtn.getAttribute('data-palette');
 				store(PALETTE_KEY, state.palette);
-				store(SIDE_KEY, state.side);
+				if (sideBtn && MAY_LOOK && (FIXED || sideLook)) keepLook(state.side);
+				else if (!FIXED && !sideLook) store(SIDE_KEY, state.side);
 				paint();
 				paintControls();
 			}
@@ -410,5 +434,9 @@
 		});
 		
 		void initial;
+		if (MAY_LOOK) window.architraveShowSide = function (v) {
+			if (v === 'light' || v === 'dark') { keepLook(v); state.side = v; } else { keepLook(''); if (Modes.sides.indexOf(stored(SIDE_KEY)) !== -1) storedSide = stored(SIDE_KEY); state.side = ownSide(); }
+			paint(); paintControls();
+		};
 	});
 })();

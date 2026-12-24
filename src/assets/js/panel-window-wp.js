@@ -90,6 +90,7 @@
 	var style = {
 		/* The owner's view, not the style: which side the page shows (the reader's own choice). */
 		view: function () { var b = document.querySelector(PALETTE + '[data-side][aria-pressed="true"]'); return b ? b.getAttribute('data-side') : 'auto'; },
+		showSide: function (v) { if (window.architraveShowSide) window.architraveShowSide(v); }, /* what readers will see, looked at in this tab (the theme's color-mode.js) */
 		setView: function (v) { press(PALETTE + '[data-side="' + v + '"]'); },
 		side: side,
 		name: function () { var c = currentStyle(); return c ? c.label : ''; },
@@ -490,6 +491,7 @@
 			sizes: function () { var R = window.QuireReading; return R ? R.ids : []; },
 			size: function () { var R = window.QuireReading; return R ? (root.getAttribute(R.attribute) || 'default') : 'default'; },
 			sizeName: function (id) { var R = window.QuireReading, x = R && R.steps ? R.steps.filter(function (y) { return y.id === id; })[0] : null; return x ? x.label : ''; }, /* the step's own name, Tiny … Huge (the Aa window's) */
+			oneSide: function () { return !!window.architraveFixedSide; }, /* the owner gives every reader one side (Architrave, inc/reader-side.php) */
 			sizeRest: function () { var R = window.QuireReading; if (!R) return ''; var own = root.getAttribute('data-reading-base'); return own && R.ids.indexOf(own) !== -1 ? own : R.ids.indexOf('default') !== -1 ? 'default' : R.default; }, /* the style's own size (review 15 #3: a published style's reading step, presets.js data-reading-base), else the site's as reading-scale.js names it */
 			setSize: function (id) { press('[data-quire-reading] [data-reading-step="' + id + '"]'); },
 			side: function () { var b = document.querySelector(PALETTE + '[data-side][aria-pressed="true"]'); return b ? b.getAttribute('data-side') : 'auto'; },

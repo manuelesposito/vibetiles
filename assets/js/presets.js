@@ -1811,7 +1811,7 @@
 		} catch (e) {  }
 		stepsNew = true;
 	})();
-	function storedSide() { try { return localStorage.getItem('quire-side') || ''; } catch (e) { return ''; } } 
+	function storedSide() { if (window.architraveFixedSide && window.architraveSideNow) return window.architraveSideNow();  try { return localStorage.getItem('quire-side') || ''; } catch (e) { return ''; } } 
 	function changedKey(wasText, nextText) {
 		var a, b;
 		try { a = (JSON.parse(wasText || '{}') || {})[current] || {}; b = (JSON.parse(nextText || '{}') || {})[current] || {}; } catch (e) { return ''; }
@@ -3899,7 +3899,7 @@
 			undoing = true;
 			var s = landStep(h);
 			if (s) { apply(s, wanted(s)); applyRoles(); }
-			if (h.side && h.side !== storedSide()) press('[data-quire-modes="palette"] [data-side="' + h.side + '"]');
+			if (h.side && h.side !== storedSide() && !window.architraveFixedSide ) press('[data-quire-modes="palette"] [data-side="' + h.side + '"]');
 			undoing = false; lastPush = 0; keepHistory(); siteSaveSoon(s && s.site ? s.id : current); 
 			mark();
 			return true;
@@ -3912,7 +3912,7 @@
 			undoing = true;
 			var s = landStep(h);
 			if (s) { apply(s, wanted(s)); applyRoles(); }
-			if (h.side && h.side !== storedSide()) press('[data-quire-modes="palette"] [data-side="' + h.side + '"]');
+			if (h.side && h.side !== storedSide() && !window.architraveFixedSide ) press('[data-quire-modes="palette"] [data-side="' + h.side + '"]');
 			undoing = false; lastPush = 0; keepHistory(); siteSaveSoon(s && s.site ? s.id : current); 
 			mark();
 			return true;

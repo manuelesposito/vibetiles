@@ -18,8 +18,9 @@
 		if (row) row.click();
 	}
 	
-	var FOCUS_KEY = 'architrave-focus', FOCUS_RESTORE = 'architrave-focus-restore';
+	var FOCUS_KEY = 'architrave-focus', FOCUS_RESTORE = 'architrave-focus-restore', FOCUS_RAIL = 'architrave-focus-rail';
 	function focusOn() {
+		if (window.architraveNoFocus) return false; 
 		try { return localStorage.getItem(FOCUS_KEY) === 'on'; } catch (e) { return false; }
 	}
 	function applyFocus() {
@@ -51,17 +52,19 @@
 			try { if (on) localStorage.setItem(FOCUS_KEY, 'on'); else localStorage.removeItem(FOCUS_KEY); } catch (e) {  }
 			var commentsOut = root.hasAttribute('data-comments-open');
 			if (on) {
-				try { sessionStorage.setItem(FOCUS_RESTORE, (railOut ? 'rail ' : '') + (commentsOut ? 'comments' : '')); } catch (e) {  }
+				try { sessionStorage.setItem(FOCUS_RESTORE, commentsOut ? 'comments' : ''); } catch (e) {  }
+				try { if (railOut) localStorage.setItem(FOCUS_RAIL, 'on'); else localStorage.removeItem(FOCUS_RAIL); } catch (e) {  }
 				root.setAttribute('data-focus-pressing', '');
 				if (railOut) press('.rail-collapse-btn');
 				if (commentsOut) press('.comments-open-btn');
 				root.removeAttribute('data-focus-pressing');
 				if (window.ArchitraveReadingPanel) window.ArchitraveReadingPanel.close();
 			} else {
-				var back = '';
+				var back = '', railBack = false;
 				try { back = sessionStorage.getItem(FOCUS_RESTORE) || ''; sessionStorage.removeItem(FOCUS_RESTORE); } catch (e) {  }
+				try { railBack = localStorage.getItem(FOCUS_RAIL) === 'on'; localStorage.removeItem(FOCUS_RAIL); } catch (e) {  }
 				root.setAttribute('data-focus-pressing', '');
-				if (/rail/.test(back) && root.hasAttribute('data-rail-collapsed')) press('.rail-expand-btn');
+				if (railBack && root.hasAttribute('data-rail-collapsed')) press('.rail-expand-btn');
 				if (/comments/.test(back) && !root.hasAttribute('data-comments-open')) press('.comments-open-btn');
 				root.removeAttribute('data-focus-pressing');
 				void root.offsetWidth;

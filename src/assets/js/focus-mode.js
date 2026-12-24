@@ -30,8 +30,9 @@
 	   but its own, the comments door and the corner are gone; the rail folds
 	   and the comments close on the press, and the rail comes back on the
 	   press off if this press folded it. Rests off. */
-	var FOCUS_KEY = 'architrave-focus', FOCUS_RESTORE = 'architrave-focus-restore';
+	var FOCUS_KEY = 'architrave-focus', FOCUS_RESTORE = 'architrave-focus-restore', FOCUS_RAIL = 'architrave-focus-rail';
 	function focusOn() {
+		if (window.architraveNoFocus) return false; /* the owner took the button away (functions.php) */
 		try { return localStorage.getItem(FOCUS_KEY) === 'on'; } catch (e) { return false; }
 	}
 	function applyFocus() {
@@ -100,7 +101,11 @@
 			var commentsOut = root.hasAttribute('data-comments-open');
 			if (on) {
 				/* What this press folds comes back on the press off: the rail, the comments (Manuel, 2026-09-14). */
-				try { sessionStorage.setItem(FOCUS_RESTORE, (railOut ? 'rail ' : '') + (commentsOut ? 'comments' : '')); } catch (e) { /* nothing to restore then */ }
+				try { sessionStorage.setItem(FOCUS_RESTORE, commentsOut ? 'comments' : ''); } catch (e) { /* nothing to restore then */ }
+				/* The rail's half is kept in one place, and as long as the mode itself is: the mode outlives the
+				   tab (localStorage), and pressed off in a new one the rail stayed folded
+				   (2026-12-23). The comments stay this tab's, they belong to the page open here. */
+				try { if (railOut) localStorage.setItem(FOCUS_RAIL, 'on'); else localStorage.removeItem(FOCUS_RAIL); } catch (e) { /* as above */ }
 				/* The presses below are the FOCUS press's: rail-collapse.js and
 				   comments-side.js read this flag and leave the pace to it. */
 				root.setAttribute('data-focus-pressing', '');
@@ -109,10 +114,11 @@
 				root.removeAttribute('data-focus-pressing');
 				if (window.ArchitraveReadingPanel) window.ArchitraveReadingPanel.close();
 			} else {
-				var back = '';
+				var back = '', railBack = false;
 				try { back = sessionStorage.getItem(FOCUS_RESTORE) || ''; sessionStorage.removeItem(FOCUS_RESTORE); } catch (e) { /* as above */ }
+				try { railBack = localStorage.getItem(FOCUS_RAIL) === 'on'; localStorage.removeItem(FOCUS_RAIL); } catch (e) { /* as above */ }
 				root.setAttribute('data-focus-pressing', '');
-				if (/rail/.test(back) && root.hasAttribute('data-rail-collapsed')) press('.rail-expand-btn');
+				if (railBack && root.hasAttribute('data-rail-collapsed')) press('.rail-expand-btn');
 				if (/comments/.test(back) && !root.hasAttribute('data-comments-open')) press('.comments-open-btn');
 				root.removeAttribute('data-focus-pressing');
 				/* A STYLE PASS BETWEEN (Manuel, 2026-09-15: the corner square "is

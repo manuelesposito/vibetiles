@@ -2719,7 +2719,7 @@ html:root[data-interface-colour] :is(.sidebar-column, .mobile-panel) :is(.wp-blo
 	font-size: max(var(--text-floor-ui), calc(var(--text-base) * var(--ui-size, 1)));
 }
 @media (min-width: 1010px) {
-	:root:is([data-ui-size], [data-ui-members]) :is(body.has-frame .comments-open-btn, body.has-frame .comments-close-btn, body.has-frame .comments-closed-mark) {
+	:root:is([data-ui-size], [data-ui-members]) :is(body.has-frame .comments-open-btn, body.has-frame .comments-close-btn) {
 		font-size: max(var(--text-floor-ui), calc(var(--text-sm-contextual) * var(--ui-size, 1)));
 	}
 	:root:is([data-ui-size], [data-ui-members]) body.has-frame .comments-count {

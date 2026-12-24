@@ -746,8 +746,15 @@
 	   theme, its frame off, a visitor trying the window) there is no tab. `site-layout`, not `layout`: that word is the old
 	   style section's (Codex). A PICK IS A LOOK, SAVE PUTS IT ON THE SITE: the preview is asked for the page with ?nav= and shows
 	   it there; readers see nothing until Save. The pick waits through a reload of the tab. */
-	var SITE_LAYOUT = 'site-layout', NAV_WORD = { left: 'Left', right: 'Right', top: 'Top', bottom: 'Bottom' }, SEARCH_WORD = { start: 'Start', end: 'End' }, NAV_WIDE = 1024; /* the navigation is the phone's under 1010 */
+	var SITE_LAYOUT = 'site-layout', NAV_WORD = { left: 'Left', right: 'Right', top: 'Top', bottom: 'Bottom' }, SEARCH_WORD = { start: 'Start', end: 'End', hidden: 'Hidden' }, NAV_WIDE = 1024; /* the navigation is the phone's under 1010 */
 	var navBusy = false, navStale = false, navAgain = false, navTimer = 0, navPick = null, srchPick = null, navGen = 0;
+	/* WHAT STANDS ON THE SITE (2026-12-23, Manuel: "if someone wants to have a really clean interface"): the theme offers its parts
+	   as Show or Hide (window.architraveHostOptions, ARCHITRAVE_PANEL_HOST 5); an older theme offers none and the group is not drawn.
+	   Picked, previewed and saved with the navigation and the search: one Save for the page. */
+	var SITE_ROWS = [['showSettings', 'Settings button', 'Text size, light and dark; you always keep it'], ['showShare', 'Share buttons', 'Copy URL and .md'], ['showComments', 'Comments', 'Icons, counts, comments and the form'], ['showContents', 'Contents button', 'The list of an article’s headings'], ['showFocus', 'Focus button', 'Hides everything around the text'], ['showAuthor', 'Author', 'Name, picture and bio under a post'], ['showNeighbours', 'Previous and next post', 'The two cards at the end of a post'], ['showRelated', 'Related posts', 'The list from Jetpack under a post']];
+	var SITE_NAMES = SITE_ROWS.map(function (x) { return x[0]; }).concat('readerSide', 'nameFace', 'nameSize'), sitePick = {}; /* readerSide: which side readers see (2026-12-23) */
+	try { sitePick = JSON.parse(sessionStorage.getItem('ldp-site-picks') || '{}') || {}; } catch (e) { sitePick = {}; }
+	function siteKeep() { try { if (Object.keys(sitePick).length) sessionStorage.setItem('ldp-site-picks', JSON.stringify(sitePick)); else sessionStorage.removeItem('ldp-site-picks'); } catch (e) { /* private window */ } }
 	try { navPick = sessionStorage.getItem('ldp-nav-pick'); srchPick = sessionStorage.getItem('ldp-search-pick'); } catch (e) { /* private window */ }
 	function navOffer() {
 		if (!STEP1 || !host || host.reader || RD() || TRY() || !host.siteOption || !host.siteOption('frame')) return null;
@@ -761,10 +768,30 @@
 	function srchOffer() { if (!navOffer()) return null; var o = host.siteOption('navSearch'); return o && o.choices.length > 1 ? o : null; }
 	function srchTry() { var o = srchOffer(); return o && srchPick && srchPick !== o.value && o.choices.some(function (c) { return c.id === srchPick; }) ? srchPick : null; }
 	function srchPos() { var o = srchOffer(); return srchTry() || (o ? o.value : ''); }
-	/* a preview stands for a place of the navigation and of the search together */
-	function placeKey(pos) { return pos + '|' + srchPos(); }
+	function siteOffer(n) { if (!navOffer()) return null; var o = host.siteOption(n); return o && o.choices.length > 1 ? o : null; }
+	function siteTry(n) { var o = siteOffer(n), p = sitePick[n]; return o && p && p !== o.value && o.choices.some(function (c) { return c.id === p; }) ? p : null; }
+	function siteVal(n) { var o = siteOffer(n); return siteTry(n) || (o ? o.value : ''); }
+	var nameMoved = false;
+	/* the title's font and size go out together, as the window shows them: the size at rest depends on the font (2026-12-24) */
+	function namePair() { if (!siteOffer('nameFace') || !siteOffer('nameSize') || !(siteTry('nameFace') || siteTry('nameSize'))) return null; return { nameFace: siteVal('nameFace'), nameSize: siteVal('nameSize') }; }
+	function siteTake(n, v) {
+		var o = siteOffer(n); if (!o || navBusy) return;
+		if (v === o.value) delete sitePick[n]; else sitePick[n] = v;
+		/* the serif starts at Large: at Small its letters are too thin; the sans takes that back, a size the owner presses is the owner's (2026-12-24) */
+		if (n === 'nameSize') nameMoved = false;
+		else if (n === 'nameFace' && siteOffer('nameSize')) {
+			if (v === 'titles' && siteVal('nameSize') === 'small') { sitePick.nameSize = 'large'; nameMoved = true; }
+			else if (v !== 'titles' && nameMoved) { delete sitePick.nameSize; nameMoved = false; }
+		}
+		siteKeep(); if (n === 'readerSide') siteSide(); else navShow();
+	}
+	/* the page and its preview turn to the side readers will see; Automatic gives the owner's own side back. The preview wears the page's side, so nothing is loaded for it */
+	function siteSide() { var s = St(); if (s && s.showSide) { s.showSide(siteVal('readerSide')); if (dkStage) dockSides(); } }
+	/* a preview stands for a place of the navigation, of the search and what stands on the site, together */
+	function placeRest() { return srchPos() + '|' + SITE_ROWS.map(function (x) { return siteVal(x[0]); }).concat(siteVal('nameFace'), siteVal('nameSize')).join(); }
+	function placeKey(pos) { return pos + '|' + placeRest(); }
 	function navKey() { return placeKey(navPos()); }
-	function navPicked() { return !!(navTry() || srchTry()); }
+	function navPicked() { return !!(navTry() || srchTry() || SITE_NAMES.some(siteTry)); }
 	function navShow() { clearTimeout(navTimer); if (dkFrames.some(function (f) { return f._pos === navKey() && f._there; })) dockAsk(); else navTimer = setTimeout(dockAsk, 220); } /* the arrow keys walk past a place without loading it */
 	function navTake(v) {
 		var o = navOffer(); if (!o || navBusy) return;
@@ -783,17 +810,18 @@
 		return '<button type="button" class="ldpw-blue ldpw-commit' + (on || navBusy ? '' : ' is-quiet') + '" data-act="navsave" data-f="act:navsave"' + (on && !navBusy ? '' : ' disabled') + '>' + (on || navBusy ? '' : svg(GLYPH.check)) + esc(navBusy ? t('Saving…') : on ? t('Save') : t('Saved')) + '</button>';
 	}
 	function navSave() {
-		var v = navTry(), w = srchTry(); if ((!v && !w) || navBusy) return;
+		var v = navTry(), w = srchTry(), more = SITE_NAMES.filter(siteTry); if ((!v && !w && !more.length) || navBusy) return;
 		clearTimeout(navTimer); dockAsk(); /* pressed before the preview was asked: it is asked now, or it would go on showing the old place */
 		navBusy = true; navGen++; render(); /* an answer to a question asked before this save no longer counts */
-		var both = {}; if (v) both.navPosition = v; if (w) both.navSearch = w;
+		var both = {}; if (v) both.navPosition = v; if (w) both.navSearch = w; more.forEach(function (n) { both[n] = siteTry(n); }); var pair = namePair(); if (pair) { both.nameFace = pair.nameFace; both.nameSize = pair.nameSize; }
 		host.setSiteOptions(both).then(function (j) { /* one question for both: the site keeps both or neither (Codex) */
 			navBusy = false; navStale = true;
 			/* the site answers with all it keeps: a place saved in another window meanwhile is taken over here too (Codex) */
-			[[navOffer(), j && j[(navOffer() || {}).key]], [srchOffer(), j && j[(srchOffer() || {}).key]]].forEach(function (x) { if (x[0] && x[1] && x[0].value !== x[1] && x[0].choices.some(function (c) { return c.id === x[1]; })) x[0].value = x[1]; });
+			[[navOffer(), j && j[(navOffer() || {}).key]], [srchOffer(), j && j[(srchOffer() || {}).key]]].concat(SITE_NAMES.map(function (n) { var o = siteOffer(n); return [o, o && j && j[o.key]]; })).forEach(function (x) { if (x[0] && x[1] && x[0].value !== x[1] && x[0].choices.some(function (c) { return c.id === x[1]; })) x[0].value = x[1]; });
 			if (dockOn) dockAsk();
 			if (v) { navPick = null; try { sessionStorage.removeItem('ldp-nav-pick'); } catch (e) { /* private window */ } }
 			if (w) { srchPick = null; try { sessionStorage.removeItem('ldp-search-pick'); } catch (e) { /* private window */ } }
+			more.forEach(function (n) { delete sitePick[n]; }); siteKeep();
 			done(t('Saved'));
 			if (dockOn || phone()) render('[data-seg="sitenav"][aria-checked="true"]'); else if (!navAgain) navReload(open); /* closed while it was saving: it stays closed; a phone shows its own menu: there is nothing new to load */
 			if (navAgain) navAsk();
@@ -810,24 +838,25 @@
 	}
 	/* SAVED IN ANOTHER WINDOW OF THIS BROWSER (2026-12-17, Codex): "Saved" here went on naming the place before, and it could not be
 	   chosen again. This window takes the new one over; its page is read again when it next comes into sight. */
-	window.addEventListener('storage', function (e) { if ((e.key === 'ldp-site-navPosition' || e.key === 'ldp-site-navSearch') && e.newValue) { if (navBusy) navAgain = true; else navAsk(); } });
+	window.addEventListener('storage', function (e) { if (/^ldp-site-(nav|show|reader|name)/.test(e.key || '') && e.newValue) { if (navBusy) navAgain = true; else navAsk(); } });
 	/* saved elsewhere after this page was read, before its window was first opened */
-	try { if (['navPosition', 'navSearch'].some(function (k) { return +(localStorage.getItem('ldp-site-' + k) || '').split('|')[1] > performance.timeOrigin; })) setTimeout(navAsk, 600); } catch (e) { /* private window */ }
+	try { if (['navPosition', 'navSearch'].concat(SITE_NAMES).some(function (k) { return +(localStorage.getItem('ldp-site-' + k) || '').split('|')[1] > performance.timeOrigin; })) setTimeout(navAsk, 600); } catch (e) { /* private window */ }
 	/* the site is asked, not the other window: of two saves at once, the site knows which came last */
 	/* TWO QUESTIONS AT ONCE (2026-12-21, Codex): only the last one asked counts, or an older answer arriving late put the place
 	   before back. A place saved elsewhere while this window was closed marks its page as old, so the next time it comes into
 	   sight (undocked, closed, made wide) it is read again; before, that was forgotten and the old place showed. */
 	function navAsk() {
 		navAgain = false;
-		if (!navOffer() || !host.askSiteOption) return;
+		if (!navOffer() || !host.askSiteOptions) return;
 		var gen = ++navGen;
-		Promise.all([host.askSiteOption('navPosition'), srchOffer() ? host.askSiteOption('navSearch') : null]).then(function (a) {
+		host.askSiteOptions().then(function (a) {
 			if (gen !== navGen) return; /* a later question, or a save, is on its way: its answer counts */
 			if (navBusy) { navAgain = true; return; }
 			var moved = false;
-			[[navOffer(), a[0], 'nav'], [srchOffer(), a[1], 'search']].forEach(function (x) {
+			[[navOffer(), a.navPosition, 'nav'], [srchOffer(), a.navSearch, 'search']].concat(SITE_NAMES.map(function (n) { return [siteOffer(n), a[n], n]; })).forEach(function (x) {
 				var o = x[0], v = x[1]; if (!o || v == null || o.value === v || !o.choices.some(function (c) { return c.id === v; })) return;
 				o.value = v; moved = true;
+				if (x[2] !== 'nav' && x[2] !== 'search') { if (sitePick[x[2]] === v) { delete sitePick[x[2]]; siteKeep(); } return; }
 				if (x[2] === 'nav' ? navPick === v : srchPick === v) { if (x[2] === 'nav') navPick = null; else srchPick = null; try { sessionStorage.removeItem('ldp-' + x[2] + '-pick'); } catch (er) { /* private window */ } }
 			});
 			if (!moved) { navLate(); return; }
@@ -852,7 +881,24 @@
 		var note = narrow ? t('These settings apply to the desktop menu.') : !dockOn && navPicked() ? t('Save to see your changes.') : '';
 		return '<section class="ldpw-dgroup" aria-label="' + esc(t('Navigation')) + '">' + gtitle(t('Navigation')) + (note ? '<p class="ldpw-hint ldpw-gnote">' + esc(note) + '</p>' : '') + box(
 			row(t('Position'), busy(seg('sitenav', navPos(), o.choices.map(function (c) { return [c.id, t(NAV_WORD[c.id] || c.label)]; }), t('Where the navigation stands'))), esc(t('Where the navigation stands'))).replace('<small>', '<small class="ldpw-about">') +
-			(q ? row(t('Search'), busy(seg('sitesearch', srchPos(), q.choices.map(function (c) { return [c.id, t(SEARCH_WORD[c.id] || c.label)]; }), t('Where the search stands'))), esc(t('Beside the site name or beside More'))).replace('<small>', '<small class="ldpw-about">') : '')) + '</section>';
+			(q ? row(t('Search'), busy(seg('sitesearch', srchPos(), q.choices.map(function (c) { return [c.id, t(SEARCH_WORD[c.id] || c.label)]; }), t('Where the search stands'))), esc(t('Beside the site name or beside More'))).replace('<small>', '<small class="ldpw-about">') : '')) + '</section>' + siteNameGroup(busy) + siteReaderGroup(busy) + siteShowGroup(busy);
+	}
+	/* the site title's font and size (2026-12-24): the theme's settings, as everything on this page */
+	function siteNameGroup(busy) {
+		var about = function (h) { return h.replace('<small>', '<small class="ldpw-about">'); };
+		var rows = (siteOffer('nameFace') ? about(row(t('Font'), busy(seg('site:nameFace', siteVal('nameFace'), [['menu', t('Sans')], ['titles', t('Serif')]], t('Font'))), esc(t('As in the menu, or as in the post titles')))) : '') +
+			(siteOffer('nameSize') ? row(t('Size'), busy(seg('site:nameSize', siteVal('nameSize'), [['small', t('Small')], ['medium', t('Medium')], ['large', t('Large')]], t('Size')))) : '');
+		return rows ? '<section class="ldpw-dgroup" aria-label="' + esc(t('Site title')) + '">' + gtitle(t('Site title')) + box(rows) + '</section>' : '';
+	}
+	function siteReaderGroup(busy) {
+		if (!siteOffer('readerSide')) return '';
+		return '<section class="ldpw-dgroup" aria-label="' + esc(t('Light and Dark')) + '">' + gtitle(t('Light and Dark')) + box(row(t('Readers see'), busy(seg('site:readerSide', siteVal('readerSide'), [['auto', t('Auto')], ['light', t('Light')], ['dark', t('Dark')]], t('Readers see'))), esc(t('Auto follows each reader’s system'))).replace('<small>', '<small class="ldpw-about">')) + '</section>';
+	}
+	function siteShowGroup(busy) {
+		var rows = SITE_ROWS.map(function (x) {
+			return siteOffer(x[0]) ? row(t(x[1]), busy(seg('site:' + x[0], siteVal(x[0]), [['hide', t('Off')], ['show', t('On')]], t(x[1])).replace('class="ldpw-seg"', 'class="ldpw-seg ldpw-onoff"')), esc(t(x[2]))).replace('<small>', '<small class="ldpw-about">') : '';
+		}).join('');
+		return rows ? '<section class="ldpw-dgroup" aria-label="' + esc(t('Show on the Site')) + '">' + gtitle(t('Show on the Site')) + box(rows) + '</section>' : '';
 	}
 	/* PREVIEW AS READER KEEPS THE PAGE'S OWN QUESTION (review 10 #8): ?p=1, ?s=…, ?page_id= are the page; only the window's own words go */
 	function asReaderUrl() {
@@ -1597,7 +1643,9 @@
 		/* A NOTE ONLY WHEN IT HAPPENS (2026-12-21, Codex): Floating, and the button is in the site's menu all the same (a phone keeps it in its bar) */
 		var door = (dockOn && dkFrame ? (function () { try { return dkFrame.contentDocument; } catch (e) { return null; } }()) : null) || document, dd = door.querySelector('.architrave-panel-opener');
 		var kept = !auto && dd && /^(menu|slot)$/.test(dd.getAttribute('data-docked') || ''); /* a phone's bar or its menu */
-		var out = grp('', row(t('Visible to'), seg('who', bt.who, [['everyone', t('Everyone')], ['me', t('Only me')]], t('Who sees the button'))) +
+		/* HIDDEN ON LAYOUT (2026-12-23): the site's Settings button is off for readers there, and this button is that one; the row says so and rests */
+		var gone = siteOffer('showSettings') && siteOffer('showSettings').value === 'hide', rest = function (h) { return gone ? h.replace(/<button type="button" role="radio"/g, '<button type="button" role="radio" disabled') : h; };
+		var out = (gone ? '<p class="ldpw-hint ldpw-gnote">' + esc(t('Hidden from readers on the Layout page.')) + '</p>' : '') + grp('', row(t('Visible to'), rest(seg('who', gone ? 'me' : bt.who, [['everyone', t('Everyone')], ['me', t('Only me')]], t('Who sees the button')))) +
 				row(t('Placement'), seg('bplace', auto ? 'menu' : 'float', [['menu', t('Automatic')], ['float', t('Floating')]], t('Placement'))) + map) +
 			grp(t('Look'), auto ? /* in the menu: the icon beside the name, which icon, the name */
 				(inMenu ? bSwitch('icon', 'Show icon', bt.icon !== false, false, t('Beside the name in the menu')) : '') + (inMenu && bt.icon === false ? '' : bPop('glyph', 'Icon', bt)) + nameRow(bt) :
@@ -1912,6 +1960,7 @@
 	   words people type for them. Searched, never shown. */
 	var SEARCH_ALSO = {
 		'Position@site-layout': 'navigation menu sidebar left right top bottom bar rail', /* @: on that page only; the Vibetiles Button has a Position too (Codex) */
+		'Font@site-layout': 'site title name logo font typeface sans serif', 'Size@site-layout': 'site title name logo font size bigger smaller',
 		'Search@site-layout': 'search field search box find start end site name more',
 		'Text edge': 'justified text justify justification hyphens hyphenation hyphenate ragged alignment',
 		'Opening paragraph': 'drop cap dropcap initial letter cap lines first paragraph big first paragraph opening sentence lead',
@@ -2694,7 +2743,7 @@
 				(pv ? '<button type="button" class="ldpw-blue" data-act="endpreview" data-f="act:endpreview">' + esc(t('Done')) + '</button>' : '') + (phone() && !pv ? shut : '') + '</div>' : '') + /* the preview has one way out, Done; a swipe down still puts the sheet away (2026-12-21, Codex) */
 				(pv ? '<p class="ldpw-rw-pvnote">' + esc(t('Your choices won\'t be saved.')) + '</p>' : '') +
 			'<div class="ldpw-scroll">' +
-				'<p class="ldpw-rw-group">' + esc(t('Appearance')) + '</p>' + looks +
+				(r.oneSide && r.oneSide() ? '' : '<p class="ldpw-rw-group">' + esc(t('Appearance')) + '</p>' + looks) + /* not where every reader gets one side */
 				'<p class="ldpw-rw-group">' + esc(t('Text size')) + (sizeAway ? '<button type="button" class="ldpw-rw-sizename is-away" data-rrest="1" data-f="rsize:0" aria-label="' + esc(t('Reset text size')) + '" title="' + esc(t('Reset text size')) + '">' + esc(sizeName) + '</button>' : '<span class="ldpw-rw-sizename" data-rname>' + esc(sizeName) + '</span>') + '</p>' + stepper +
 				/* TOP BAR, A PHONE'S ONLY (2026-12-21, Manuel with Codex): the theme's bar slides away while reading down or always
 				   shows; the theme keeps the choice (window.architraveTopBar), so the row is drawn where a theme offers one */
@@ -2992,7 +3041,7 @@
 			/* IT STANDS WHERE MORE'S MENU STANDS (2026-12-10, the theme's Aa window, tiny-panel.js anchor()): beside a rail,
 			   as wide as from More's left to the square's right and 8 over More's top; in a bar or anywhere else, 259 wide
 			   (More's menu), its right edge on the button's, 4 (a bar) or 8 from it */
-			var rFoot = door && door.closest ? door.closest('.rail-foot') : null, more = rFoot ? rFoot.querySelector('.rail-more-trigger') : null;
+			var rFoot = door && door.closest ? door.closest('.rail-foot') : null, more = rFoot ? rFoot.querySelector(rFoot.classList.contains('has-search') ? '.sidebar-search' : '.rail-more-trigger') : null; /* the search in More's place (Architrave 1.6.14) */
 			var mb = more && more.getClientRects().length ? more.getBoundingClientRect() : null, bc = document.body.classList;
 			var inBar = bc.contains('has-frame') && (bc.contains('nav-top') || bc.contains('nav-bottom')), gap = inBar ? 4 : 8, rw = 259, aTop = r.top, aBot = r.bottom;
 			if (mb && !inBar) { var lf = Math.min(mb.left, r.left); rw = Math.round(Math.max(mb.right, r.right) - lf); left = lf; aTop = mb.top; }
@@ -3134,6 +3183,9 @@
 		['ldp-window', 'ldp-as-reader', 'ldp-try'].forEach(function (k) { u.searchParams.delete(k); });
 		if (navOffer()) u.searchParams.set('nav', navPos()); /* every preview names its place: read again after a save, it stays the place it stands for (Codex) */
 		if (srchOffer()) u.searchParams.set('ldp-search', srchPos()); /* and the search's, by a name of its own: a page's own ?search= stays its own (Codex) */
+		var gone = SITE_ROWS.filter(function (x) { return siteOffer(x[0]); });
+		if (gone.length) u.searchParams.set('ldp-hide', gone.filter(function (x) { return siteVal(x[0]) === 'hide'; }).map(function (x) { return siteOffer(x[0]).key; }).join()); /* the whole list, so what is saved does not count here */
+		var pair = namePair(); if (pair) ['nameFace', 'nameSize'].forEach(function (n) { u.searchParams.set('ldp-' + siteOffer(n).key, pair[n]); });
 		u.searchParams.set('ldp-dock', '1'); return u.toString();
 	}
 	function dockBuild() {
@@ -3441,7 +3493,7 @@
 	/* the next place not there yet, one at a time, while Layout stands open */
 	function dockSpares() {
 		if (!dockOn || !dkReady || !open || current().id !== SITE_LAYOUT) return;
-		var sp = srchPos(); dkFrames.filter(function (f) { return f !== dkFrame && f._pos.split('|')[1] !== sp; }).forEach(dockDrop); /* the search moved: the places kept for the old one go (Codex) */
+		var sp = placeRest(); dkFrames.filter(function (f) { return f !== dkFrame && f._pos.slice(f._pos.indexOf('|') + 1) !== sp; }).forEach(dockDrop); /* the search moved: the places kept for the old one go (Codex) */
 		if (dkFrames.some(function (f) { return f !== dkFrame && !f._there; })) return;
 		var next = navOffer().choices.filter(function (c) { return !navBad[placeKey(c.id)] && !dkFrames.some(function (f) { return f._pos === placeKey(c.id); }); })[0]; /* the other places of the navigation, with the search where it stands now */
 		if (next) dockSpare(next.id);
@@ -4135,6 +4187,7 @@
 			else if (sg === 'align') s.setType(role, 'align', v);
 			else if (sg === 'sitenav') navTake(v); /* the site's own: a look in the preview until Save */
 			else if (sg === 'sitesearch') srchTake(v);
+			else if (sg.indexOf('site:') === 0) siteTake(sg.slice(5), v); /* what stands on the site */
 			render('[data-seg="' + sg + '"][data-v="' + v + '"]'); return;
 		}
 		if (b.hasAttribute('data-set')) {

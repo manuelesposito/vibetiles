@@ -1330,6 +1330,19 @@ function architrave_panel_button_settings() {
 }
 
 /**
+ * WHETHER THIS PAGE GETS NO BUTTON: "Only me" for a reader, or the theme's own
+ * Settings button taken off the site (Architrave 1.6.14, inc/show-hide.php,
+ * which keeps it for the owner and leaves it out of the owner's preview).
+ *
+ * @return bool
+ */
+function architrave_panel_button_gone() {
+	$bt = architrave_panel_button_settings();
+	return ( 'me' === $bt['who'] && ! current_user_can( 'edit_theme_options' ) )
+		|| ( ! architrave_panel_is_guest() && function_exists( 'architrave_settings_shown' ) && ! architrave_settings_shown() );
+}
+
+/**
  * THE BUTTON'S ICON AS CHOSEN (2026-09-28, the lab's Icon row): the sliders, Aa,
  * a sparkle or a brush. Lucide's drawings (ISC), the same the panel-opener swaps in.
  *
@@ -1371,9 +1384,8 @@ function architrave_panel_door_styles() {
 	}
 	wp_register_style( 'architrave-panel-door', false, $deps, architrave_panel_asset_version( 'assets/css/door.css' ) );
 	wp_enqueue_style( 'architrave-panel-door' );
-	$bt = architrave_panel_button_settings();
-	/* ONLY ME: a reader gets no door at all, the theme's own ones included. */
-	if ( 'me' === $bt['who'] && ! current_user_can( 'edit_theme_options' ) ) {
+	/* ONLY ME, or no Settings button on the site: no door at all, the theme's own ones included. */
+	if ( architrave_panel_button_gone() ) {
 		wp_add_inline_style( 'architrave-panel-door', '[data-reading-panel-open]{display:none!important}.paper-stack-item:has(> .rail-reading-btn){display:none}' );
 		return;
 	}
@@ -1407,8 +1419,8 @@ function architrave_panel_guest_button() {
 	}
 	$bt      = architrave_panel_button_settings();
 	$bt_word = '' !== $bt['label'] ? $bt['label'] : __( 'Vibetiles', 'vibetiles' );
-	/* ONLY ME: no button for a reader (its stylesheet hides the theme's own doors too). */
-	if ( 'me' === $bt['who'] && ! current_user_can( 'edit_theme_options' ) ) {
+	/* No button here (its stylesheet hides the theme's own doors too). */
+	if ( architrave_panel_button_gone() ) {
 		return;
 	}
 	?>
